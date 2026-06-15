@@ -1,0 +1,155 @@
+const express = require('express');
+const router = express.Router();
+const { protect } = require('../middleware/auth');
+const { Scrim } = require('../models/index');
+const Clan = require('../models/Clan');
+
+// @desc    Schedule a scrim request
+// @route   POST /api/scrims
+// @access  Private
+router.post('/', protect, async (req, res, next) => {
+  try {
+    const { teamAId, mode, region, scheduledAt } = req.body;
+
+    const clan = await Clan.findById(teamAId);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+    
+    // Verify user is leader or mod of clan
+    if (clan.leader.toString() !== req.user._id.toString() && !(clan.moderators && clan.moderators.includes(req.user._id))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to request scrims for this clan' });
+    }
+
+    const scrim = await Scrim.create({
+      teamA: teamAId,
+      mode,
+      region: region || 'IN',
+      scheduledAt: scheduledAt || new Date(),
+      status: 'pending',
+    });
+
+    res.status(201).json({
+      success: true,
+      data: scrim,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Get all scrims (lobbies)
+// @route   GET /api/scrims
+// @access  Private
+router.get('/', protect, async (req, res, next) => {
+  try {
+    const now = new Date();
+
+    // 1. Delete all pending scrim requests that are past their scheduled time
+    await Scrim.deleteMany({
+      status: 'pending',
+      scheduledAt: { $lt: now }
+    });
+
+    // 2. Mark accepted/live scrims whose scheduled time is > 2 hours in the past as completed
+    const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+    await Scrim.updateMany(
+      {
+        status: { $in: ['accepted', 'live'] },
+        scheduledAt: { $lt: twoHoursAgo }
+      },
+      {
+        $set: { status: 'completed' }
+      }
+    );
+
+    // 3. Find only active scrims (not completed/cancelled)
+    const scrims = await Scrim.find({
+      status: { $in: ['pending', 'accepted', 'live'] }
+    })
+      .populate({
+        path: 'teamA',
+        select: 'name logo tag wins losses leader',
+        populate: { path: 'leader', select: 'name username avatar' },
+      })
+      .populate('teamB', 'name logo tag wins losses')
+      .sort('-createdAt');
+
+    res.json({
+      success: true,
+      count: scrims.length,
+      data: scrims,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Accept a scrim request
+// @route   POST /api/scrims/:id/accept
+// @access  Private
+router.post('/:id/accept', protect, async (req, res, next) => {
+  try {
+    const { teamBId } = req.body;
+    const scrim = await Scrim.findById(req.params.id);
+
+    if (!scrim) return res.status(404).json({ success: false, message: 'Scrim lobby not found' });
+    if (scrim.status !== 'pending') return res.status(400).json({ success: false, message: 'Scrim lobby already filled' });
+
+    // Verify scrim hasn't expired
+    if (scrim.scheduledAt && new Date(scrim.scheduledAt) < new Date()) {
+      return res.status(400).json({ success: false, message: 'Cannot challenge/accept an expired scrim request' });
+    }
+
+    const clanB = await Clan.findById(teamBId);
+    if (!clanB) return res.status(404).json({ success: false, message: 'Accepting clan not found' });
+
+    // Verify user is leader or mod of Clan B
+    if (clanB.leader.toString() !== req.user._id.toString() && !(clanB.moderators && clanB.moderators.includes(req.user._id))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to accept scrims for this clan' });
+    }
+
+    scrim.teamB = teamBId;
+    scrim.status = 'accepted';
+    await scrim.save();
+
+    res.json({
+      success: true,
+      data: scrim,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Submit score/screenshot result
+// @route   POST /api/scrims/:id/result
+// @access  Private
+router.post('/:id/result', protect, async (req, res, next) => {
+  try {
+    const { winnerId, scoreA, scoreB, screenshot } = req.body;
+    const scrim = await Scrim.findById(req.params.id);
+
+    if (!scrim) return res.status(404).json({ success: false, message: 'Scrim not found' });
+    if (scrim.status !== 'accepted' && scrim.status !== 'live') {
+      return res.status(400).json({ success: false, message: 'Result cannot be submitted for this scrim status' });
+    }
+
+    scrim.result = {
+      winner: winnerId,
+      scoreA,
+      scoreB,
+      screenshotA: screenshot || '',
+      verified: false,
+    };
+    scrim.status = 'completed';
+    await scrim.save();
+
+    res.json({
+      success: true,
+      data: scrim,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

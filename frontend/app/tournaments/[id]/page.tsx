@@ -1,0 +1,1189 @@
+"use client";
+import { motion, AnimatePresence } from "motion/react";
+import AppLayout from "@/components/layout/AppLayout";
+import { formatINR, timeUntil } from "@/lib/config";
+import { api } from "@/lib/api";
+import { useLiveData } from "@/lib/useLiveData";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { Trophy, Users, Clock, MessageSquare, Shield, ChevronRight, Zap, MapPin, X, Tv, ExternalLink, Globe, Lock, Send, ShieldAlert, Wallet, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { getUserId } from "@/lib/utils";
+
+export default function TournamentDetailPage() {
+  const params = useParams();
+  const [now, setNow] = useState(Date.now());
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [rawTournament, setRawTournament] = useState<any>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    api.auth.getProfile().then(setCurrentUser).catch(() => {});
+  }, []);
+
+  const refreshTournament = async (tId: string) => {
+    const updated = await api.tournaments.getById(tId);
+    setRawTournament(updated);
+  };
+
+  useEffect(() => {
+    const tId = Array.isArray(params.id) ? params.id[0] : params.id;
+    if (tId) refreshTournament(tId).catch(() => {});
+  }, [params.id]);
+
+  if (!rawTournament) {
+    return (
+      <AppLayout>
+        <div style={{ display: "flex", justifyContent: "center", padding: 80 }}>
+          <div className="animate-spin" style={{ width: 32, height: 32, border: "3px solid var(--purple)", borderTopColor: "transparent", borderRadius: "50%" }} />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const tournament = {
+    ...rawTournament,
+    host: rawTournament.host || {
+      name: "System Admin",
+      avatar: "https://ui-avatars.com/api/?name=System+Admin&background=00eefc&color=000",
+      verified: true
+    },
+    tags: Array.isArray(rawTournament.tags)
+      ? rawTournament.tags
+      : (typeof rawTournament.tags === "string" ? rawTournament.tags.split(",").map((s: string) => s.trim()).filter(Boolean) : [])
+  };
+  
+  const fillPct = ((Array.isArray(tournament.teams) ? tournament.teams.length : 0) / tournament.maxTeams) * 100;
+
+  // User profile lookup & Host checks
+  const user = currentUser;
+  const userId = user?._id || user?.id;
+  const hostId = tournament.host?._id || tournament.host?.id;
+  const isHost = user && hostId && String(hostId) === String(userId);
+
+  const isUserRegistered = (teams: any[]) =>
+    !!userId && (teams || []).some((team: any) =>
+      (team.players || []).some((p: any) => String(p._id || p) === String(userId))
+    );
+
+  const [isRegistered, setIsRegistered] = useState(isUserRegistered(rawTournament?.teams || []));
+
+  useEffect(() => {
+    if (rawTournament?.teams) {
+      setIsRegistered(isUserRegistered(rawTournament.teams));
+    }
+  }, [rawTournament, userId]);
+
+  // Payment Modal States
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
+  const [processingStep, setProcessingStep] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [txnId, setTxnId] = useState("");
+
+  const walletBalance = user?.walletBalance ?? 0;
+
+  const executeRegistration = async () => {
+    try {
+      const data = await api.tournaments.join(String(tournament._id || tournament.id));
+      if (data) {
+        setIsRegistered(true);
+        const profile = await api.auth.getProfile();
+        setCurrentUser(profile);
+        localStorage.setItem("user", JSON.stringify(profile));
+        const updated = await api.tournaments.getById(String(tournament._id || tournament.id));
+        setRawTournament(updated);
+      }
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Failed to join tournament");
+    }
+  };
+
+  const startPaymentProcessing = async () => {
+    setPaymentStatus("processing");
+    setErrorMessage("");
+
+    const steps = [
+      "Verifying wallet balance...",
+      "Processing entry fee...",
+      "Registering your team...",
+    ];
+
+    for (let i = 0; i < steps.length; i++) {
+      setProcessingStep(steps[i]);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
+    try {
+      await api.tournaments.join(String(tournament._id || tournament.id));
+      const profile = await api.auth.getProfile();
+      setCurrentUser(profile);
+      localStorage.setItem("user", JSON.stringify(profile));
+      setIsRegistered(true);
+      await refreshTournament(String(tournament._id || tournament.id));
+      setTxnId(`TXN-${Date.now()}`);
+      setPaymentStatus("success");
+    } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : "Failed to join tournament.");
+      setPaymentStatus("error");
+    }
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (walletBalance < tournament.entryFee) {
+      alert("Insufficient wallet balance. Please add funds to your wallet first.");
+      return;
+    }
+
+    startPaymentProcessing();
+  };
+
+  const handleRegister = () => {
+    if (isRegistered) {
+      alert("You are already registered for this tournament.");
+      return;
+    }
+
+    if (tournament.entryFee > 0) {
+      setPaymentStatus("idle");
+      setProcessingStep("");
+      setErrorMessage("");
+      setShowPaymentModal(true);
+      return;
+    }
+
+    executeRegistration();
+  };
+
+  const handleWithdraw = async () => {
+    if (!confirm("Are you sure you want to withdraw your registration? Entry fees will be refunded to your wallet.")) {
+      return;
+    }
+
+    try {
+      await api.tournaments.leave(String(tournament._id || tournament.id));
+      const profile = await api.auth.getProfile();
+      setCurrentUser(profile);
+      localStorage.setItem("user", JSON.stringify(profile));
+      setIsRegistered(false);
+      await refreshTournament(String(tournament._id || tournament.id));
+      alert("Successfully withdrew your registration.");
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Failed to leave tournament");
+    }
+  };
+
+  // Modals & Chat state
+  const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<any>(null);
+  const [showWatchHere, setShowWatchHere] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatChannel, setChatChannel] = useState<"public" | "private">("public");
+  const [chatInput, setChatInput] = useState("");
+
+  // Pre-fill realistic messages
+  const [publicMessages, setPublicMessages] = useState<any[]>([]);
+  
+  const [privateMessages, setPrivateMessages] = useState<any[]>([]);
+
+  const hostUserId = getUserId(tournament.host);
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim() || !hostUserId) return;
+    const content = chatInput.trim();
+    setChatInput("");
+    try {
+      await api.messages.send({
+        recipientId: String(hostUserId),
+        channel: chatChannel === "private" ? "dm" : "dm",
+        content: `[${tournament.title}] ${content}`,
+      });
+      const msgs = await api.messages.getDm(String(hostUserId));
+      const formatted = (msgs || []).map((m: any) => ({
+        sender: m.sender?.name || "User",
+        role: m.sender?.role || "player",
+        text: m.content,
+        time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+      }));
+      if (chatChannel === "public") setPublicMessages(formatted);
+      else setPrivateMessages(formatted);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Failed to send message");
+    }
+  };
+
+  useEffect(() => {
+    if (!chatOpen || !hostUserId) return;
+    api.messages.getDm(String(hostUserId)).then((msgs) => {
+      const formatted = (msgs || []).map((m: any) => ({
+        sender: m.sender?.name || "User",
+        role: m.sender?.role || "player",
+        text: m.content,
+        time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+      }));
+      setPublicMessages(formatted);
+      setPrivateMessages(formatted);
+    }).catch(() => {});
+  }, [chatOpen, hostUserId]);
+
+  const isLive = tournament.status === "live";
+  const isUpcoming = tournament.status === "upcoming";
+  const isOpen = tournament.status === "open";
+  const isPending = tournament.status === "pending";
+
+  return (
+    <AppLayout>
+      <div style={{ maxWidth: 1000, position: "relative" }}>
+        {/* Breadcrumb */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20, fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>
+          <Link href="/tournaments" style={{ color: "var(--outline)", textDecoration: "none" }}>Tournaments</Link>
+          <ChevronRight size={12} />
+          <span style={{ color: "var(--on-surface-variant)" }}>{tournament.title}</span>
+        </div>
+
+        {/* Verification Warning Alert Box */}
+        {isPending && (
+          <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{
+            padding: "20px 24px", marginBottom: 20, border: "1px solid rgba(245, 158, 11, 0.3)",
+            background: "rgba(245, 158, 11, 0.04)"
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: "0.95rem", color: "#fbbf24", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                  <ShieldAlert size={16} color="#fbbf24" /> Tournament Under Review
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: "var(--on-surface-variant)" }}>
+                  Admin will verify and confirm this tournament after night 12:00. Time remaining: <strong>{(() => {
+                    const duration = 24 * 60 * 60 * 1000;
+                    const elapsed = now - (tournament.createdAt || Date.now());
+                    const remaining = duration - elapsed;
+                    if (remaining <= 0) return "Activating...";
+                    const hrs = Math.floor(remaining / 3600000);
+                    const mins = Math.floor((remaining % 3600000) / 60000);
+                    const secs = Math.floor((remaining % 60000) / 1000);
+                    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                  })()}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm("Cancel this tournament hosting request?")) {
+                    window.location.href = "/tournaments";
+                  }
+                }}
+                className="btn-ghost btn-sm"
+                style={{ borderColor: "#ef4444", color: "#ef4444", fontSize: "0.75rem", padding: "6px 12px" }}
+              >
+                Cancel Request
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
+          {/* Main Content */}
+          <div>
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+              <div className="glass gradient-border" style={{ padding: 32, marginBottom: 20, position: "relative", overflow: "hidden" }}>
+                <div className="bg-radial-purple" style={{ position: "absolute", inset: 0 }} />
+                <div style={{ position: "relative", zIndex: 1 }}>
+                  <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+                    <span className={isLive ? "badge-cyan" : isOpen ? "badge-success" : isPending ? "badge-purple" : "badge-purple"} style={{
+                      borderColor: isPending ? "#f59e0b" : undefined,
+                      color: isPending ? "#fbbf24" : undefined,
+                      background: isPending ? "rgba(245, 158, 11, 0.08)" : undefined
+                    }}>
+                      {isPending ? "PENDING REVIEW" : tournament.status.toUpperCase()}
+                    </span>
+                    <span className="badge-purple">{tournament.mode}</span>
+                    <span className="badge-purple">{tournament.region}</span>
+                  </div>
+                  <h1 className="headline-lg" style={{ margin: "0 0 20px", fontSize: "1.6rem" }}>{tournament.title}</h1>
+                  <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
+                    {[
+                      { label: "PRIZE POOL", value: formatINR(tournament.prizePool), color: "var(--cyan-glow)" },
+                      { label: "ENTRY FEE", value: tournament.entryFee === 0 ? "FREE" : formatINR(tournament.entryFee), color: tournament.entryFee === 0 ? "#4ade80" : "var(--purple-glow)" },
+                      { label: "MAX TEAMS", value: tournament.maxTeams, color: "var(--on-surface-variant)" },
+                    ].map(s => (
+                      <div key={s.label}>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginBottom: 4 }}>{s.label.toUpperCase()}</div>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "1.4rem", fontWeight: 700, color: s.color }}>{s.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Live Streaming Section */}
+            {isLive && (
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass gradient-border" style={{ padding: 24, marginBottom: 20, borderColor: "rgba(0,238,252,0.3)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span className="dot-live" style={{ width: 8, height: 8 }} />
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", letterSpacing: "0.08em" }}>LIVE STREAM PLAYBACK</span>
+                  </div>
+                  <button 
+                    onClick={() => setShowWatchHere(!showWatchHere)}
+                    className="btn-primary btn-sm" 
+                    style={{ background: showWatchHere ? "var(--purple)" : "var(--cyan)", color: showWatchHere ? "#fff" : "#000", fontSize: "0.75rem", padding: "6px 12px" }}
+                  >
+                    <Tv size={12} style={{ marginRight: 4 }} /> {showWatchHere ? "Hide Stream" : "Watch Here"}
+                  </button>
+                </div>
+
+                {showWatchHere ? (
+                  <div style={{ position: "relative", paddingBottom: "56.25%", height: 0, borderRadius: 8, overflow: "hidden", background: "#000", border: "1px solid rgba(255,255,255,0.1)" }}>
+                    <iframe
+                      src="https://www.youtube.com/embed/yF-4HwepRgo"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen={true}
+                      style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
+                    />
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <p style={{ fontSize: "0.85rem", color: "var(--on-surface-variant)", margin: 0 }}>
+                      Watch the match action live on the official YouTube Esports channel!
+                    </p>
+                    <a 
+                      href="https://youtube.com/c/CODMobileEsports" 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="btn-ghost btn-sm"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.75rem" }}
+                    >
+                      YouTube Live <ExternalLink size={12} />
+                    </a>
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* Registered Players List */}
+            {(isLive || isOpen) && (
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>REGISTERED PLAYERS (CLICK PLAYER FOR DETAILS)</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
+                  {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
+                    <div 
+                      key={player._id || player.id} 
+                      onClick={() => setSelectedPlayerProfile(player)}
+                      style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: 10, 
+                        padding: "10px 12px", 
+                        borderRadius: 8, 
+                        background: "rgba(255,255,255,0.03)", 
+                        border: "1px solid rgba(255,255,255,0.05)",
+                        cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                      className="glass-hover"
+                    >
+                      <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
+                      <div>
+                        <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
+                          {player.name}
+                          {player.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
+                        </div>
+                        <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>KD: {player.kd} · {player.rank}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Details tabs */}
+            <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 14 }}>TOURNAMENT DETAILS</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                {[
+                  { icon: MapPin, label: "Map(s)", value: tournament.map },
+                  { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
+                  { icon: Users, label: "Registered", value: `${tournament.registeredTeams} / ${tournament.maxTeams} teams` },
+                  { icon: Shield, label: "Host", value: tournament.host.name },
+                ].map(d => (
+                  <div key={d.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                    <d.icon size={14} color="var(--outline)" style={{ marginTop: 2 }} />
+                    <div>
+                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)" }}>{d.label.toUpperCase()}</div>
+                      <div style={{ fontSize: "0.875rem", color: "var(--on-surface)" }}>{d.value}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 12 }}>RULES</div>
+              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.7 }}>{tournament.rules}</p>
+            </div>
+
+            {/* Room code note */}
+            <div className="glass" style={{ padding: 20, borderColor: "rgba(0,238,252,0.2)" }}>
+              <div style={{ display: "flex", gap: 10 }}>
+                <MessageSquare size={16} color="var(--cyan)" />
+                <div>
+                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", marginBottom: 4 }}>ROOM CODE DELIVERY</div>
+                  <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", margin: 0, lineHeight: 1.6 }}>
+                    Room ID and Password will be sent via DM exactly 30 minutes before match start. Check your messages.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Registration Card */}
+            <div className="glass" style={{ padding: 24 }}>
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>REGISTRATION</span>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--on-surface-variant)" }}>
+                    {tournament.registeredTeams}/{tournament.maxTeams}
+                  </span>
+                </div>
+                <div className="progress-cyber">
+                  <div className="progress-cyber-fill" style={{ width: `${fillPct}%` }} />
+                </div>
+                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginTop: 4 }}>
+                  {tournament.maxTeams - tournament.registeredTeams} slots remaining
+                </div>
+              </div>
+
+              {isHost ? (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{
+                    background: "rgba(239, 68, 68, 0.05)", border: "1px solid rgba(239, 68, 68, 0.15)",
+                    borderRadius: 8, padding: "12px", textAlign: "center", marginBottom: 10
+                  }}>
+                    <span style={{ fontSize: "0.75rem", color: "#f87171", fontFamily: "var(--font-data)", fontWeight: 600 }}>
+                      ⚠️ YOU HOSTED THIS TOURNAMENT. YOU CANNOT REGISTER/JOIN.
+                    </span>
+                  </div>
+                  {tournament.calledItADay ? (
+                    <div style={{
+                      background: "rgba(74, 222, 128, 0.06)", border: "1px solid rgba(74, 222, 128, 0.15)",
+                      borderRadius: 8, padding: "10px 12px", textAlign: "center", marginBottom: 10
+                    }}>
+                      <span style={{ fontSize: "0.75rem", color: "#4ade80", fontFamily: "var(--font-data)" }}>
+                        ⬤ CALLED IT A DAY (Tournament paused until tomorrow)
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        if (confirm("Pause tournament for today? Players can schedule scrims after hours.")) {
+                          alert("Tournament paused for today.");
+                        }
+                      }}
+                      className="btn-ghost"
+                      style={{ width: "100%", justifyContent: "center", borderColor: "#fbbf24", color: "#fbbf24", marginBottom: 10 }}
+                    >
+                      Call it a Day (Pause)
+                    </button>
+                  )}
+                </div>
+              ) : isRegistered ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 }}>
+                  <button 
+                    disabled
+                    className="btn-ghost" 
+                    style={{ 
+                      width: "100%", 
+                      justifyContent: "center", 
+                      cursor: "default", 
+                      borderColor: "var(--cyan)",
+                      color: "var(--cyan-glow)",
+                      background: "rgba(0,238,252,0.05)",
+                      marginBottom: 0
+                    }}
+                  >
+                    ✓ Registered & Joined
+                  </button>
+                  <button
+                    onClick={handleWithdraw}
+                    className="btn-ghost"
+                    style={{
+                      width: "100%",
+                      justifyContent: "center",
+                      borderColor: "#ef4444",
+                      color: "#ef4444",
+                      background: "rgba(239, 68, 68, 0.05)"
+                    }}
+                  >
+                    Withdraw Registration
+                  </button>
+                </div>
+              ) : isOpen ? (
+                <button onClick={handleRegister} className="btn-primary" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }}>
+                  <Zap size={16} />
+                  {tournament.entryFee === 0 ? "Register Free" : `Pay ${formatINR(tournament.entryFee)} & Join`}
+                </button>
+              ) : (
+                <button 
+                  disabled
+                  className="btn-ghost" 
+                  style={{ 
+                    width: "100%", 
+                    justifyContent: "center", 
+                    marginBottom: 10, 
+                    cursor: "not-allowed", 
+                    opacity: 0.6,
+                    border: "1px solid rgba(255,255,255,0.06)",
+                    background: "rgba(255,255,255,0.02)"
+                  }}
+                >
+                  Registration Closed
+                </button>
+              )}
+
+              <button onClick={() => setChatOpen(true)} className="btn-ghost" style={{ width: "100%", justifyContent: "center" }}>
+                <MessageSquare size={14} /> Tournament Chat
+              </button>
+            </div>
+
+            {/* Time Card */}
+            <div className="glass" style={{ padding: 20 }}>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 8 }}>
+                {isLive ? "MATCH IN PROGRESS" : "STARTS IN"}
+              </div>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "2.0rem", fontWeight: 700, color: isLive ? "var(--cyan-glow)" : "var(--purple-glow)" }}>
+                {isLive ? "⬤ LIVE" : timeUntil(tournament.startsAt)}
+              </div>
+            </div>
+
+            {/* Tags Card */}
+            <div className="glass" style={{ padding: 20 }}>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 10 }}>TAGS</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {tournament.tags.map((tag: string) => (
+                  <span key={tag} className="badge-purple">#{tag}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* --- Registered Player Profile Overlay --- */}
+      {selectedPlayerProfile && (
+        <div style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0,0,0,0.7)",
+          backdropFilter: "blur(6px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 9999,
+        }}>
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="glass gradient-border"
+            style={{
+              width: "90%",
+              maxWidth: 400,
+              padding: 24,
+              position: "relative",
+              textAlign: "center"
+            }}
+          >
+            <button 
+              onClick={() => setSelectedPlayerProfile(null)}
+              style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}
+            >
+              <X size={18} />
+            </button>
+
+            <div style={{ textAlign: "center", marginBottom: 20 }}>
+              <img 
+                src={selectedPlayerProfile.avatar} 
+                alt={selectedPlayerProfile.name} 
+                style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid var(--purple-glow)", marginBottom: 12, boxShadow: "0 0 16px rgba(188,19,254,0.4)" }} 
+              />
+              <h3 className="headline-md" style={{ margin: "0 0 4px", fontSize: "1.2rem" }}>
+                {selectedPlayerProfile.name}
+                {selectedPlayerProfile.verified && <span style={{ color: "var(--cyan)", marginLeft: 6 }}>✓</span>}
+              </h3>
+              <span className="badge-purple">{selectedPlayerProfile.rank}</span>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 20 }}>
+              <div style={{ background: "rgba(255,255,255,0.03)", padding: 10, borderRadius: 6, textAlign: "center" }}>
+                <div style={{ fontSize: "0.6rem", color: "var(--outline)" }}>K/D RATIO</div>
+                <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--cyan-glow)" }}>{selectedPlayerProfile.kd}</div>
+              </div>
+              <div style={{ background: "rgba(255,255,255,0.03)", padding: 10, borderRadius: 6, textAlign: "center" }}>
+                <div style={{ fontSize: "0.6rem", color: "var(--outline)" }}>WINS</div>
+                <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--purple-glow)" }}>{selectedPlayerProfile.wins}</div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "0.85rem", color: "var(--on-surface-variant)", marginBottom: 20, textAlign: "left" }}>
+              <div><strong>Clan:</strong> <span style={{ color: "var(--cyan)" }}>{selectedPlayerProfile.clan || "None"}</span></div>
+              <div><strong>Region:</strong> {selectedPlayerProfile.region === "IN" ? "India (IN)" : selectedPlayerProfile.region}</div>
+            </div>
+
+            <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+              <Link href={`/profile`} className="btn-primary btn-sm" style={{ flex: 1, justifyContent: "center" }}>
+                View Profile
+              </Link>
+              <button onClick={() => setSelectedPlayerProfile(null)} className="btn-ghost btn-sm">
+                Close
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* --- Tournament Chat Side Drawer Overlay --- */}
+      <AnimatePresence>
+        {chatOpen && (
+          <div style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            backdropFilter: "blur(2px)",
+            zIndex: 9998,
+            display: "flex",
+            justifyContent: "flex-end"
+          }}>
+            {/* Background click listener to close */}
+            <div style={{ position: "absolute", inset: 0 }} onClick={() => setChatOpen(false)} />
+
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              style={{
+                width: 360,
+                height: "100%",
+                background: "var(--surface)",
+                borderLeft: "1px solid rgba(188,19,254,0.15)",
+                boxShadow: "-10px 0 30px rgba(0,0,0,0.5)",
+                display: "flex",
+                flexDirection: "column",
+                position: "relative",
+                zIndex: 9999
+              }}
+            >
+              {/* Drawer Header */}
+              <div style={{ padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <MessageSquare size={18} color="var(--purple-glow)" />
+                  <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1.05rem" }}>Tournament Chat</span>
+                </div>
+                <button 
+                  onClick={() => setChatOpen(false)} 
+                  style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Dual Channel Navigation Tabs */}
+              <div style={{ display: "flex", borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.15)" }}>
+                <button
+                  onClick={() => setChatChannel("public")}
+                  style={{
+                    flex: 1,
+                    padding: "12px 10px",
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: chatChannel === "public" ? "2px solid var(--cyan)" : "2px solid transparent",
+                    color: chatChannel === "public" ? "var(--cyan-glow)" : "var(--outline)",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6
+                  }}
+                >
+                  <Globe size={13} /> Public Room
+                </button>
+                <button
+                  onClick={() => setChatChannel("private")}
+                  style={{
+                    flex: 1,
+                    padding: "12px 10px",
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: chatChannel === "private" ? "2px solid var(--purple)" : "2px solid transparent",
+                    color: chatChannel === "private" ? "var(--purple-glow)" : "var(--outline)",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6
+                  }}
+                >
+                  <Lock size={13} /> Private (Admin/Host)
+                </button>
+              </div>
+
+              {/* Chat Message History */}
+              <div style={{ flex: 1, overflowY: "auto", padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+                {(chatChannel === "public" ? publicMessages : privateMessages).map((msg, i) => (
+                  <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "THEYCALLMENOOB" ? "flex-end" : "flex-start" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                      <span style={{ 
+                        fontSize: "0.7rem", 
+                        fontWeight: 600, 
+                        color: msg.role === "admin" ? "var(--cyan-glow)" : msg.role === "host" ? "var(--purple-glow)" : "var(--outline)" 
+                      }}>
+                        {msg.sender}
+                      </span>
+                      <span style={{ fontSize: "0.6rem", color: "var(--outline)", opacity: 0.7 }}>{msg.time}</span>
+                    </div>
+                    <div style={{
+                      padding: "8px 12px",
+                      borderRadius: msg.sender === "THEYCALLMENOOB" ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
+                      background: msg.sender === "THEYCALLMENOOB" ? "rgba(188,19,254,0.15)" : "rgba(255,255,255,0.04)",
+                      border: msg.sender === "THEYCALLMENOOB" ? "1px solid rgba(188,19,254,0.25)" : "1px solid rgba(255,255,255,0.06)",
+                      color: "var(--on-surface)",
+                      fontSize: "0.825rem",
+                      maxWidth: "85%",
+                      wordBreak: "break-word"
+                    }}>
+                      {msg.text}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom Message Input Box */}
+              <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.2)" }}>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder={`Send to ${chatChannel === "public" ? "public" : "private"} channel...`}
+                    value={chatInput}
+                    onChange={e => setChatInput(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && handleSendMessage()}
+                    style={{
+                      flex: 1,
+                      background: "var(--surface-container)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      borderRadius: 8,
+                      padding: "10px 12px",
+                      color: "var(--on-surface)",
+                      fontSize: "0.85rem",
+                      outline: "none"
+                    }}
+                  />
+                  <button 
+                    onClick={handleSendMessage}
+                    style={{
+                      background: "var(--purple)",
+                      border: "none",
+                      color: "#fff",
+                      borderRadius: 8,
+                      width: 38,
+                      height: 38,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      transition: "all 0.2s"
+                    }}
+                  >
+                    <Send size={15} />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* --- Payment Modal Overlay --- */}
+      <AnimatePresence>
+        {showPaymentModal && (
+          <div style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.85)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}>
+            {/* Background click listener */}
+            <div 
+              style={{ position: "absolute", inset: 0 }} 
+              onClick={() => {
+                if (paymentStatus !== "processing") {
+                  setShowPaymentModal(false);
+                }
+              }} 
+            />
+
+            <motion.div 
+              initial={{ opacity: 0, y: 30, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.95 }}
+              className="glass gradient-border"
+              style={{
+                width: "95%",
+                maxWidth: 480,
+                padding: "24px 28px",
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+                maxHeight: "90vh",
+                overflowY: "auto",
+                borderColor: "rgba(188,19,254,0.3)",
+                boxShadow: "0 0 30px rgba(188,19,254,0.15)",
+                zIndex: 10000,
+              }}
+            >
+              {/* Close Button */}
+              {paymentStatus !== "processing" && (
+                <button 
+                  onClick={() => setShowPaymentModal(false)}
+                  style={{ 
+                    position: "absolute", 
+                    top: 18, 
+                    right: 18, 
+                    background: "transparent", 
+                    border: "none", 
+                    color: "var(--outline)", 
+                    cursor: "pointer",
+                    transition: "color 0.2s"
+                  }}
+                  className="glass-hover"
+                >
+                  <X size={18} />
+                </button>
+              )}
+
+              {/* IDLE STATE */}
+              {paymentStatus === "idle" && (
+                <>
+                  <div>
+                    <h2 className="headline-md" style={{ margin: "0 0 4px", fontSize: "1.2rem", color: "var(--purple-glow)", display: "flex", alignItems: "center", gap: 8 }}>
+                      <Zap size={18} color="var(--purple)" /> SECURE CHECKOUT
+                    </h2>
+                    <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--outline)" }}>
+                      Joining: <span style={{ color: "var(--on-surface)" }}>{tournament.title}</span>
+                    </p>
+                  </div>
+
+                  {/* Pricing Bar */}
+                  <div style={{
+                    background: "rgba(188,19,254,0.06)",
+                    border: "1px solid rgba(188,19,254,0.15)",
+                    borderRadius: 10,
+                    padding: "16px 20px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center"
+                  }}>
+                    <div>
+                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", letterSpacing: "0.08em" }}>TOTAL ENTRY FEE</div>
+                      <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginTop: 2 }}>Single Player/Team Slot</div>
+                    </div>
+                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1.6rem", fontWeight: 800, color: "var(--cyan-glow)" }}>
+                      {formatINR(tournament.entryFee)}
+                    </div>
+                  </div>
+
+                  {/* Wallet Payment */}
+                  <form onSubmit={handlePaymentSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      <div style={{
+                        background: "rgba(255,255,255,0.02)",
+                        border: "1px solid rgba(255,255,255,0.06)",
+                        borderRadius: 8,
+                        padding: "14px 18px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center"
+                      }}>
+                        <div>
+                          <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Wallet Balance</span>
+                          <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--on-surface)", marginTop: 2 }}>
+                            {formatINR(walletBalance)}
+                          </div>
+                        </div>
+                        <Wallet size={20} color="var(--outline)" />
+                      </div>
+
+                      {walletBalance < tournament.entryFee ? (
+                        <div style={{
+                          background: "rgba(239, 68, 68, 0.08)",
+                          border: "1px solid rgba(239, 68, 68, 0.2)",
+                          borderRadius: 8,
+                          padding: 12,
+                          display: "flex",
+                          gap: 10
+                        }}>
+                          <AlertCircle size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: 1 }} />
+                          <div>
+                            <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#f87171" }}>INSUFFICIENT FUNDS</div>
+                            <p style={{ fontSize: "0.7rem", color: "#f87171", margin: "2px 0 6px" }}>
+                              You need {formatINR(tournament.entryFee - walletBalance)} more to complete registration.
+                            </p>
+                            <Link href="/wallet" style={{ fontSize: "0.7rem", color: "var(--cyan)", fontWeight: 600, textDecoration: "underline" }}>
+                              Visit Wallet to Add Money
+                            </Link>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: "0.75rem", color: "var(--on-surface-variant)", padding: "0 4px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between" }}>
+                            <span>Deduction Amount</span>
+                            <span style={{ color: "#f87171" }}>-{formatINR(tournament.entryFee)}</span>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 6, marginTop: 4, fontWeight: 600 }}>
+                            <span>Remaining Balance</span>
+                            <span style={{ color: "#4ade80" }}>{formatINR(walletBalance - tournament.entryFee)}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={walletBalance < tournament.entryFee}
+                        className="btn-primary"
+                        style={{
+                          width: "100%",
+                          justifyContent: "center",
+                          marginTop: 10,
+                          opacity: walletBalance < tournament.entryFee ? 0.5 : 1,
+                          cursor: walletBalance < tournament.entryFee ? "not-allowed" : "pointer"
+                        }}
+                      >
+                        CONFIRM WALLET PAYMENT
+                      </button>
+                    </div>
+                  </form>
+                </>
+              )}
+
+              {/* PROCESSING STATE */}
+              {paymentStatus === "processing" && (
+                <div style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "40px 10px",
+                  gap: 20,
+                  textAlign: "center"
+                }}>
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+                  >
+                    <Loader2 size={40} color="var(--purple)" />
+                  </motion.div>
+
+                  <div>
+                    <h3 style={{ margin: "0 0 6px", fontSize: "1.05rem", color: "var(--on-surface)" }}>
+                      Processing Transaction
+                    </h3>
+                    <div style={{
+                      fontFamily: "var(--font-data)",
+                      fontSize: "0.8rem",
+                      color: "var(--cyan-glow)",
+                      minHeight: "24px"
+                    }}>
+                      {processingStep}
+                    </div>
+                  </div>
+
+                  <p style={{ margin: 0, fontSize: "0.7rem", color: "var(--outline)" }}>
+                    Please do not close this window or navigate away.
+                  </p>
+                </div>
+              )}
+
+              {/* SUCCESS / RECEIPT STATE */}
+              {paymentStatus === "success" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+                    <div style={{
+                      width: 54,
+                      height: 54,
+                      borderRadius: "50%",
+                      background: "rgba(74, 222, 128, 0.1)",
+                      border: "2px solid #4ade80",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      marginBottom: 12,
+                      boxShadow: "0 0 16px rgba(74,222,128,0.25)"
+                    }}>
+                      <CheckCircle2 size={28} color="#4ade80" />
+                    </div>
+                    <h2 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", color: "#4ade80", margin: 0 }}>
+                      TRANSACTION SUCCESSFUL
+                    </h2>
+                    <p style={{ margin: "4px 0 0", fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>
+                      Registration confirmed for the tournament.
+                    </p>
+                  </div>
+
+                  {/* High Fidelity Receipt */}
+                  <div style={{
+                    border: "1px dashed rgba(255,255,255,0.15)",
+                    background: "rgba(0,0,0,0.2)",
+                    borderRadius: 8,
+                    padding: "16px 20px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                    fontFamily: "var(--font-data)",
+                    fontSize: "0.75rem"
+                  }}>
+                    <div style={{
+                      textAlign: "center",
+                      borderBottom: "1px solid rgba(255,255,255,0.08)",
+                      paddingBottom: 8,
+                      fontWeight: 700,
+                      color: "var(--outline)",
+                      letterSpacing: "0.08em"
+                    }}>
+                      ARENA-X TRANSACTION RECEIPT
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--outline)" }}>TOURNAMENT:</span>
+                      <span style={{ color: "var(--on-surface)", fontWeight: 600, textAlign: "right", maxWidth: "70%" }}>
+                        {tournament.title.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--outline)" }}>DATE/TIME:</span>
+                      <span style={{ color: "var(--on-surface)" }}>
+                        {new Date().toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--outline)" }}>METHOD:</span>
+                      <span style={{ color: "var(--on-surface)" }}>
+                        {paymentMethod.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--outline)" }}>TXN ID:</span>
+                      <span style={{ color: "var(--cyan)", fontSize: "0.7rem" }}>
+                        {txnId}
+                      </span>
+                    </div>
+
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      borderTop: "1px solid rgba(255,255,255,0.08)",
+                      paddingTop: 8,
+                      fontWeight: 700,
+                      fontSize: "0.85rem"
+                    }}>
+                      <span style={{ color: "var(--outline)" }}>AMOUNT PAID:</span>
+                      <span style={{ color: "var(--purple-glow)" }}>
+                        {formatINR(tournament.entryFee)}
+                      </span>
+                    </div>
+
+                    <div style={{
+                      textAlign: "center",
+                      color: "#4ade80",
+                      fontSize: "0.7rem",
+                      fontWeight: 700,
+                      marginTop: 4,
+                      letterSpacing: "0.05em"
+                    }}>
+                      ★★★ PAYMENT STATUS: SUCCESSFUL ★★★
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      executeRegistration(true);
+                      setShowPaymentModal(false);
+                      alert("Successfully registered for this tournament!");
+                    }}
+                    className="btn-primary"
+                    style={{ width: "100%", justifyContent: "center" }}
+                  >
+                    COMPLETE REGISTRATION
+                  </button>
+                </div>
+              )}
+
+              {/* ERROR STATE */}
+              {paymentStatus === "error" && (
+                <div style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  padding: "20px 10px",
+                  gap: 16,
+                  textAlign: "center"
+                }}>
+                  <div style={{
+                    width: 50,
+                    height: 50,
+                    borderRadius: "50%",
+                    background: "rgba(239, 68, 68, 0.1)",
+                    border: "2px solid #ef4444",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "0 0 16px rgba(239,68,68,0.2)"
+                  }}>
+                    <AlertCircle size={26} color="#ef4444" />
+                  </div>
+
+                  <div>
+                    <h3 style={{ margin: "0 0 6px", fontSize: "1.1rem", color: "#f87171" }}>
+                      TRANSACTION FAILED
+                    </h3>
+                    <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5 }}>
+                      {errorMessage || "An unexpected error occurred during transaction authorization. Please try again."}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setPaymentStatus("idle")}
+                    className="btn-primary"
+                    style={{ width: "100%", justifyContent: "center", background: "var(--destructive)", borderColor: "var(--destructive)" }}
+                  >
+                    TRY ANOTHER METHOD
+                  </button>
+                </div>
+              )}
+
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </AppLayout>
+  );
+}

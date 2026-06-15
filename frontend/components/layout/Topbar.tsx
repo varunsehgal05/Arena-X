@@ -1,0 +1,263 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, Search, Zap, User, LogOut } from "lucide-react";
+import { API_BASE } from "@/lib/config";
+import { useState, useEffect } from "react";
+
+export default function Topbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    // Get from localStorage first
+    const stored = localStorage.getItem("user");
+    if (stored) {
+      try { setCurrentUser(JSON.parse(stored)); } catch {}
+    }
+    // Then fetch fresh
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API_BASE}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.user) {
+          setCurrentUser(data.user);
+          localStorage.setItem("user", JSON.stringify(data.user));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const user = currentUser;
+  const displayName = user?.name || user?.username || "Guest";
+  const displayAvatar = user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
+  const displayLevel = user?.level ?? 1;
+  const displayXp = user?.xp ?? 0;
+  const displayXpNext = user?.xpNext ?? 1000;
+
+  const getTitle = () => {
+    const map: Record<string, string> = {
+      "/dashboard": "Dashboard",
+      "/tournaments": "Tournaments",
+      "/scrims": "Scrims",
+      "/leaderboard": "Leaderboard",
+      "/clans": "Clans",
+      "/communities": "Communities",
+      "/messages": "Messages",
+      "/social": "Following",
+      "/achievements": "Achievements",
+      "/wallet": "Wallet",
+      "/notifications": "Notifications",
+      "/settings": "Settings",
+      "/profile": "My Profile",
+      "/recruit": "Recruitment",
+      "/host": "Host Center",
+      "/support": "Support",
+      "/admin": "Admin Panel",
+      "/search": "Search Results",
+    };
+    for (const [key, val] of Object.entries(map)) {
+      if (pathname.startsWith(key)) return val;
+    }
+    return "ARENA X";
+  };
+
+  const handleSearchSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+      setSearchOpen(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    router.push("/auth");
+  };
+
+  return (
+    <header style={{
+      height: 60,
+      background: "#0d0f0f",
+      borderBottom: "1px solid rgba(188,19,254,0.1)",
+      display: "flex",
+      alignItems: "center",
+      padding: "0 24px",
+      gap: 16,
+      position: "sticky",
+      top: 0,
+      zIndex: 50,
+    }}>
+      {/* Page title */}
+      <div style={{ flex: 1 }}>
+        <h1 style={{
+          fontFamily: "var(--font-headline)",
+          fontSize: "1.1rem",
+          fontWeight: 700,
+          color: "#e2e2e2",
+          margin: 0,
+          letterSpacing: "-0.01em",
+        }}>{getTitle()}</h1>
+      </div>
+
+      {/* Search Input */}
+      <div style={{ position: "relative" }}>
+        {searchOpen ? (
+          <input
+            autoFocus
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={handleSearchSubmit}
+            onBlur={() => setTimeout(() => setSearchOpen(false), 300)}
+            placeholder="Search players, tournaments, clans..."
+            style={{
+              background: "var(--surface-dim)",
+              border: "1px solid rgba(188,19,254,0.3)",
+              borderRadius: 8,
+              padding: "6px 12px 6px 32px",
+              color: "#e2e2e2",
+              fontFamily: "var(--font-body)",
+              fontSize: "0.85rem",
+              outline: "none",
+              width: 240,
+            }}
+          />
+        ) : (
+          <button
+            onClick={() => setSearchOpen(true)}
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.06)",
+              borderRadius: 8,
+              padding: "6px 12px",
+              color: "var(--outline)",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: "0.8rem",
+              fontFamily: "var(--font-body)",
+              transition: "all 0.2s",
+            }}
+          >
+            <Search size={14} />
+            <span>Search</span>
+            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", background: "rgba(255,255,255,0.08)", padding: "1px 6px", borderRadius: 4 }}>⌘K</span>
+          </button>
+        )}
+      </div>
+
+
+      {/* Notifications */}
+      <Link href="/notifications" style={{ position: "relative", textDecoration: "none" }}>
+        <button style={{
+          background: "transparent", border: "none", cursor: "pointer",
+          color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
+          display: "flex", alignItems: "center", transition: "color 0.2s",
+        }}>
+          <Bell size={18} />
+          <span style={{
+            position: "absolute", top: 2, right: 2,
+            width: 8, height: 8, borderRadius: "50%",
+            background: "var(--purple)",
+            boxShadow: "0 0 6px var(--purple)",
+          }} />
+        </button>
+      </Link>
+
+      {/* Avatar with Dropdown */}
+      <div style={{ position: "relative" }}>
+        <img
+          src={displayAvatar}
+          alt={displayName}
+          onClick={() => setDropdownOpen(!dropdownOpen)}
+          style={{ width: 32, height: 32, borderRadius: "50%", cursor: "pointer", display: "block", objectFit: "cover" }}
+          className="avatar-ring-purple"
+        />
+
+        {dropdownOpen && (
+          <>
+            <div
+              onClick={() => setDropdownOpen(false)}
+              style={{ position: "fixed", inset: 0, zIndex: 99 }}
+            />
+            <div style={{
+              position: "absolute",
+              right: 0,
+              top: "calc(100% + 10px)",
+              width: 180,
+              padding: 6,
+              zIndex: 100,
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              background: "#0d0f0f",
+              border: "1px solid rgba(188,19,254,0.3)",
+              borderRadius: "8px",
+              boxShadow: "0 10px 25px -5px rgba(0,0,0,0.8), 0 0 15px rgba(188,19,254,0.15)",
+            }}>
+              {/* User info header */}
+              <div style={{ padding: "6px 12px 10px", borderBottom: "1px solid rgba(255,255,255,0.06)", marginBottom: 4 }}>
+                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#e2e2e2" }}>{displayName}</div>
+                <div style={{ fontSize: "0.65rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
+                  {user?.rank || "Player"}
+                </div>
+              </div>
+
+              <Link
+                href="/profile"
+                onClick={() => setDropdownOpen(false)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  color: "var(--on-surface)",
+                  textDecoration: "none",
+                  fontSize: "0.8rem",
+                  transition: "background 0.2s",
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(188,19,254,0.08)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+              >
+                <User size={14} color="var(--purple-glow)" />
+                <span>View Profile</span>
+              </Link>
+              <button
+                onClick={handleLogout}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
+                  background: "transparent",
+                  border: "none",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  color: "#f87171",
+                  fontSize: "0.8rem",
+                  cursor: "pointer",
+                  transition: "background 0.2s",
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(248,113,113,0.08)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+              >
+                <LogOut size={14} />
+                <span>Logout</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}

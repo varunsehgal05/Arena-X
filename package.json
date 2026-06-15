@@ -1,0 +1,18 @@
+{
+  "name": "arena-x",
+  "version": "1.0.0",
+  "description": "ARENA X Esports Platform — Monorepo",
+  "scripts": {
+    "frontend": "cd frontend && npm run dev",
+    "backend": "cd backend && npm run dev",
+    "install:all": "cd frontend && npm install && cd ../backend && npm install",
+    "start:frontend": "cd frontend && npm start",
+    "start:backend": "cd backend && npm start",
+    "db:seed": "cd backend && node seed.js"
+
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ]
+}
