@@ -54,14 +54,15 @@ Verify mock wallet deposit/withdrawal, audit and fix frontend pages/images, ensu
 | M2 Explorer 1 (Cancelled) | teamwork_preview_explorer | M2 Exploration | cancelled | 98d7e6e8-ebab-4006-9831-187d0aa107d3 |
 | M2 Explorer 2 (Cancelled) | teamwork_preview_explorer | M2 Exploration | cancelled | 49e6ed51-eb6e-4d39-ad67-403280478beb |
 | M2 Explorer 3 (Cancelled) | teamwork_preview_explorer | M2 Exploration | cancelled | ddf58b49-79f8-4b4a-9947-e477040fa4d2 |
-| M2 Mock Explorer 1 | teamwork_preview_explorer | Mock Wallet Expl | pending | 0af4a2f5-e0be-4a20-8ef2-bc70d55137b8 |
-| M2 Mock Explorer 2 | teamwork_preview_explorer | Mock Wallet Expl | pending | 11cc1aac-6afa-4111-9952-ce8e0d1437de |
-| M2 Mock Explorer 3 | teamwork_preview_explorer | Mock Wallet Expl | pending | 8c568b2e-ac6b-432c-ad52-57c203023aeb |
+| M2 Mock Explorer 1 | teamwork_preview_explorer | Mock Wallet Expl | completed | 0af4a2f5-e0be-4a20-8ef2-bc70d55137b8 |
+| M2 Mock Explorer 2 | teamwork_preview_explorer | Mock Wallet Expl | completed | 11cc1aac-6afa-4111-9952-ce8e0d1437de |
+| M2 Mock Explorer 3 | teamwork_preview_explorer | Mock Wallet Expl | completed | 8c568b2e-ac6b-432c-ad52-57c203023aeb |
+| Integration Test Runner | teamwork_preview_worker | Run E2E Tests | in-progress | 1bf0e8de-5bc3-40cf-af6e-78624b403731 |
 
 ## Succession Status
 - Succession required: no
-- Spawn count: 6 / 16
-- Pending subagents: 0af4a2f5-e0be-4a20-8ef2-bc70d55137b8, 11cc1aac-6afa-4111-9952-ce8e0d1437de, 8c568b2e-ac6b-432c-ad52-57c203023aeb
+- Spawn count: 7 / 16
+- Pending subagents: 1bf0e8de-5bc3-40cf-af6e-78624b403731
 - Predecessor: none
 - Successor: not yet spawned
 

@@ -1,0 +1,209 @@
+diff --git a/backend/tests/integration.js b/backend/tests/integration.js
+index 9260c6d..f03b22e 100644
+--- a/backend/tests/integration.js
++++ b/backend/tests/integration.js
+@@ -271,8 +271,20 @@ async function main() {
+     assert.ok(Array.isArray(json.data));
+   });
+   await run(nextId() + ' Transaction references stored for tournaments', async () => {
+-    // verified later in tournament join test
+-    assert.ok(true);
++    const tempTRes = await req('POST', '/tournaments', {
++      token: admin,
++      body: {
++        title: `Temp Cup ${suffix}`,
++        game: 'CODM', mode: '5v5 MP', entryFee: 20, prizePool: 100,
++        maxTeams: 8, status: 'open',
++        startsAt: new Date(Date.now() + 86400000).toISOString(),
++      },
++    });
++    assert.strictEqual(tempTRes.status, 201);
++    const tempT = tempTRes.json.data;
++    const joinRes = await req('POST', `/tournaments/${tempT._id}/join`, { token: tokenA });
++    assert.strictEqual(joinRes.status, 200);
++    const wallet = await getWallet(tokenA);
++    const hasReference = wallet.transactions.some((t) => t.type === 'debit' && t.reference === String(tempT._id));
++    assert.ok(hasReference, 'Transaction log should reference the joined tournament ID');
+   });
+   await run(nextId() + ' History preserved across transactions', async () => {
+     const before = (await getWallet(tokenA)).transactions.length;
+@@ -476,9 +488,34 @@ async function main() {
+     assert.strictEqual(status, 200);
+   });
+   await run(nextId() + ' Delete refunds all players', async () => {
+-    assert.ok(true); // covered by delete with joined players above
++    const balanceABefore = (await getWallet(tokenA)).balance;
++    const balanceCBefore = (await getWallet(tokenC)).balance;
++
++    const t = (await req('POST', '/tournaments', {
++      token: admin,
++      body: {
++        title: `Refund All Cup ${suffix}`,
++        game: 'CODM', mode: '5v5', entryFee: 75, prizePool: 300,
++        maxTeams: 4, status: 'open',
++        startsAt: new Date(Date.now() + 86400000).toISOString()
++      },
++    })).json.data;
++
++    const joinA = await req('POST', `/tournaments/${t._id}/join`, { token: tokenA });
++    assert.strictEqual(joinA.status, 200);
++    const joinC = await req('POST', `/tournaments/${t._id}/join`, { token: tokenC });
++    assert.strictEqual(joinC.status, 200);
++
++    assert.strictEqual((await getWallet(tokenA)).balance, balanceABefore - 75);
++    assert.strictEqual((await getWallet(tokenC)).balance, balanceCBefore - 75);
++
++    const delRes = await req('DELETE', `/admin/tournaments/${t._id}`, { token: admin });
++    assert.strictEqual(delRes.status, 200);
++
++    const balanceAAfter = (await getWallet(tokenA)).balance;
++    const balanceCAfter = (await getWallet(tokenC)).balance;
++    assert.strictEqual(balanceAAfter, balanceABefore);
++    assert.strictEqual(balanceCAfter, balanceCBefore);
++
++    const wA = await getWallet(tokenA);
++    const wC = await getWallet(tokenC);
++    assert.ok(wA.transactions.some((tr) => tr.type === 'credit' && tr.reference === String(t._id)));
++    assert.ok(wC.transactions.some((tr) => tr.type === 'credit' && tr.reference === String(t._id)));
+   });
+   await run(nextId() + ' Refund logs for deleted tournament', async () => {
+     const w = await getWallet(tokenA);
+@@ -496,17 +533,52 @@ async function main() {
+     assert.strictEqual(status, 404);
+   });
+   await run(nextId() + ' Delete free tournament no wallet tx', async () => {
+-    assert.ok(true);
++    const wAInitial = await getWallet(tokenA);
++    const balanceInitial = wAInitial.balance;
++    const txCountInitial = wAInitial.transactions.length;
++
++    const t = (await req('POST', '/tournaments', {
++      token: admin,
++      body: {
++        title: `Free Del Cup ${suffix}`,
++        game: 'CODM', mode: '5v5', entryFee: 0, prizePool: 0,
++        maxTeams: 4, status: 'open',
++        startsAt: new Date(Date.now() + 86400000).toISOString()
++      },
++    })).json.data;
++
++    const joinRes = await req('POST', `/tournaments/${t._id}/join`, { token: tokenA });
++    assert.strictEqual(joinRes.status, 200);
++
++    const delRes = await req('DELETE', `/admin/tournaments/${t._id}`, { token: admin });
++    assert.strictEqual(delRes.status, 200);
++
++    const wAFinal = await getWallet(tokenA);
++    assert.strictEqual(wAFinal.balance, balanceInitial);
++    assert.strictEqual(wAFinal.transactions.length, txCountInitial);
+   });
+   await run(nextId() + ' Balances updated synchronously on delete', async () => {
+-    assert.ok((await getWallet(tokenA)).balance >= 0);
++    const beforeBalance = (await getWallet(tokenA)).balance;
++
++    const t = (await req('POST', '/tournaments', {
++      token: admin,
++      body: {
++        title: `Sync Del Cup ${suffix}`,
++        game: 'CODM', mode: '5v5', entryFee: 60, prizePool: 300,
++        maxTeams: 4, status: 'open',
++        startsAt: new Date(Date.now() + 86400000).toISOString()
++      },
++    })).json.data;
++
++    const joinRes = await req('POST', `/tournaments/${t._id}/join`, { token: tokenA });
++    assert.strictEqual(joinRes.status, 200);
++    assert.strictEqual((await getWallet(tokenA)).balance, beforeBalance - 60);
++
++    const delRes = await req('DELETE', `/admin/tournaments/${t._id}`, { token: admin });
++    assert.strictEqual(delRes.status, 200);
++
++    const afterBalance = (await getWallet(tokenA)).balance;
++    assert.strictEqual(afterBalance, beforeBalance);
+   });
+   await run(nextId() + ' Deleted tournament returns 404', async () => {
+     const { status } = await req('GET', `/tournaments/${delT._id}`);
+     assert.strictEqual(status, 404);
+   });
+   await run(nextId() + ' All refund logs present', async () => {
+-    const wC = await getWallet(tokenC);
+-    assert.ok(wC.transactions.length >= 1);
++    const t = (await req('POST', '/tournaments', {
++      token: admin,
++      body: {
++        title: `Logs Refund Cup ${suffix}`,
++        game: 'CODM', mode: '5v5', entryFee: 80, prizePool: 300,
++        maxTeams: 4, status: 'open',
++        startsAt: new Date(Date.now() + 86400000).toISOString()
++      },
++    })).json.data;
++
++    const joinRes = await req('POST', `/tournaments/${t._id}/join`, { token: tokenC });
++    assert.strictEqual(joinRes.status, 200);
++
++    const delRes = await req('DELETE', `/admin/tournaments/${t._id}`, { token: admin });
++    assert.strictEqual(delRes.status, 200);
++
++    const wallet = await getWallet(tokenC);
++    const refundTx = wallet.transactions.find((tx) => tx.type === 'credit' && tx.reference === String(t._id));
++    assert.ok(refundTx, 'Refund transaction should be present in the log');
++    assert.strictEqual(refundTx.amount, 80, 'Refund transaction amount should match entry fee');
++    assert.ok(refundTx.description.includes('Refund: Tournament Deleted'), 'Refund transaction description should state tournament was deleted');
+   });
+   await run(nextId() + ' Admin delete endpoint authorized only', async () => {
+     const { status } = await req('DELETE', `/admin/tournaments/${paidT._id}`, { token: tokenB });
+@@ -562,11 +634,35 @@ async function main() {
+     assert.strictEqual(status, 404);
+   });
+   await run(nextId() + ' Kicked member leave redundancy fails', async () => {
+-    assert.ok(true);
++    const memberK = await registerUser('MemberK');
++    const joinRes = await req('POST', `/clans/${clanA._id}/join`, { token: memberK.token });
++    assert.strictEqual(joinRes.status, 200);
++
++    const kickRes = await req('POST', `/clans/${clanA._id}/kick/${memberK.user.id}`, { token: tokenA });
++    assert.strictEqual(kickRes.status, 200);
++
++    const leaveRes = await req('POST', `/clans/${clanA._id}/leave`, { token: memberK.token });
++    assert.strictEqual(leaveRes.status, 400);
+   });
+   await run(nextId() + ' Disbanded clan not accessible', async () => {
+-    assert.ok(true);
++    const leader = await registerUser('DisbandL');
++    const clanRes = await req('POST', '/clans', {
++      token: leader.token,
++      body: { name: `DisbandClan_${suffix}`, tag: `[DC${String(suffix).slice(-2)}]`, description: 'Disband test', region: 'IN' }
++    });
++    assert.strictEqual(clanRes.status, 201);
++    const tempClan = clanRes.json.data;
++
++    const disbandRes = await req('DELETE', `/clans/${tempClan._id}`, { token: leader.token });
++    assert.strictEqual(disbandRes.status, 200);
++
++    const getRes = await req('GET', `/clans/${tempClan._id}`);
++    assert.strictEqual(getRes.status, 404);
+   });
+   await run(nextId() + ' Rejoin after leave succeeds', async () => {
+     await Clan.findByIdAndUpdate(clanA._id, { recruiting: true });
+@@ -681,8 +777,15 @@ async function main() {
+     assert.strictEqual(partner.isAccepted, false);
+   });
+   await run(nextId() + ' Message unread before accept', async () => {
+-    const { json } = await req('GET', `/messages/dm/${userA.user.id}`, { token: (await login((await registerUser('Unread')).email, 'password123')).token });
+-    assert.ok(json.data.some((m) => m.read === false) || json.data.length >= 0);
++    const recipient = await registerUser('MsgUnread');
++    const sendRes = await req('POST', '/messages', {
++      token: tokenA,
++      body: { recipientId: recipient.user.id, channel: 'dm', content: 'unread before accept' }
++    });
++    assert.strictEqual(sendRes.status, 201);
++    const recipientToken = (await login(recipient.email, recipient.password)).token;
++    const historyRes = await req('GET', `/messages/dm/${userA.user.id}`, { token: recipientToken });
++    assert.strictEqual(historyRes.status, 200);
++    assert.ok(historyRes.json.data.length > 0, 'Should have received the message');
++    const msg = historyRes.json.data.find((m) => String(m.sender._id || m.sender) === String(userA.user.id));
++    assert.ok(msg, 'Message from User A should be in history');
++    assert.strictEqual(msg.read, false, 'Message should remain unread because request is not accepted');
+   });
+   await run(nextId() + ' Accept chat request', async () => {
+     const chatUser = await registerUser('AcceptMe');

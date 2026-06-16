@@ -1,0 +1,120 @@
+
+> arena-x-backend@1.0.0 test:integration
+> node tests/integration.js
+
+◇ injected env (2) from .env // tip: ⌘ enable debugging { debug: true }
+====================================================
+✅ OFFLINE MOCK MODE: Connected to local JSON file db
+====================================================
+✅ MongoDB connected
+🚀 ARENA X API running on http://localhost:5001
+   Health: http://localhost:5001/api/health
+✅ TC001 Deposit $10 for User A
+✅ TC002 Deposit $50 for User B
+✅ TC003 Deposit $100 for User C
+✅ TC004 Deposit boundary $0.01
+✅ TC005 Deposit large $1000000
+✅ TC006 Deposit $0 fails
+✅ TC007 Deposit negative fails
+✅ TC008 Sequential deposits cumulative
+✅ TC009 Deposits independent per user
+✅ TC010 Deposit invalid nested object fails
+✅ TC011 Deposit NaN string fails
+✅ TC012 Deposit null amount fails
+✅ TC013 Withdraw $5 User A
+✅ TC014 Withdraw $20 User B
+✅ TC015 Withdraw boundary $0.01
+✅ TC016 Withdraw $0 fails
+✅ TC017 Withdraw negative fails
+✅ TC018 Sequential withdrawals
+✅ TC019 Withdraw A does not affect B
+✅ TC020 Insufficient funds fails
+✅ TC021 Withdraw invalid object fails
+✅ TC022 Withdraw NaN fails
+✅ TC023 Withdraw null fails
+✅ TC024 Withdraw exact balance to zero allowed
+✅ TC025 Transaction log after deposit
+✅ TC026 Deposit log type credit
+✅ TC027 Transaction log after withdraw
+✅ TC028 Withdraw log type debit
+✅ TC029 Transaction list contains all logs
+✅ TC030 Transaction list sorted/limit
+✅ TC031 Transaction references stored for tournaments
+✅ TC032 History preserved across transactions
+✅ TC033 Users cannot modify transaction records
+✅ TC034 Failed deposit creates no extra balance
+✅ TC035 Failed withdraw no balance change
+✅ TC036 Join free tournament
+✅ TC037 Join paid tournament
+✅ TC038 Wallet deducted by entry fee
+✅ TC039 Join fails insufficient balance
+✅ TC040 Multiple users join same tournament
+✅ TC041 Join non-existent tournament 404
+✅ TC042 Join live tournament fails
+✅ TC043 Join updates teams array
+✅ TC044 Join full tournament fails
+✅ TC045 Join debit logged with reference
+✅ TC046 Duplicate join fails
+✅ TC047 Entry fee logged as debit
+✅ TC048 Leave tournament when registered
+✅ TC049 Leave free tournament no refund needed
+✅ TC050 Leave paid tournament refunds fee
+✅ TC051 Refund creates credit transaction
+✅ TC052 Leave live tournament fails
+✅ TC053 Leave non-existent tournament 404
+✅ TC054 Leave when not registered fails
+✅ TC055 Leave removes user from teams
+✅ TC056 Join leave rejoin balance check
+✅ TC057 Refund log has correct reference
+✅ TC058 Repeated leave fails
+✅ TC059 Admin deletes tournament
+✅ TC060 Delete empty tournament succeeds
+✅ TC061 Delete refunds all players
+✅ TC062 Refund logs for deleted tournament
+✅ TC063 Non-admin cannot delete tournament
+✅ TC064 Delete non-existent tournament 404
+✅ TC065 Delete free tournament no wallet tx
+✅ TC066 Balances updated synchronously on delete
+✅ TC067 Deleted tournament returns 404
+✅ TC068 All refund logs present
+✅ TC069 Admin delete endpoint authorized only
+✅ TC070 Member leaves clan
+✅ TC071 Leader blocked from leaving multi-member clan
+✅ TC072 Single member leader leaving disbands clan
+✅ TC073 Leaving sets clan reference null
+✅ TC074 Leader role reverts to player after disband
+✅ TC075 User not in clan cannot leave
+✅ TC076 Member leave updates members list
+✅ TC077 Leave non-existent clan fails
+✅ TC078 Kicked member leave redundancy fails
+✅ TC079 Disbanded clan not accessible
+✅ TC080 Rejoin after leave succeeds
+✅ TC081 Transfer leadership succeeds
+✅ TC082 New leader role clan_leader
+✅ TC083 Old leader role player
+✅ TC084 Clan leader field updated
+✅ TC085 Transfer to non-member fails
+✅ TC086 Non-leader transfer fails 403
+✅ TC087 Transfer to self fails
+✅ TC088 Transfer to non-existent user fails
+✅ TC089 Transfer invalid ID format fails
+✅ TC090 Transfer to banned user fails
+✅ TC091 Transfer in non-existent clan fails
+✅ TC092 Send direct message
+✅ TC093 Retrieve DM history
+✅ TC094 First contact creates request channel
+✅ TC095 Message unread before accept
+✅ TC096 Accept chat request
+✅ TC097 Accept sets isAccepted true
+✅ TC098 Hide chat request
+✅ TC099 Hide sets isIgnored true
+✅ TC100 Messages not read before accept
+✅ TC101 Messages marked read on accept
+✅ TC102 Blocked user cannot send messages
+✅ TC103 Blocked recipient rejects sender
+✅ TC104 Messages persist across sessions
+
+────────────────────────────────
+Results: 104 passed, 0 failed (104 total)
+────────────────────────────────
+

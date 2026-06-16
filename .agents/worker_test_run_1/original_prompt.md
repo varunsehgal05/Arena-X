@@ -1,0 +1,2 @@
+## 2026-06-16T00:03:43Z
+You are a teamwork_preview_worker. Your working directory is /home/noob/Downloads/ARENA-X/.agents/worker_test_run_1/. Please run the integration tests using the command `npm --prefix backend run test:integration` with the following environment variables: PORT=5001, MOCK_DB=true, JWT_SECRET=testsecret, NODE_ENV=test, MONGO_URI=mongodb://mock, CLIENT_URL=http://localhost:3000. Save the full terminal output of the test run to `test_output.log` inside your working directory. Report back with a summary of the test results (passed vs failed tests).
