@@ -9,10 +9,12 @@
     "start:frontend": "cd frontend && npm start",
     "start:backend": "cd backend && npm start",
     "db:seed": "cd backend && node seed.js"
-
   },
   "workspaces": [
     "frontend",
     "backend"
-  ]
+  ],
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
+  }
 }

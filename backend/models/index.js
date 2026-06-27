@@ -56,10 +56,40 @@ const MessageSchema = new mongoose.Schema({
   sender:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // for DMs
   clan:      { type: mongoose.Schema.Types.ObjectId, ref: 'Clan' }, // for clan chats
-  channel:   { type: String, enum: ['global', 'clan', 'dm'], default: 'dm' },
+  channel:   { type: String, enum: ['global', 'clan', 'dm', 'group', 'tournament'], default: 'dm' },
   content:   { type: String, required: true },
   read:      { type: Boolean, default: false },
+
+  // Group DM attributes
+  isGroup:         { type: Boolean, default: false },
+  groupName:       String,
+  groupInviteLink: String,
+  members:         [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+
+  // Tournament attribute
+  tournament:      { type: mongoose.Schema.Types.ObjectId, ref: 'Tournament' },
+  group:           { type: mongoose.Schema.Types.ObjectId, ref: 'GroupChat' }
 }, { timestamps: true });
+
+const VideoPostSchema = new mongoose.Schema({
+  author:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  title:    { type: String, required: true },
+  videoUrl: { type: String, required: true }, // Data URL or URL
+  likes:    [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  dislikes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  shares:   { type: Number, default: 0 },
+  comments: [{
+    author:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    text:      { type: String, required: true },
+    createdAt: { type: Date, default: Date.now }
+  }],
+  reports: [{
+    reporter:  { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    reason:    { type: String, required: true },
+    createdAt: { type: Date, default: Date.now }
+  }]
+}, { timestamps: true });
+
 
 const RecruitmentPostSchema = new mongoose.Schema({
   user:         { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -72,12 +102,54 @@ const RecruitmentPostSchema = new mongoose.Schema({
   active:       { type: Boolean, default: true },
 }, { timestamps: true });
 
+const PaymentRequestSchema = new mongoose.Schema({
+  user:           { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  type:           { type: String, enum: ['deposit', 'withdraw'], required: true },
+  amount:         { type: Number, required: true, min: 1 },
+  status:         { type: String, enum: ['pending', 'in_review', 'approved', 'rejected'], default: 'pending' },
+  // Deposit fields
+  upiId:          String,
+  screenshot:     String,
+  // Withdraw fields
+  bankName:       String,
+  accountNumber:  String,
+  ifscCode:       String,
+  accountHolder:  String,
+  upiWithdrawId:  String,
+  // Admin fields
+  reviewedBy:     { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  reviewedAt:     Date,
+  adminNote:      String,
+}, { timestamps: true });
+
+const CommentaryBookingSchema = new mongoose.Schema({
+  tournament:  { type: mongoose.Schema.Types.ObjectId, ref: 'Tournament', required: true },
+  creator:     { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  host:        { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  status:      { type: String, enum: ['pending', 'accepted', 'rejected'], default: 'pending' },
+  bookingFee:  { type: Number, default: 0 },
+  notes:       String,
+}, { timestamps: true });
+
+const ChatViolationSchema = new mongoose.Schema({
+  user:               { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  messageContent:     { type: String, required: true },
+  type:               { type: String, enum: ['profanity', '18+_keyword', '18+_image'], required: true },
+  warningNumber:      { type: Number, required: true },
+  isBannedAtThisStep: { type: Boolean, default: false }
+}, { timestamps: true });
+
 module.exports = {
-  WalletTransaction: mongoose.model('WalletTransaction', WalletTransactionSchema),
-  Scrim:             mongoose.model('Scrim', ScrimSchema),
-  Report:            mongoose.model('Report', ReportSchema),
-  Leaderboard:       mongoose.model('Leaderboard', LeaderboardSchema),
-  Message:           mongoose.model('Message', MessageSchema),
-  RecruitmentPost:   mongoose.model('RecruitmentPost', RecruitmentPostSchema),
+  WalletTransaction:  mongoose.model('WalletTransaction', WalletTransactionSchema),
+  Scrim:              mongoose.model('Scrim', ScrimSchema),
+  Report:             mongoose.model('Report', ReportSchema),
+  Leaderboard:        mongoose.model('Leaderboard', LeaderboardSchema),
+  Message:            mongoose.model('Message', MessageSchema),
+  RecruitmentPost:    mongoose.model('RecruitmentPost', RecruitmentPostSchema),
+  PaymentRequest:     mongoose.model('PaymentRequest', PaymentRequestSchema),
+  VideoPost:          mongoose.model('VideoPost', VideoPostSchema),
+  CommentaryBooking:  mongoose.model('CommentaryBooking', CommentaryBookingSchema),
+  ChatViolation:      mongoose.model('ChatViolation', ChatViolationSchema),
+  GroupChat:          require('./GroupChat'),
 };
 

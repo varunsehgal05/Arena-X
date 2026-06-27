@@ -107,13 +107,13 @@ export default function ClansPage() {
             }}>{f === "all" ? "All Clans" : "Recruiting"}</button>
           ))}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {filtered.map((clan, i) => (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>          {filtered.map((clan, i) => (
             <motion.div
               key={clan._id || clan.id}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.08 }}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25, delay: Math.min(i * 0.05, 0.3) }}
+              whileHover={{ y: -4, transition: { duration: 0.15 } }}
             >
               <Link href={`/clans/${clan._id || clan.id}`} style={{ textDecoration: "none" }}>
                 <div className="glass glass-hover" style={{ padding: 24, display: "flex", gap: 20, alignItems: "flex-start" }}>

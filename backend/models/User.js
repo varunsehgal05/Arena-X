@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
 const UserSchema = new mongoose.Schema({
+  _id:        { type: String }, // shared String CUID/UUID from PostgreSQL
   name:       { type: String, required: true, trim: true },
   username:   { type: String, required: true, unique: true, trim: true, lowercase: true },
   tag:        { type: String, unique: true },          // e.g. #A52F8D - auto-generated
@@ -68,9 +69,45 @@ const UserSchema = new mongoose.Schema({
   },
 
   walletBalance: { type: Number, default: 0 },
+  bankDetails: {
+    bankName:      String,
+    accountNumber: String,
+    ifscCode:      String,
+    accountHolder: String,
+    upiId:         String,
+  },
   verified:      { type: Boolean, default: false },
   banned:        { type: Boolean, default: false },
   bannedReason:  String,
+
+  // Security & 2-Step Verification
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorCode:    String,
+  twoFactorExpire:  Date,
+  loginAttempts:    { type: Number, default: 0 },
+  lockUntil:        Date,
+  pushToken:        String,
+
+  // Creator Workflows
+  creatorStatus: { type: String, enum: ['none', 'applied', 'approved', 'rejected'], default: 'none' },
+  creatorPlatformInfo: {
+    platformName: String,
+    channelLink:  String,
+    subscribers:  Number,
+    description:  String
+  },
+  creatorMoneyApproved: { type: Boolean, default: false },
+
+  // Profile Edit OTP Verification
+  phoneVerifyCode:   String,
+  phoneVerifyExpire: Date,
+  emailVerifyCode:   String,
+  emailVerifyExpire: Date,
+
+  isEmailVerified:   { type: Boolean, default: false },
+  isPhoneVerified:   { type: Boolean, default: false },
+
+  pfpApprovalStatus: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'approved' },
 
   resetPasswordToken:  String,
   resetPasswordExpire: Date,
@@ -116,7 +153,7 @@ UserSchema.methods.matchPassword = async function(entered) {
 // Generate password reset token (6-digit code)
 UserSchema.methods.getResetPasswordToken = function() {
   // Generate a 6-digit numeric code
-  const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const resetCode = crypto.randomInt(100000, 1000000).toString();
 
   // Hash it and store in DB
   this.resetPasswordToken = crypto.createHash('sha256').update(resetCode).digest('hex');

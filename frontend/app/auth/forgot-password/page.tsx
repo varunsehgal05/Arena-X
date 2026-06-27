@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import { Zap, Mail, KeyRound, ArrowLeft, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { Zap, Mail, KeyRound, ArrowLeft, ShieldCheck, Eye, EyeOff, Phone, MessageSquare } from "lucide-react";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -16,6 +16,8 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [resetMethod, setResetMethod] = useState<"email" | "phone">("email");
+  const [resetChannel, setResetChannel] = useState<"sms" | "whatsapp">("sms");
 
   // Refs
   const emailRef = useRef<HTMLInputElement>(null);
@@ -42,20 +44,24 @@ export default function ForgotPasswordPage() {
     setSuccess("");
     const emailVal = emailRef.current?.value?.trim();
     if (!emailVal) {
-      setError("Please enter your email address.");
+      setError("Please enter your email, username, or phone number.");
       return;
     }
     setLoading(true);
     try {
-      const data = await api.auth.forgotPassword(emailVal);
+      const data = await api.auth.forgotPassword({
+        email: emailVal,
+        method: resetMethod,
+        channel: resetChannel
+      });
       if (data.resetCode) {
         setResetCode(data.resetCode);
       }
       setEmail(emailVal);
-      setSuccess("Reset code generated! Enter it below.");
+      setSuccess(`Reset code generated! Sent via ${resetMethod === 'phone' ? 'phone' : 'email'}.`);
       setStep("code");
     } catch (err: any) {
-      setError(err.message || "Could not find an account with that email.");
+      setError(err.message || "Could not find an account with those credentials.");
     } finally {
       setLoading(false);
     }
@@ -140,8 +146,8 @@ export default function ForgotPasswordPage() {
   };
 
   const stepInfo = {
-    email: { icon: Mail, title: "Forgot Password?", desc: "Enter your email and we'll send you a reset code" },
-    code: { icon: ShieldCheck, title: "Enter Reset Code", desc: "A 6-digit reset code has been generated" },
+    email: { icon: Mail, title: "Forgot Password?", desc: "Enter your registered Email address or Phone number to get reset code" },
+    code: { icon: ShieldCheck, title: "Enter Reset Code", desc: "A 6-digit reset code has been sent" },
     newpass: { icon: KeyRound, title: "Create New Password", desc: "Choose a strong new password for your account" },
     done: { icon: ShieldCheck, title: "Password Reset!", desc: "Your password has been successfully reset" },
   };
@@ -255,14 +261,14 @@ export default function ForgotPasswordPage() {
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div>
                   <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                    EMAIL ADDRESS
+                    EMAIL / USERNAME / PHONE
                   </label>
                   <div style={{ position: "relative" }}>
                     <Mail size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                     <input
                       ref={emailRef}
-                      type="email"
-                      placeholder="your@email.com"
+                      type="text"
+                      placeholder="e.g. varun@arenax.gg or +919399361193"
                       style={{ ...inputStyle, paddingLeft: 36 }}
                       onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.4)"; }}
                       onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}
@@ -270,6 +276,73 @@ export default function ForgotPasswordPage() {
                     />
                   </div>
                 </div>
+
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
+                    RESET OTP DELIVERY METHOD
+                  </label>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    {(["email", "phone"] as const).map(method => (
+                      <button
+                        key={method}
+                        type="button"
+                        onClick={() => setResetMethod(method)}
+                        style={{
+                          flex: 1,
+                          padding: "10px 0",
+                          background: resetMethod === method ? "rgba(0,238,252,0.15)" : "rgba(255,255,255,0.04)",
+                          color: resetMethod === method ? "var(--cyan-glow)" : "var(--outline)",
+                          border: `1px solid ${resetMethod === method ? "var(--cyan)" : "rgba(255,255,255,0.08)"}`,
+                          borderRadius: 8,
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                          fontFamily: "var(--font-headline)",
+                          cursor: "pointer",
+                          textTransform: "uppercase",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 6
+                        }}
+                      >
+                        {method === "email" ? <Mail size={12} /> : <Phone size={12} />}
+                        {method === "email" ? "Email" : "Phone/SMS"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {resetMethod === "phone" && (
+                  <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
+                      MOBILE CHANNEL
+                    </label>
+                    <div style={{ display: "flex", gap: 10 }}>
+                      {(["sms", "whatsapp"] as const).map(ch => (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => setResetChannel(ch)}
+                          style={{
+                            flex: 1,
+                            padding: "10px 0",
+                            background: resetChannel === ch ? "rgba(0,238,252,0.15)" : "rgba(255,255,255,0.04)",
+                            color: resetChannel === ch ? "var(--cyan-glow)" : "var(--outline)",
+                            border: `1px solid ${resetChannel === ch ? "var(--cyan)" : "rgba(255,255,255,0.08)"}`,
+                            borderRadius: 8,
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                            fontFamily: "var(--font-headline)",
+                            cursor: "pointer",
+                            textTransform: "uppercase"
+                          }}
+                        >
+                          {ch}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
 
                 <button
                   onClick={handleSendCode}

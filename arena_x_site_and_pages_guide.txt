@@ -1,0 +1,232 @@
+================================================================================
+                         ARENA X — COMPLETE PLATFORM GUIDE
+================================================================================
+
+This document contains a comprehensive, file-by-file breakdown of every page,
+component, workflow, and user path in the ARENA X Competitive Esports Platform.
+
+--------------------------------------------------------------------------------
+1. GLOBAL DESIGN & LAYOUT SYSTEM
+--------------------------------------------------------------------------------
+- Structure: Built on Next.js 14 App Router, TypeScript, Motion/React (framer-motion),
+  and Vanilla CSS.
+- Theme: Cyberpunk, premium dark-mode. Uses neon color palettes (Cyan Glow,
+  Purple Glow, Glassmorphism, and smooth micro-animations).
+- Sidebar Navigation (frontend/components/layout/Sidebar.tsx):
+  - Persistent side-pane visible on all dashboard/subpages.
+  - Features real-time state tracking: pulls user profile, wallet balance,
+    unread notifications badge count, and pending chat request indicators.
+  - Groups navigation into:
+    - Main: Dashboard, Tournaments, Scrims, Leaderboard.
+    - Social: Clans, Communities, Clips, Messages, Recruitment, Reports.
+    - Profile: Achievements, Wallet, Notifications, Settings.
+    - Admin: Admin Console (visible only to users with role "admin" or "sub_admin").
+- Topbar Navigation (frontend/components/layout/Topbar.tsx):
+  - Search bar query box, quick notification tray dropdown, active user avatar
+    indicator, and breadcrumbs.
+
+--------------------------------------------------------------------------------
+2. DETAILED BREAKDOWN OF PAGES & PATHWAYS
+--------------------------------------------------------------------------------
+
+[1] LANDING PAGE (frontend/app/page.tsx)
+- URL: /
+- Purpose: Showcase the platform to guest/unauthenticated visitors and drive sign-ups.
+- Key Elements:
+  - Hero Banner: Large neon typography ("Compete. Connect. Build Your Legacy"),
+    animated space background with moving grid lines, glowing aurora blobs,
+    and drifting star particles.
+  - Platform Ticker: Horizontal scrolling feed showing active/live tournaments,
+    prize pools, registration statuses, and recruiting clans.
+  - Trending Tournaments Grid: Displays the top 6 active tournaments with real-time
+    slots filled progress bars, entry fee badges, and host profile details.
+  - Top Clans / Top Teams Leaderboard: Split comparison widget highlighting
+    top-performing guilds (win rates) and high-ELO players (Arena Points).
+  - Rewards CTA Section: Neon banner encouraging users to join, register, and trade
+    Arena Points (AP) for loot prizes or cash.
+
+[2] AUTHENTICATION & LOGIN (frontend/app/auth/page.tsx)
+- URL: /auth
+- Purpose: Secure user login, account creation, and multi-factor verification.
+- Key Elements:
+  - Dual-mode card (Log In / Register toggles).
+  - Login Flow:
+    - Inputs: Email/Username/Phone and Password.
+    - Locks user out for 15 minutes after 3 consecutive failed login attempts.
+    - Triggers Two-Factor Authentication (2FA) verification code check if enabled.
+  - Register Flow:
+    - Inputs: Full Name, Unique Username, Email, Mobile Number, and Password.
+    - Mobile Verification (Compulsory): Users select SMS or WhatsApp. The system
+      contacts Twilio API to generate a secure 6-digit OTP code, displays a
+      convenience code preview block on screen (in mock mode), and requires the user
+      to enter it to finalize creation.
+    - Limit constraint: Exactly one user per phone number is enforced.
+
+[3] FORGOT PASSWORD (frontend/app/auth/forgot-password/page.tsx)
+- URL: /auth/forgot-password
+- Purpose: Allow users to securely regain access to locked or forgotten accounts.
+- Key Elements:
+  - User chooses to receive reset instructions via Email or Mobile (SMS/WhatsApp).
+  - Supports concurrent requests: multi-user transactions generate independent,
+    secure verification tokens mapped to their session.
+  - Code entry: Prompts user to input the 6-digit reset code, verifies it, and
+    allows instant password resets to regain account access.
+
+[4] USER DASHBOARD (frontend/app/dashboard/page.tsx)
+- URL: /dashboard
+- Purpose: The central hub for registered players to view their activity.
+- Key Elements:
+  - Stats Strip: Quick counters of Wins, Losses, Win Rate, and Total Earnings (₹).
+  - Action Cards: "Host Tournament" and "Find Scrims" shortcuts.
+  - Registered Matches: Timelines for upcoming tournaments and accepted scrims.
+  - Earnings Panel: Detailed breakdown of credits won from tournaments.
+  - Live Notifications Tray & Leaderboard Teaser.
+
+[5] TOURNAMENT LOBBY (frontend/app/tournaments/page.tsx)
+- URL: /tournaments
+- Purpose: List all ongoing, open, and completed tournaments.
+- Key Elements:
+  - Filters: Status (Live, Open, Completed), search box, and game categories.
+  - Dynamic cards showing Entry Fee, Prize Pool, Registered Teams count, and Max Teams.
+  - "Host Tournament" CTA: For users to schedule custom cups.
+
+[6] TOURNAMENT VIEW (frontend/app/tournaments/[id]/page.tsx)
+- URL: /tournaments/[id]
+- Purpose: Detailed hub for a single tournament.
+- Key Elements:
+  - tabs:
+    1. Overview: Description, scheduling, prizes, and maps.
+    2. Teams: List of registered team rosters.
+    3. Bracket: Tournament brackets displaying pairings and match scores.
+    4. Rules: Legal guidelines, gameplay settings, and code of conduct.
+  - Gatekeep constraint: Users cannot register/join unless they have verified
+    their email in their profile page.
+  - Entry fee check: Automatically debits entry fee from user's wallet.
+  - Host/Admin Panel: Send lobby Room ID/Password directly to participants and
+    finish matches to distribute prize pools.
+
+[7] SCRIMS LOBBY (frontend/app/scrims/page.tsx)
+- URL: /scrims
+- Purpose: Arrange team-vs-team practice matches and ELO challenges.
+- Key Elements:
+  - List of active scrims.
+  - "Request Scrim" Form: Clan leaders or moderators schedule scrim matches.
+    (Requires email verification).
+  - Challenge/Accept option: Opposite clans challenge pending scrim lobbies.
+  - Results upload form: Winner uploads score results and screenshots for verification.
+
+[8] CLANS HUB (frontend/app/clans/page.tsx)
+- URL: /clans
+- Purpose: Guild discovery and creation.
+- Key Elements:
+  - Clans list showing level, member limit, win/loss stats, and region.
+  - "Create Clan" button: Allows players to form a guild for ₹100 entry fee.
+
+[9] CLAN PROFILE (frontend/app/clans/[id]/page.tsx)
+- URL: /clans/[id]
+- Purpose: Display squad status, roster, and handle membership applications.
+- Key Elements:
+  - Join/Leave actions. Clan leader must manually accept or kick members.
+  - Roster management: Leader can promote members to moderators or transfer leadership.
+  - Disband Clan button: Dissolves the team and updates member records.
+
+[10] LEADERBOARDS (frontend/app/leaderboard/page.tsx)
+- URL: /leaderboard
+- Purpose: Ranks users and clans globally.
+- Key Elements:
+  - Filters: Users vs Clans leaderboard.
+  - Gold, Silver, Bronze badges for the top 3 spots.
+  - Sorts users by ELO Arena Points (AP) and clans by win/loss records.
+
+[11] COMMUNITY FEED (frontend/app/communities/page.tsx)
+- URL: /communities
+- Purpose: Discussion forum for esports highlights, gaming updates, and general chat.
+- Key Elements:
+  - Post creation (text, tags, image link).
+  - Sort controls (Newest vs Popular).
+  - Comments section, upvote/downvote buttons, and Report violation button.
+
+[12] SHORT CLIPS (frontend/app/clips/page.tsx)
+- URL: /clips
+- Purpose: Share short gameplay video clips (TikTok/Reels format).
+- Key Elements:
+  - Upload clip modal: Accepts Video URL, title, and description.
+  - Vertical video viewport feed.
+  - Like/dislike counters, description expand, and report button.
+
+[13] MESSAGES & CHAT (frontend/app/messages/page.tsx)
+- URL: /messages
+- Purpose: Real-time direct communication between players.
+- Key Elements:
+  - Conversation channels with support for new contact request filters.
+  - Policy Moderation Filters:
+    - Checks message content against profanity lists (in multiple languages).
+    - Blocks inappropriate links/images.
+    - Warns users automatically on detection. Max 3 warnings before being banned.
+    - Synced real-time alerts dispatched to the Admin console on violation.
+
+[14] RECRUITMENT BOARD (frontend/app/recruitment/page.tsx)
+- URL: /recruitment
+- Purpose: Match free agents with active esports clans.
+- Key Elements:
+  - "Looking for Clan" vs "Looking for Player" posts.
+  - Filter options (roles like Entry Fragger, Sniper, IGL, region, playstyle).
+
+[15] SUPPORT CENTER (frontend/app/support/page.tsx)
+- URL: /support
+- Purpose: Help desk.
+- Key Elements:
+  - FAQ accordion covering tournaments, wallet, bans, and clan creation.
+  - Ticket submission form directly connected to the database.
+
+[16] WALLET CENTER (frontend/app/wallet/page.tsx)
+- URL: /wallet
+- Purpose: Manage currency transactions.
+- Key Elements:
+  - Displays current balance.
+  - Deposit Modal: simulated gateway.
+  - Withdraw Modal: requests bank/UPI details to withdraw funds.
+  - Transactions Ledger: lists credits/debits, dates, and descriptions.
+
+[17] NOTIFICATIONS LOBBY (frontend/app/notifications/page.tsx)
+- URL: /notifications
+- Purpose: Logs all user alerts.
+- Key Elements:
+  - Real-time notification lists (mark read, delete).
+
+[18] USER PROFILE (frontend/app/profile/page.tsx)
+- URL: /profile
+- Purpose: Showcase gaming identity and manage verification state.
+- Key Elements:
+  - Player Banner: Bio, IGN, Region, rank tier.
+  - Email Verification Status: Displays verified status and "Verify Email" button.
+  - Opens the Email Verification Modal to send and submit 6-digit OTP codes.
+  - Linked game accounts manager.
+
+[19] SETTINGS PAGE (frontend/app/settings/page.tsx)
+- URL: /settings
+- Purpose: Privacy, security and 2FA controls.
+- Key Elements:
+  - Two-factor authentication (2FA) toggle. Change password form.
+
+[20] REPORTS CASE (frontend/app/reports/page.tsx)
+- URL: /reports
+- Purpose: Allow users to log player misconduct.
+- Key Elements:
+  - Form: Accused player name, Category, Description, Proof link.
+
+[21] ADMIN CONSOLE (frontend/app/admin/page.tsx)
+- URL: /admin
+- Purpose: Admin dashboard to oversee and manage the site.
+- Key Elements:
+  - Tabs:
+    1. Overview: Stats cards (Total Users, Earnings, Scrims, Violations count).
+    2. Users List: Role assignment, and user ban/unban toggles.
+    3. Tournaments Control: Admin oversight, deletion, and manual refunds.
+    4. Chat Violations: Review toxic chats, view warning indexes, and ban users.
+    5. Communities & Clips moderation.
+    6. Reports: View and resolve user reports.
+
+================================================================================
+                                   END OF GUIDE
+================================================================================

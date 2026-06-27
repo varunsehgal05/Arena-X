@@ -4,29 +4,32 @@ import path from "path";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
 
+(global as any).React = React;
+
 console.log("🧪 Initializing DOM Test Suite using JSDOM...");
 
 // ── Global Test Mocks for useState ──
-let mockListState: any = null;
-let mockClanState: any = null;
-let mockTournamentState: any = null;
-let mockUserState: any = null;
+const g = global as any;
+g.mockListState = null;
+g.mockClanState = null;
+g.mockTournamentState = null;
+g.mockUserState = null;
 
 const originalUseState = React.useState;
 (React as any).useState = function (initialVal: any) {
   const [val, setVal] = originalUseState.apply(this, arguments as any) as any;
   
-  if (Array.isArray(initialVal) && initialVal.length === 0 && mockListState) {
-    return [mockListState, setVal];
+  if (Array.isArray(initialVal) && initialVal.length === 0 && g.mockListState) {
+    return [g.mockListState, setVal];
   }
-  if (initialVal === null && mockClanState) {
-    return [mockClanState, setVal];
+  if (initialVal === null && g.mockClanState) {
+    return [g.mockClanState, setVal];
   }
-  if (initialVal === null && mockTournamentState) {
-    return [mockTournamentState, setVal];
+  if (initialVal === null && g.mockTournamentState) {
+    return [g.mockTournamentState, setVal];
   }
-  if (initialVal === null && mockUserState) {
-    return [mockUserState, setVal];
+  if (initialVal === null && g.mockUserState) {
+    return [g.mockUserState, setVal];
   }
   return [val, setVal];
 };
@@ -127,7 +130,7 @@ Module.prototype.require = function (this: any, id: string) {
   if (id.includes("useLiveData")) {
     return {
       useLiveData: () => {
-        const data = mockClanState ?? mockTournamentState ?? mockUserState ?? mockListState ?? null;
+        const data = g.mockClanState ?? g.mockTournamentState ?? g.mockUserState ?? g.mockListState ?? null;
         return { data, loading: false, error: null, refresh: async () => {} };
       },
     };
@@ -137,9 +140,9 @@ Module.prototype.require = function (this: any, id: string) {
   if (id.includes("/lib/api") || id.endsWith("api.ts")) {
     return {
       api: {
-        auth: { getProfile: async () => mockUserState || TEST_FIXTURES.USER },
-        tournaments: { getAll: async () => mockListState || TEST_FIXTURES.TOURNAMENTS },
-        clans: { getDetails: async () => mockClanState || TEST_FIXTURES.CLANS[0] },
+        auth: { getProfile: async () => g.mockUserState || TEST_FIXTURES.USER },
+        tournaments: { getAll: async () => g.mockListState || TEST_FIXTURES.TOURNAMENTS },
+        clans: { getDetails: async () => g.mockClanState || TEST_FIXTURES.CLANS[0] },
         communities: { getAll: async () => [], getById: async () => null, getPosts: async () => [] },
         recruitment: { getAll: async () => TEST_RECRUITMENT_PLAYERS },
       },
@@ -163,13 +166,13 @@ const TEST_RECRUITMENT_PLAYERS = [
 ];
 
 const { TOURNAMENTS: MOCK_TOURNAMENTS, CLANS: MOCK_CLANS, USER: MOCK_USER } = TEST_FIXTURES;
-const TournamentsPage = require("../app/tournaments/page").default;
-const TournamentDetailPage = require("../app/tournaments/[id]/page").default;
-const ClansPage = require("../app/clans/page").default;
-const ClanDetailPage = require("../app/clans/[id]/page").default;
-const CommunitiesPage = require("../app/communities/page").default;
-const RecruitmentPage = require("../app/recruitment/page").default;
-const ProfilePage = require("../app/profile/page").default;
+const TournamentsPage = require("../app/tournaments/page.tsx").default;
+const TournamentDetailPage = require("../app/tournaments/[id]/page.tsx").default;
+const ClansPage = require("../app/clans/page.tsx").default;
+const ClanDetailPage = require("../app/clans/[id]/page.tsx").default;
+const CommunitiesPage = require("../app/communities/page.tsx").default;
+const RecruitmentPage = require("../app/recruitment/page.tsx").default;
+const ProfilePage = require("../app/profile/page.tsx").default;
 
 // Helper to render component and return a JSDOM document
 function renderDOM(Element: React.ReactElement): Document {
@@ -195,17 +198,17 @@ async function runTests() {
   }
 
   function resetMocks() {
-    mockListState = null;
-    mockClanState = null;
-    mockTournamentState = null;
-    mockUserState = null;
+    g.mockListState = null;
+    g.mockClanState = null;
+    g.mockTournamentState = null;
+    g.mockUserState = null;
   }
 
   // Test Case 1: Tournaments page layout and games wrapping
   try {
-    mockListState = MOCK_TOURNAMENTS;
+    g.mockListState = MOCK_TOURNAMENTS;
     const doc = renderDOM(React.createElement(TournamentsPage));
-    mockListState = null;
+    g.mockListState = null;
 
     const gameButtons = doc.querySelectorAll("[style*='flex-wrap'], select, button");
     assert(gameButtons.length > 0, "Tournaments: Game cards wrapping exists (no slider)");
@@ -220,9 +223,9 @@ async function runTests() {
 
   // Test Case 2: Recruitment Page game filtering & selectors
   try {
-    mockListState = TEST_RECRUITMENT_PLAYERS;
+    g.mockListState = TEST_RECRUITMENT_PLAYERS;
     const doc = renderDOM(React.createElement(RecruitmentPage));
-    mockListState = null;
+    g.mockListState = null;
     
     // Check Game dropdown select filter exists
     const selects = doc.querySelectorAll("select");
@@ -244,9 +247,9 @@ async function runTests() {
 
   // Test Case 3: Clan detail page tab structure (Overview, Lineups, History)
   try {
-    mockClanState = MOCK_CLANS[0];
+    g.mockClanState = MOCK_CLANS[0];
     const doc = renderDOM(React.createElement(ClanDetailPage));
-    mockClanState = null;
+    g.mockClanState = null;
 
     const buttons = doc.querySelectorAll("button");
     let hasOverview = false;
@@ -266,9 +269,9 @@ async function runTests() {
 
   // Test Case 4: Profile Page same-photo crop trigger & Crop Current Image
   try {
-    mockUserState = TEST_FIXTURES.USER;
+    g.mockUserState = TEST_FIXTURES.USER;
     const doc = renderDOM(React.createElement(ProfilePage));
-    mockUserState = null;
+    g.mockUserState = null;
     const fileInputs = doc.querySelectorAll('input[type="file"]');
     let hasOnClickValueClear = false;
     fileInputs.forEach((input: any) => {
@@ -285,9 +288,9 @@ async function runTests() {
 
   // Test Case 5: Tournament Detail withdraw option
   try {
-    mockTournamentState = { ...MOCK_TOURNAMENTS[0], joined: true };
+    g.mockTournamentState = { ...MOCK_TOURNAMENTS[0], joined: true };
     const doc = renderDOM(React.createElement(TournamentDetailPage));
-    mockTournamentState = null;
+    g.mockTournamentState = null;
 
     const buttons = doc.querySelectorAll("button");
     let hasWithdrawButton = false;
@@ -304,9 +307,9 @@ async function runTests() {
 
   // Test Case 6: Communities search & game filter
   try {
-    mockListState = [{ id: "c1", name: "CODM India", desc: "Test", game: "CODM", category: "General", members: 100 }];
+    g.mockListState = [{ id: "c1", name: "CODM India", desc: "Test", game: "CODM", category: "General", members: 100 }];
     const doc = renderDOM(React.createElement(CommunitiesPage));
-    mockListState = null;
+    g.mockListState = null;
     const selects = doc.querySelectorAll("select");
     let hasGameSelect = false;
     selects.forEach((s: any) => {
@@ -318,7 +321,7 @@ async function runTests() {
     
     const input = doc.querySelector("input[placeholder*='Search communities']");
     assert(input !== null, "Communities: Search communities input bar exists");
-    mockListState = null;
+    g.mockListState = null;
     resetMocks();
   } catch (err: any) {
     console.error("   ❌ ERROR in Communities Page Test:", err.message);

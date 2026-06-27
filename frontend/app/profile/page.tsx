@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -116,6 +116,11 @@ export default function ProfilePage() {
 
   // Direct PFP options & Camera states
   const [pfpActionModalOpen, setPfpActionModalOpen] = useState(false);
+  const [emailVerifyModalOpen, setEmailVerifyModalOpen] = useState(false);
+  const [emailVerifyCode, setEmailVerifyCode] = useState("");
+  const [emailVerifyLoading, setEmailVerifyLoading] = useState(false);
+  const [emailVerifyError, setEmailVerifyError] = useState("");
+  const [emailVerifySuccess, setEmailVerifySuccess] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -318,6 +323,52 @@ export default function ProfilePage() {
       setEditError(err.message || "Failed to update profile");
     } finally {
       setEditLoading(false);
+    }
+  };
+
+  const handleTriggerEmailVerification = async () => {
+    setEmailVerifyError("");
+    setEmailVerifySuccess("");
+    setEmailVerifyCode("");
+    setEmailVerifyModalOpen(true);
+    setEmailVerifyLoading(true);
+    try {
+      const res = await api.auth.sendProfileEmailOtp(user.email);
+      if (res.success) {
+        setEmailVerifySuccess("Verification OTP sent to your email address!");
+      } else {
+        setEmailVerifyError(res.message || "Failed to send verification code.");
+      }
+    } catch (err: any) {
+      setEmailVerifyError(err.message || "Failed to send verification code.");
+    } finally {
+      setEmailVerifyLoading(false);
+    }
+  };
+
+  const handleConfirmEmailVerification = async () => {
+    setEmailVerifyError("");
+    setEmailVerifySuccess("");
+    if (!emailVerifyCode.trim()) {
+      setEmailVerifyError("Please enter the verification code.");
+      return;
+    }
+    setEmailVerifyLoading(true);
+    try {
+      const res = await api.auth.verifyProfileEmailOtp(emailVerifyCode.trim());
+      if (res.success) {
+        setUser((p: any) => ({ ...p, isEmailVerified: true }));
+        setEmailVerifySuccess("Email verified successfully!");
+        setTimeout(() => {
+          setEmailVerifyModalOpen(false);
+        }, 1200);
+      } else {
+        setEmailVerifyError(res.message || "Invalid verification code.");
+      }
+    } catch (err: any) {
+      setEmailVerifyError(err.message || "Invalid verification code.");
+    } finally {
+      setEmailVerifyLoading(false);
     }
   };
 
@@ -577,7 +628,28 @@ export default function ProfilePage() {
                 <div style={{ display: "flex", gap: 16, marginTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12 }}>
                   <div>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>EMAIL ADDRESS</span>
-                    <span style={{ fontSize: "0.85rem", color: "var(--on-surface)" }}>{user.email}</span>
+                    <span style={{ fontSize: "0.85rem", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 8 }}>
+                      {user.email}
+                      {user.isEmailVerified ? (
+                        <span style={{ color: "#4ade80", fontSize: "0.65rem", fontWeight: 600 }}>[Verified]</span>
+                      ) : (
+                        <button
+                          onClick={handleTriggerEmailVerification}
+                          style={{
+                            background: "rgba(239, 68, 68, 0.15)",
+                            border: "1px solid rgba(239, 68, 68, 0.3)",
+                            borderRadius: 4,
+                            padding: "2px 6px",
+                            color: "#ef4444",
+                            fontSize: "0.65rem",
+                            cursor: "pointer",
+                            fontFamily: "var(--font-data)",
+                          }}
+                        >
+                          Verify Email
+                        </button>
+                      )}
+                    </span>
                   </div>
                   <div>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>MOBILE NUMBER</span>
@@ -619,7 +691,7 @@ export default function ProfilePage() {
             { label: "WIN RATE", value: `${winRate}%`, color: "var(--cyan-glow)" },
             { label: "TOURNAMENTS", value: user.stats?.tournaments || 0, color: "var(--purple-glow)" },
             { label: "K/D RATIO", value: user.kd || 0, color: "var(--cyan-glow)" },
-            { label: "REPUTATION", value: `${user.reputation}/100`, color: "#ffd700" },
+            { label: "REPUTATION", value: `${user.reputation ?? 100}/100`, color: "#ffd700" },
           ].map((s, i) => (
             <motion.div key={s.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 + 0.1 }} className="glass" style={{ padding: "16px 18px" }}>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 6 }}>{s.label}</div>
@@ -788,109 +860,118 @@ export default function ProfilePage() {
       </div>
 
       {/* Edit Profile Modal */}
-      {editModalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
-          zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => !editLoading && setEditModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 520, padding: 28, position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.2rem", margin: 0 }}>Edit Profile Settings</h3>
-              <button disabled={editLoading} onClick={() => setEditModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            {editError && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, color: "#ef4444", fontSize: "0.8rem" }}>
-                <AlertCircle size={16} />
-                <span>{editError}</span>
+      <AnimatePresence>
+        {editModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
+            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => !editLoading && setEditModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 520, padding: 28, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.2rem", margin: 0 }}>Edit Profile Settings</h3>
+                <button disabled={editLoading} onClick={() => setEditModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
               </div>
-            )}
 
-            <form onSubmit={handleSaveProfile} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              
-              {/* Avatar upload option */}
-              <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
-                <img
-                  src={editForm.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
-                  alt="Avatar preview"
-                  style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
-                />
-                <div style={{ flex: 1, position: "relative" }}>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginBottom: 4 }}>UPLOAD AVATAR IMAGE</label>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <button type="button" style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", borderRadius: 6, cursor: "pointer", color: "#fff", fontSize: "0.75rem" }}>
-                      <Upload size={14} /> Choose Image
-                      <input type="file" accept="image/*" onClick={(e) => { e.currentTarget.value = ''; }} onChange={handleAvatarFileChange} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
-                    </button>
+              {editError && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, color: "#ef4444", fontSize: "0.8rem" }}>
+                  <AlertCircle size={16} />
+                  <span>{editError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveProfile} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                
+                {/* Avatar upload option */}
+                <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
+                  <img
+                    src={editForm.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
+                    alt="Avatar preview"
+                    style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
+                  />
+                  <div style={{ flex: 1, position: "relative" }}>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginBottom: 4 }}>UPLOAD AVATAR IMAGE</label>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <button type="button" style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", borderRadius: 6, cursor: "pointer", color: "#fff", fontSize: "0.75rem" }}>
+                        <Upload size={14} /> Choose Image
+                        <input type="file" accept="image/*" onClick={(e) => { e.currentTarget.value = ''; }} onChange={handleAvatarFileChange} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Status Dropdown */}
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>STATUS INDICATOR</label>
-                <select value={editForm.status} onChange={e => setEditForm(p => ({ ...p, status: e.target.value as any }))} style={{
-                  width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
-                  borderRadius: 8, padding: "10px 12px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.85rem", outline: "none"
-                }}>
-                  <option value="online">Online (🟢 Green)</option>
-                  <option value="dnd">Do Not Disturb (🔴 Red)</option>
-                  <option value="invisible">Invisible (⚫ Grey)</option>
-                </select>
-              </div>
-
-              {/* Username (IGN) */}
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>IN-GAME NAME (IGN)</label>
-                <input required value={editForm.name} onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
-              </div>
-
-              {/* Region and Playstyle */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {/* Status Dropdown */}
                 <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>REGION</label>
-                  <input value={editForm.region} onChange={e => setEditForm(p => ({ ...p, region: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>STATUS INDICATOR</label>
+                  <select value={editForm.status} onChange={e => setEditForm(p => ({ ...p, status: e.target.value as any }))} style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
+                    borderRadius: 8, padding: "10px 12px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.85rem", outline: "none"
+                  }}>
+                    <option value="online">Online (🟢 Green)</option>
+                    <option value="dnd">Do Not Disturb (🔴 Red)</option>
+                    <option value="invisible">Invisible (⚫ Grey)</option>
+                  </select>
                 </div>
-                <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>PLAYSTYLE</label>
-                  <input value={editForm.playstyle} onChange={e => setEditForm(p => ({ ...p, playstyle: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
-                </div>
-              </div>
 
-              {/* Email and Mobile Number */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {/* Username (IGN) */}
                 <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>EMAIL ADDRESS</label>
-                  <input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>IN-GAME NAME (IGN)</label>
+                  <input required value={editForm.name} onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
                 </div>
+
+                {/* Region and Playstyle */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>REGION</label>
+                    <input value={editForm.region} onChange={e => setEditForm(p => ({ ...p, region: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>PLAYSTYLE</label>
+                    <input value={editForm.playstyle} onChange={e => setEditForm(p => ({ ...p, playstyle: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  </div>
+                </div>
+
+                {/* Email and Mobile Number */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>EMAIL ADDRESS</label>
+                    <input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>MOBILE NUMBER</label>
+                    <input value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  </div>
+                </div>
+
+                {/* Bio */}
                 <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>MOBILE NUMBER</label>
-                  <input value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>SHORT BIO</label>
+                  <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))} className="input-arena" style={{ padding: "10px 12px", height: 70, resize: "none" }} />
                 </div>
-              </div>
 
-              {/* Bio */}
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>SHORT BIO</label>
-                <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))} className="input-arena" style={{ padding: "10px 12px", height: 70, resize: "none" }} />
-              </div>
-
-              <button disabled={editLoading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
-                {editLoading ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" /> Saving...
-                  </>
-                ) : (
-                  "Save Profile Changes"
-                )}
-              </button>
-            </form>
-          </motion.div>
-        </div>
-      )}
+                <button disabled={editLoading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
+                  {editLoading ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" /> Saving...
+                    </>
+                  ) : (
+                    "Save Profile Changes"
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Hidden file input for Choose from Photo */}
       <input
@@ -903,431 +984,573 @@ export default function ProfilePage() {
       />
 
       {/* Direct PFP Options Popover/Modal */}
-      {pfpActionModalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)",
-          zIndex: 1999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => setPfpActionModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 360, padding: 24, position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Avatar Settings</h3>
-              <button onClick={() => setPfpActionModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-            
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {editForm.avatar && (
+      <AnimatePresence>
+        {pfpActionModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)",
+            zIndex: 1999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => setPfpActionModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 360, padding: 24, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Avatar Settings</h3>
+                <button onClick={() => setPfpActionModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
+              </div>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {editForm.avatar && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRawImageBase64(editForm.avatar);
+                      setCropZoom(1.0);
+                      setCropOffsetX(0);
+                      setCropOffsetY(0);
+                      setCropRotate(0);
+                      setCropFlipH(false);
+                      setCropFlipV(false);
+                      setCropFilter("none");
+                      setCropModalOpen(true);
+                      setPfpActionModalOpen(false);
+                    }}
+                    className="btn-primary"
+                    style={{ justifyContent: "center", width: "100%", background: "var(--purple-glow)", borderColor: "var(--purple)" }}
+                  >
+                    <Crop size={16} /> Crop Current Photo
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
-                    setRawImageBase64(editForm.avatar);
-                    setCropZoom(1.0);
-                    setCropOffsetX(0);
-                    setCropOffsetY(0);
-                    setCropRotate(0);
-                    setCropFlipH(false);
-                    setCropFlipV(false);
-                    setCropFilter("none");
-                    setCropModalOpen(true);
+                    setCameraOpen(true);
                     setPfpActionModalOpen(false);
                   }}
-                  className="btn-primary"
-                  style={{ justifyContent: "center", width: "100%", background: "var(--purple-glow)", borderColor: "var(--purple)" }}
+                  className="btn-ghost"
+                  style={{ justifyContent: "center", width: "100%" }}
                 >
-                  <Crop size={16} /> Crop Current Photo
+                  <Camera size={16} /> Take Photo (Camera)
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setCameraOpen(true);
-                  setPfpActionModalOpen(false);
-                }}
-                className="btn-ghost"
-                style={{ justifyContent: "center", width: "100%" }}
-              >
-                <Camera size={16} /> Take Photo (Camera)
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fileInputRef.current?.click();
+                  }}
+                  className="btn-ghost"
+                  style={{ justifyContent: "center", width: "100%" }}
+                >
+                  <Upload size={16} /> Choose from Photo
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  fileInputRef.current?.click();
-                }}
-                className="btn-ghost"
-                style={{ justifyContent: "center", width: "100%" }}
-              >
-                <Upload size={16} /> Choose from Photo
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setUser((p: any) => ({ ...p, avatar: "" }));
-                  setEditForm(p => ({ ...p, avatar: "" }));
-                  setPfpActionModalOpen(false);
-                }}
-                className="btn-ghost"
-                style={{ justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444" }}
-              >
-                <Trash2 size={16} /> Remove Photo
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUser((p: any) => ({ ...p, avatar: "" }));
+                    setEditForm(p => ({ ...p, avatar: "" }));
+                    setPfpActionModalOpen(false);
+                  }}
+                  className="btn-ghost"
+                  style={{ justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444" }}
+                >
+                  <Trash2 size={16} /> Remove Photo
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Webcam Live Capture Modal */}
-      {cameraOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", backdropFilter: "blur(8px)",
-          zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => setCameraOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 420, padding: 24, position: "relative", zIndex: 1, textAlign: "center" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                <Camera size={18} color="var(--cyan-glow)" /> Camera Shutter
-              </h3>
-              <button onClick={() => setCameraOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
+      <AnimatePresence>
+        {cameraOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", backdropFilter: "blur(8px)",
+            zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => setCameraOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 420, padding: 24, position: "relative", zIndex: 1, textAlign: "center" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  <Camera size={18} color="var(--cyan-glow)" /> Camera Shutter
+                </h3>
+                <button onClick={() => setCameraOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
+              </div>
 
-            {/* Video container */}
-            <div style={{
-              width: "100%", aspectRatio: "1/1", borderRadius: 12, overflow: "hidden", 
-              border: "1px solid var(--outline-variant)", background: "#000", marginBottom: 20,
-              position: "relative"
-            }}>
-              <video
-                ref={videoRef}
-                style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scaleX(-1)" }}
-              />
-              <div style={{ position: "absolute", inset: 0, border: "2px dashed rgba(0, 238, 252, 0.4)", borderRadius: "50%", pointerEvents: "none", margin: 24 }} />
-            </div>
+              {/* Video container */}
+              <div style={{
+                width: "100%", aspectRatio: "1/1", borderRadius: 12, overflow: "hidden", 
+                border: "1px solid var(--outline-variant)", background: "#000", marginBottom: 20,
+                position: "relative"
+              }}>
+                <video
+                  ref={videoRef}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scaleX(-1)" }}
+                />
+                <div style={{ position: "absolute", inset: 0, border: "2px dashed rgba(0, 238, 252, 0.4)", borderRadius: "50%", pointerEvents: "none", margin: 24 }} />
+              </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
-              <button onClick={() => setCameraOpen(false)} className="btn-ghost" style={{ flex: 1, padding: "10px 0" }}>Cancel</button>
-              <button onClick={handleCapture} className="btn-primary" style={{ flex: 1, padding: "10px 0", justifyContent: "center" }}>Capture 📸</button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => setCameraOpen(false)} className="btn-ghost" style={{ flex: 1, padding: "10px 0" }}>Cancel</button>
+                <button onClick={handleCapture} className="btn-primary" style={{ flex: 1, padding: "10px 0", justifyContent: "center" }}>Capture 📸</button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Client-Side Image Cropper Modal */}
-      {cropModalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", backdropFilter: "blur(12px)",
-          zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => setCropModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 24, position: "relative", zIndex: 1, textAlign: "center" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Crop Avatar Image</h3>
-              <button onClick={() => setCropModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Cropper.js Workspace Area */}
-            <div style={{
-              maxHeight: 280,
-              width: "100%",
-              marginBottom: 16,
-              background: "#090a0a",
-              borderRadius: 8,
-              overflow: "hidden",
-              border: "1px solid var(--outline-variant)"
-            }}>
-              {rawImageBase64 && (
-                <img
-                  ref={cropperImageRef}
-                  src={rawImageBase64}
-                  alt="Crop preview"
-                  style={{
-                    maxWidth: "100%",
-                    display: "block"
-                  }}
-                />
-              )}
-            </div>
-
-            {/* Google Photos Style & Aspect Ratio Controls */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-              <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(NaN)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>Free</button>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(1)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>1:1</button>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(4/3)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>4:3</button>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(16/9)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>16:9</button>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(-45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↺ -45°</button>
-                <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↻ 45°</button>
-              </div>
-
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <button 
-                  type="button" 
-                  onClick={handleFlipH} 
-                  className="btn-ghost btn-sm"
-                  style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
-                >
-                  Flip Horiz.
-                </button>
-                <button 
-                  type="button" 
-                  onClick={handleFlipV} 
-                  className="btn-ghost btn-sm"
-                  style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
-                >
-                  Flip Vert.
+      <AnimatePresence>
+        {cropModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", backdropFilter: "blur(12px)",
+            zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => setCropModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 440, padding: 24, position: "relative", zIndex: 1, textAlign: "center" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Crop Avatar Image</h3>
+                <button onClick={() => setCropModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
                 </button>
               </div>
 
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.62rem", color: "var(--outline)", marginBottom: 4, textAlign: "left" }}>PHOTO FILTER EFFECT</label>
-                <select value={cropFilter} onChange={e => setCropFilter(e.target.value)} style={{
-                  width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
-                  borderRadius: 6, padding: "6px 10px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.75rem", outline: "none"
-                }}>
-                  <option value="none">Normal (No Filter)</option>
-                  <option value="grayscale">Noir (Grayscale)</option>
-                  <option value="sepia">Vintage (Sepia)</option>
-                  <option value="neon">Cyberpunk Neon</option>
-                  <option value="contrast">High Contrast</option>
-                </select>
+              {/* Cropper.js Workspace Area */}
+              <div style={{
+                maxHeight: 280,
+                width: "100%",
+                marginBottom: 16,
+                background: "#090a0a",
+                borderRadius: 8,
+                overflow: "hidden",
+                border: "1px solid var(--outline-variant)"
+              }}>
+                {rawImageBase64 && (
+                  <img
+                    ref={cropperImageRef}
+                    src={rawImageBase64}
+                    alt="Crop preview"
+                    style={{
+                      maxWidth: "100%",
+                      display: "block"
+                    }}
+                  />
+                )}
               </div>
-            </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" onClick={() => setCropModalOpen(false)} className="btn-ghost" style={{ flex: 1, padding: "10px 0" }}>Cancel</button>
-              <button type="button" onClick={handleApplyCrop} className="btn-primary" style={{ flex: 1, padding: "10px 0", justifyContent: "center" }}>Crop & Apply</button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+              {/* Aspect Ratio Controls */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+                <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(NaN)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>Free</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(1)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>1:1</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(4/3)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>4:3</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(16/9)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>16:9</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(-45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↺ -45°</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↻ 45°</button>
+                </div>
+
+                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                  <button 
+                    type="button" 
+                    onClick={handleFlipH} 
+                    className="btn-ghost btn-sm"
+                    style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
+                  >
+                    Flip Horiz.
+                  </button>
+                  <button 
+                    type="button" 
+                    onClick={handleFlipV} 
+                    className="btn-ghost btn-sm"
+                    style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
+                  >
+                    Flip Vert.
+                  </button>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.62rem", color: "var(--outline)", marginBottom: 4, textAlign: "left" }}>PHOTO FILTER EFFECT</label>
+                  <select value={cropFilter} onChange={e => setCropFilter(e.target.value)} style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
+                    borderRadius: 6, padding: "6px 10px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.75rem", outline: "none"
+                  }}>
+                    <option value="none">Normal (No Filter)</option>
+                    <option value="grayscale">Noir (Grayscale)</option>
+                    <option value="sepia">Vintage (Sepia)</option>
+                    <option value="neon">Cyberpunk Neon</option>
+                    <option value="contrast">High Contrast</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button type="button" onClick={() => setCropModalOpen(false)} className="btn-ghost" style={{ flex: 1, padding: "10px 0" }}>Cancel</button>
+                <button type="button" onClick={handleApplyCrop} className="btn-primary" style={{ flex: 1, padding: "10px 0", justifyContent: "center" }}>Crop & Apply</button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Add Social Modal */}
-      {socialModalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
-          zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => !socialLoading && setSocialModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 420, padding: 28, position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Add Social Account Link</h3>
-              <button disabled={socialLoading} onClick={() => setSocialModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveSocial} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>CHOOSE PLATFORM</label>
-                <select value={socialPlatform} onChange={e => setSocialPlatform(e.target.value as any)} style={{
-                  width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
-                  borderRadius: 8, padding: "11px 14px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.875rem", outline: "none"
-                }}>
-                  <option value="youtube">YouTube (🔴 Red)</option>
-                  <option value="instagram">Instagram (💖 Purple)</option>
-                  <option value="discord">Player Discord Handle (🔵 Indigo)</option>
-                  <option value="twitter">Twitter / X (🩵 Blue)</option>
-                  <option value="twitch">Twitch Stream (💜 Purple)</option>
-                </select>
+      <AnimatePresence>
+        {socialModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
+            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => !socialLoading && setSocialModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 420, padding: 28, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Add Social Account Link</h3>
+                <button disabled={socialLoading} onClick={() => setSocialModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
               </div>
 
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>HANDLE / LINK ID</label>
-                <input 
-                  required 
-                  value={socialHandle} 
-                  onChange={e => setSocialHandle(e.target.value)} 
-                  placeholder={socialPlatform === "youtube" ? "@THEYCALLMENOOB" : "e.g. theycallmenoob05"} 
-                  className="input-arena" 
-                />
-              </div>
+              <form onSubmit={handleSaveSocial} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>CHOOSE PLATFORM</label>
+                  <select value={socialPlatform} onChange={e => setSocialPlatform(e.target.value as any)} style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
+                    borderRadius: 8, padding: "11px 14px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.875rem", outline: "none"
+                  }}>
+                    <option value="youtube">YouTube (🔴 Red)</option>
+                    <option value="instagram">Instagram (💖 Purple)</option>
+                    <option value="discord">Player Discord Handle (🔵 Indigo)</option>
+                    <option value="twitter">Twitter / X (🩵 Blue)</option>
+                    <option value="twitch">Twitch Stream (💜 Purple)</option>
+                  </select>
+                </div>
 
-              <button disabled={socialLoading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
-                {socialLoading ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" /> Adding...
-                  </>
-                ) : (
-                  "Add Social Account"
-                )}
-              </button>
-            </form>
-          </motion.div>
-        </div>
-      )}
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>HANDLE / LINK ID</label>
+                  <input 
+                    required 
+                    value={socialHandle} 
+                    onChange={e => setSocialHandle(e.target.value)} 
+                    placeholder={socialPlatform === "youtube" ? "@THEYCALLMENOOB" : "e.g. theycallmenoob05"} 
+                    className="input-arena" 
+                  />
+                </div>
+
+                <button disabled={socialLoading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
+                  {socialLoading ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" /> Adding...
+                    </>
+                  ) : (
+                    "Add Social Account"
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Add Game Modal Overlay */}
-      {modalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
-          zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => !loading && setModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 480, padding: 28, position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.2rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                <Gamepad2 size={20} color="var(--cyan-glow)" /> Link Game Profile
-              </h3>
-              <button disabled={loading} onClick={() => setModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Segmented control for selection method (Only shown for Valorant) */}
-            {form.game === "Valorant" && (
-              <div style={{ display: "flex", background: "var(--surface-dim)", borderRadius: 8, padding: 4, marginBottom: 20, border: "1px solid var(--outline-variant)" }}>
-                {[
-                  { id: "api", label: "Auto-Verify (Riot API)" },
-                  { id: "manual", label: "Manual Input" },
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => { setVerificationMethod(tab.id as any); setError(""); }}
-                    style={{
-                      flex: 1, padding: "8px 0", border: "none", borderRadius: 6, cursor: "pointer", fontSize: "0.75rem", fontFamily: "var(--font-data)",
-                      background: verificationMethod === tab.id ? "var(--purple)" : "transparent",
-                      color: verificationMethod === tab.id ? "#fff" : "var(--outline)",
-                      transition: "all 0.2s"
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {error && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, color: "#ef4444", fontSize: "0.8rem" }}>
-                <AlertCircle size={16} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleVerifyAndLink} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>SELECT GAME</label>
-                <select value={form.game} onChange={e => {
-                  const val = e.target.value;
-                  setForm(p => ({ ...p, game: val }));
-                  setVerificationMethod(val === "Valorant" ? "api" : "manual");
-                  setError("");
-                }} style={{
-                  width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
-                  borderRadius: 8, padding: "11px 14px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.875rem", outline: "none"
-                }}>
-                  <option value="CODM">Call of Duty: Mobile (CODM)</option>
-                  <option value="Valorant">Valorant Mobile</option>
-                  <option value="BGMI">Battlegrounds Mobile India (BGMI)</option>
-                  <option value="Free Fire">Free Fire</option>
-                  <option value="PUBG Mobile">PUBG Mobile</option>
-                </select>
+      <AnimatePresence>
+        {modalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
+            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => !loading && setModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 480, padding: 28, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.2rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  <Gamepad2 size={20} color="var(--cyan-glow)" /> Link Game Profile
+                </h3>
+                <button disabled={loading} onClick={() => setModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                    {form.game === "Valorant" ? "RIOT ID (IGN#TAG) *" : "IN-GAME NAME (IGN) *"}
-                  </label>
-                  <input required value={form.ign} onChange={e => setForm(p => ({ ...p, ign: e.target.value }))} placeholder={form.game === "Valorant" ? "e.g. Player#1193" : "e.g. THEYCALLMENOOB"} className="input-arena" />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>GAME UID / CHARACTER ID *</label>
-                  <input required value={form.uid} onChange={e => setForm(p => ({ ...p, uid: e.target.value }))} placeholder="e.g. 5921847362" className="input-arena" />
-                </div>
-              </div>
-
-              {/* Show stats inputs only for manual input of Valorant */}
-              {form.game === "Valorant" && verificationMethod === "manual" && (
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <div>
-                      <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>RANK</label>
-                      <input value={form.rank} onChange={e => setForm(p => ({ ...p, rank: e.target.value }))} placeholder="Ascendant" className="input-arena" />
-                    </div>
-                    <div>
-                      <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>K/D RATIO</label>
-                      <input type="number" step="0.01" value={form.kd} onChange={e => setForm(p => ({ ...p, kd: e.target.value }))} placeholder="3.2" className="input-arena" />
-                    </div>
-                  </div>
-              )}
-
-              {form.game === "Valorant" && verificationMethod === "api" && (
-                <div style={{ background: "rgba(0, 238, 252, 0.04)", border: "1px solid rgba(0, 238, 252, 0.15)", borderRadius: 8, padding: 12 }}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <ShieldCheck size={16} color="var(--cyan-glow)" style={{ marginTop: 2, flexShrink: 0 }} />
-                    <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>
-                      Arena-X will query the <strong>Riot Games Server</strong> to verify Riot ID <code>{form.ign || "..."}</code>, fetch stats, and automatically link a verified badge.
-                    </p>
-                  </div>
+              {/* Segmented control for selection method */}
+              {form.game === "Valorant" && (
+                <div style={{ display: "flex", background: "var(--surface-dim)", borderRadius: 8, padding: 4, marginBottom: 20, border: "1px solid var(--outline-variant)" }}>
+                  {[
+                    { id: "api", label: "Auto-Verify (Riot API)" },
+                    { id: "manual", label: "Manual Input" },
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => { setVerificationMethod(tab.id as any); setError(""); }}
+                      style={{
+                        flex: 1, padding: "8px 0", border: "none", borderRadius: 6, cursor: "pointer", fontSize: "0.75rem", fontFamily: "var(--font-data)",
+                        background: verificationMethod === tab.id ? "var(--purple)" : "transparent",
+                        color: verificationMethod === tab.id ? "#fff" : "var(--outline)",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               )}
 
-              {/* Action button */}
-              <button disabled={loading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
-                {loading ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" /> Verifying Profile...
-                  </>
-                ) : (
-                  form.game === "Valorant" && verificationMethod === "api" ? "Verify & Link Account" : "Link Game Profile"
+              {error && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, color: "#ef4444", fontSize: "0.8rem" }}>
+                  <AlertCircle size={16} />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyAndLink} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>SELECT GAME</label>
+                  <select value={form.game} onChange={e => {
+                    const val = e.target.value;
+                    setForm(p => ({ ...p, game: val }));
+                    setVerificationMethod(val === "Valorant" ? "api" : "manual");
+                    setError("");
+                  }} style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)",
+                    borderRadius: 8, padding: "11px 14px", color: "var(--on-surface)", fontFamily: "var(--font-body)", fontSize: "0.875rem", outline: "none"
+                  }}>
+                    <option value="CODM">Call of Duty: Mobile (CODM)</option>
+                    <option value="Valorant">Valorant Mobile</option>
+                    <option value="BGMI">Battlegrounds Mobile India (BGMI)</option>
+                    <option value="Free Fire">Free Fire</option>
+                    <option value="PUBG Mobile">PUBG Mobile</option>
+                  </select>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
+                      {form.game === "Valorant" ? "RIOT ID (IGN#TAG) *" : "IN-GAME NAME (IGN) *"}
+                    </label>
+                    <input required value={form.ign} onChange={e => setForm(p => ({ ...p, ign: e.target.value }))} placeholder={form.game === "Valorant" ? "e.g. Player#1193" : "e.g. THEYCALLMENOOB"} className="input-arena" />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>GAME UID / CHARACTER ID *</label>
+                    <input required value={form.uid} onChange={e => setForm(p => ({ ...p, uid: e.target.value }))} placeholder="e.g. 5921847362" className="input-arena" />
+                  </div>
+                </div>
+
+                {/* Show stats inputs only for manual input of Valorant */}
+                {form.game === "Valorant" && verificationMethod === "manual" && (
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>RANK</label>
+                        <input value={form.rank} onChange={e => setForm(p => ({ ...p, rank: e.target.value }))} placeholder="Ascendant" className="input-arena" />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>K/D RATIO</label>
+                        <input type="number" step="0.01" value={form.kd} onChange={e => setForm(p => ({ ...p, kd: e.target.value }))} placeholder="3.2" className="input-arena" />
+                      </div>
+                    </div>
                 )}
-              </button>
-            </form>
-          </motion.div>
-        </div>
-      )}
+
+                {form.game === "Valorant" && verificationMethod === "api" && (
+                  <div style={{ background: "rgba(0, 238, 252, 0.04)", border: "1px solid rgba(0, 238, 252, 0.15)", borderRadius: 8, padding: 12 }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                      <ShieldCheck size={16} color="var(--cyan-glow)" style={{ marginTop: 2, flexShrink: 0 }} />
+                      <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>
+                        Arena-X will query the <strong>Riot Games Server</strong> to verify Riot ID <code>{form.ign || "..."}</code>, fetch stats, and automatically link a verified badge.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Action button */}
+                <button disabled={loading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
+                  {loading ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" /> Verifying Profile...
+                    </>
+                  ) : (
+                    form.game === "Valorant" && verificationMethod === "api" ? "Verify & Link Account" : "Link Game Profile"
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Teams Left Modal */}
-      {teamsLeftModalOpen && (
-        <div style={{
-          position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
-          zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-        }}>
-          <div onClick={() => setTeamsLeftModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 400, padding: 24, position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-              <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                🚪 Left Teams History
-              </h3>
-              <button onClick={() => setTeamsLeftModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                <X size={18} />
-              </button>
-            </div>
-            
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 300, overflowY: "auto", paddingRight: 4 }}>
-              {((user as any).conductRecord?.teamsLeftHistory || []).length === 0 ? (
-                <p style={{ color: "var(--outline)", fontSize: "0.85rem", textAlign: "center", margin: "20px 0" }}>No record of left teams.</p>
-              ) : (
-                ((user as any).conductRecord.teamsLeftHistory).map((t: any, idx: number) => (
-                  <div key={idx} className="glass" style={{ padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.02)" }}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: "0.9rem", color: "#fff" }}>
-                        {t.name} {t.status === "disbanded" && <span style={{ color: "var(--outline)", fontSize: "0.8rem", fontWeight: 400 }}> (disbanded)</span>}
+      <AnimatePresence>
+        {teamsLeftModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
+            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => setTeamsLeftModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 400, padding: 24, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  🚪 Left Teams History
+                </h3>
+                <button onClick={() => setTeamsLeftModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
+              </div>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 300, overflowY: "auto", paddingRight: 4 }}>
+                {((user as any).conductRecord?.teamsLeftHistory || []).length === 0 ? (
+                  <p style={{ color: "var(--outline)", fontSize: "0.85rem", textAlign: "center", margin: "20px 0" }}>No record of left teams.</p>
+                ) : (
+                  ((user as any).conductRecord.teamsLeftHistory).map((t: any, idx: number) => (
+                    <div key={idx} className="glass" style={{ padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.02)" }}>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: "0.9rem", color: "#fff" }}>
+                          {t.name} {t.status === "disbanded" && <span style={{ color: "var(--outline)", fontSize: "0.8rem", fontWeight: 400 }}> (disbanded)</span>}
+                        </div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 2, fontFamily: "var(--font-data)" }}>Left on: {t.leftAt}</div>
                       </div>
-                      <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 2, fontFamily: "var(--font-data)" }}>Left on: {t.leftAt}</div>
+                      <div>
+                        {t.status === "disbanded" ? (
+                          <span style={{ fontSize: "0.6rem", background: "rgba(239,68,68,0.1)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)", padding: "2px 6px", borderRadius: 4 }}>DISBANDED</span>
+                        ) : (
+                          <span style={{ fontSize: "0.6rem", background: "rgba(74,222,128,0.1)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.2)", padding: "2px 6px", borderRadius: 4 }}>ACTIVE</span>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      {t.status === "disbanded" ? (
-                        <span style={{ fontSize: "0.6rem", background: "rgba(239,68,68,0.1)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)", padding: "2px 6px", borderRadius: 4 }}>DISBANDED</span>
-                      ) : (
-                        <span style={{ fontSize: "0.6rem", background: "rgba(74,222,128,0.1)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.2)", padding: "2px 6px", borderRadius: 4 }}>ACTIVE</span>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Email Verification Modal */}
+      <AnimatePresence>
+        {emailVerifyModalOpen && (
+          <div style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
+            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}>
+            <div onClick={() => !emailVerifyLoading && setEmailVerifyModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              className="glass gradient-border"
+              style={{ width: "100%", maxWidth: 400, padding: 24, position: "relative", zIndex: 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  ✉️ Verify Your Email
+                </h3>
+                <button disabled={emailVerifyLoading} onClick={() => setEmailVerifyModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
+                  <X size={18} />
+                </button>
+              </div>
+
+              {emailVerifyError && (
+                <div style={{
+                  background: "rgba(255, 68, 68, 0.1)", border: "1px solid rgba(255, 68, 68, 0.3)",
+                  borderRadius: 8, padding: "10px 14px", marginBottom: 16,
+                  color: "#ff8888", fontSize: "0.8rem", fontFamily: "var(--font-body)",
+                }}>
+                  ⚠️ {emailVerifyError}
+                </div>
               )}
-            </div>
-          </motion.div>
-        </div>
-      )}
+
+              {emailVerifySuccess && (
+                <div style={{
+                  background: "rgba(74, 222, 128, 0.1)", border: "1px solid rgba(74, 222, 128, 0.3)",
+                  borderRadius: 8, padding: "10px 14px", marginBottom: 16,
+                  color: "#4ade80", fontSize: "0.8rem", fontFamily: "var(--font-body)",
+                }}>
+                  ✅ {emailVerifySuccess}
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <p style={{ color: "var(--outline)", fontSize: "0.8rem", margin: 0 }}>
+                  We have sent a 6-digit OTP code to <strong>{user.email}</strong>. Please enter the code below to verify your email.
+                </p>
+
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
+                    6-DIGIT OTP CODE
+                  </label>
+                  <input
+                    value={emailVerifyCode}
+                    onChange={e => setEmailVerifyCode(e.target.value)}
+                    placeholder="Enter code"
+                    className="input-arena"
+                    style={{ textAlign: "center", fontSize: "1.2rem", fontWeight: 700, letterSpacing: "0.15em" }}
+                    onKeyDown={e => e.key === "Enter" && handleConfirmEmailVerification()}
+                  />
+                </div>
+
+                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                  <button
+                    disabled={emailVerifyLoading}
+                    onClick={handleConfirmEmailVerification}
+                    className="btn-primary"
+                    style={{ flex: 1, justifyContent: "center" }}
+                  >
+                    {emailVerifyLoading ? "Verifying..." : "Verify Code"}
+                  </button>
+                  <button
+                    disabled={emailVerifyLoading}
+                    onClick={handleTriggerEmailVerification}
+                    className="btn-ghost"
+                    style={{ flex: 1, justifyContent: "center" }}
+                  >
+                    Resend
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
 }

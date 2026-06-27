@@ -322,7 +322,7 @@ export default function ScrimsPage() {
                     </div>
                     <div style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)", marginTop: 4, display: "flex", alignItems: "center", gap: 6 }}>
                       <Clock size={12} />
-                      Scheduled At: {new Date(b.startsAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                      Scheduled At: {b.scheduledAt ? new Date(b.scheduledAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : "—"}
                     </div>
                   </div>
                   <button 

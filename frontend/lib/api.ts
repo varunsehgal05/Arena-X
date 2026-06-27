@@ -6,9 +6,11 @@ import { API_BASE } from "./config";
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status = 500) {
+  violation?: { type: string; warningNumber: number; isBanned: boolean };
+  constructor(message: string, status = 500, violation?: any) {
     super(message);
     this.status = status;
+    this.violation = violation;
   }
 }
 
@@ -30,6 +32,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   try {
     const res = await fetch(url, {
       ...options,
+      credentials: "include",
       headers: { ...getHeaders(), ...(options.headers as Record<string, string>) },
       signal: controller.signal,
     });
@@ -38,14 +41,26 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 
     const json = await res.json().catch(() => ({}));
 
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401 && !endpoint.includes("/auth/refresh")) {
+      try {
+        const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (refreshRes.ok) {
+          clearTimeout(timeoutId);
+          return apiFetch<T>(endpoint, options);
+        }
+      } catch (err) {
+        console.error("Token refresh failed:", err);
+      }
       if (typeof window !== "undefined") {
         localStorage.removeItem("token");
       }
     }
 
     if (!res.ok) {
-      throw new ApiError(json.message || `API error: ${res.status}`, res.status);
+      throw new ApiError(json.message || `API error: ${res.status}`, res.status, json.violation);
     }
 
     if (json.success !== undefined) {
@@ -97,10 +112,39 @@ export const api = {
       return data;
     },
 
-    forgotPassword: async (email: string) => {
+    sendRegisterOtp: async (email: string, username: string) => {
+      return apiFetch<any>("/auth/register/send-otp", {
+        method: "POST",
+        body: JSON.stringify({ email, username }),
+      });
+    },
+
+    sendRegisterMobileOtp: async (phone: string, username: string, channel: string) => {
+      return apiFetch<any>("/auth/register/send-mobile-otp", {
+        method: "POST",
+        body: JSON.stringify({ phone, username, channel }),
+      });
+    },
+
+    forgotPassword: async (params: string | { email: string; method?: string; channel?: string }) => {
+      const body = typeof params === "string" ? { email: params } : params;
       return apiFetch<any>("/auth/forgot-password", {
         method: "POST",
+        body: JSON.stringify(body),
+      });
+    },
+
+    sendProfileEmailOtp: async (email?: string) => {
+      return apiFetch<any>("/auth/profile/send-email-otp", {
+        method: "POST",
         body: JSON.stringify({ email }),
+      });
+    },
+
+    verifyProfileEmailOtp: async (code: string) => {
+      return apiFetch<any>("/auth/profile/verify-email-otp", {
+        method: "POST",
+        body: JSON.stringify({ code }),
       });
     },
 
@@ -108,6 +152,18 @@ export const api = {
       const result = await apiFetch<any>("/auth/reset-password", {
         method: "POST",
         body: JSON.stringify(data),
+      });
+      if (result.token && typeof window !== "undefined") {
+        localStorage.setItem("token", result.token);
+        if (result.user) localStorage.setItem("user", JSON.stringify(result.user));
+      }
+      return result;
+    },
+
+    verify2FA: async (userId: string, code: string) => {
+      const result = await apiFetch<any>("/auth/verify-2fa", {
+        method: "POST",
+        body: JSON.stringify({ userId, code }),
       });
       if (result.token && typeof window !== "undefined") {
         localStorage.setItem("token", result.token);
@@ -125,6 +181,22 @@ export const api = {
     getById: (id: string) => apiFetch<any>(`/users/${id}`, { method: "GET" }),
     search: (q: string, limit = 20) =>
       apiFetch<any[]>(`/users?q=${encodeURIComponent(q)}&limit=${limit}`, { method: "GET" }),
+    requestPhoneOtp: (phone: string) =>
+      apiFetch<any>("/users/me/phone/request-otp", { method: "POST", body: JSON.stringify({ phone }) }),
+    verifyPhoneOtp: (phone: string, code: string) =>
+      apiFetch<any>("/users/me/phone/verify-otp", { method: "POST", body: JSON.stringify({ phone, code }) }),
+    requestEmailOtp: (email: string) =>
+      apiFetch<any>("/users/me/email/request-otp", { method: "POST", body: JSON.stringify({ email }) }),
+    verifyEmailOtp: (email: string, code: string) =>
+      apiFetch<any>("/users/me/email/verify-otp", { method: "POST", body: JSON.stringify({ email, code }) }),
+    applyCreator: (data: Record<string, unknown>) =>
+      apiFetch<any>("/users/creator/apply", { method: "POST", body: JSON.stringify(data) }),
+    getAppliedCreators: () => apiFetch<any>("/users/admin/creators", { method: "GET" }),
+    getApprovedCreators: () => apiFetch<any>("/users/creators/approved", { method: "GET" }),
+    approveCreator: (userId: string) =>
+      apiFetch<any>(`/users/admin/creators/${userId}/approve`, { method: "POST" }),
+    rejectCreator: (userId: string) =>
+      apiFetch<any>(`/users/admin/creators/${userId}/reject`, { method: "POST" }),
   },
 
   tournaments: {
@@ -139,6 +211,19 @@ export const api = {
       }),
     leave: (id: string) =>
       apiFetch<any>(`/tournaments/${id}/leave`, { method: "POST" }),
+    bookCommentary: (id: string, creatorId: string, bookingFee: number, notes: string) =>
+      apiFetch<any>(`/tournaments/${id}/book-commentary`, {
+        method: "POST",
+        body: JSON.stringify({ creatorId, bookingFee, notes }),
+      }),
+    getCommentaryBookings: (id: string) =>
+      apiFetch<any>(`/tournaments/${id}/commentary-bookings`, { method: "GET" }),
+    getMyCommentaryBookings: () =>
+      apiFetch<any>("/tournaments/creator/my-bookings", { method: "GET" }),
+    acceptBooking: (bookingId: string) =>
+      apiFetch<any>(`/tournaments/commentary-bookings/${bookingId}/accept`, { method: "POST" }),
+    rejectBooking: (bookingId: string) =>
+      apiFetch<any>(`/tournaments/commentary-bookings/${bookingId}/reject`, { method: "POST" }),
   },
 
   clans: {
@@ -159,6 +244,23 @@ export const api = {
       apiFetch<any>(`/clans/${clanId}/kick/${userId}`, { method: "POST" }),
     disband: (clanId: string) =>
       apiFetch<any>(`/clans/${clanId}`, { method: "DELETE" }),
+    createOrUpdateLineup: (clanId: string, name: string, players: string[]) =>
+      apiFetch<any>(`/clans/${clanId}/lineups`, {
+        method: "POST",
+        body: JSON.stringify({ name, players }),
+      }),
+    deleteLineup: (clanId: string, lineupId: string) =>
+      apiFetch<any>(`/clans/${clanId}/lineups/${lineupId}`, { method: "DELETE" }),
+    delegateVice: (clanId: string, userId: string) =>
+      apiFetch<any>(`/clans/${clanId}/delegate-vice`, {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+      }),
+    revokeVice: (clanId: string, userId: string) =>
+      apiFetch<any>(`/clans/${clanId}/revoke-vice`, {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+      }),
   },
 
   leaderboard: {
@@ -168,21 +270,39 @@ export const api = {
 
   wallet: {
     getBalance: async () => {
-      const res = await apiFetch<{ balance: number; transactions?: any[] }>("/users/wallet", { method: "GET" });
+      const res = await apiFetch<{ balance: number; transactions?: any[]; paymentRequests?: any[] }>("/users/wallet", { method: "GET" });
       return {
         balance: res.balance ?? 0,
         transactions: res.transactions ?? [],
+        paymentRequests: res.paymentRequests ?? [],
       };
     },
-    deposit: (amount: number) =>
+    requestDeposit: (amount: number) =>
       apiFetch<any>("/users/wallet/deposit", {
         method: "POST",
         body: JSON.stringify({ amount }),
       }),
-    withdraw: (amount: number, description?: string) =>
+    confirmDeposit: (requestId: string, data: { upiId: string; screenshot: string }) =>
+      apiFetch<any>("/users/wallet/deposit/confirm", {
+        method: "POST",
+        body: JSON.stringify({ requestId, ...data }),
+      }),
+    withdraw: (data: { amount: number; bankName?: string; accountNumber?: string; ifscCode?: string; accountHolder?: string; upiId?: string }) =>
       apiFetch<any>("/users/wallet/withdraw", {
         method: "POST",
-        body: JSON.stringify({ amount, description }),
+        body: JSON.stringify(data),
+      }),
+    getBankDetails: () =>
+      apiFetch<any>("/users/wallet/bank-details", { method: "GET" }),
+    saveBankDetails: (details: Record<string, string>) =>
+      apiFetch<any>("/users/wallet/bank-details", {
+        method: "POST",
+        body: JSON.stringify(details),
+      }),
+    deposit: (amount: number) =>
+      apiFetch<any>("/users/wallet/deposit", {
+        method: "POST",
+        body: JSON.stringify({ amount }),
       }),
   },
 
@@ -225,6 +345,30 @@ export const api = {
       apiFetch<any>(`/admin/clans/${clanId}`, { method: "DELETE" }),
     deleteTournament: (tournamentId: string) =>
       apiFetch<any>(`/admin/tournaments/${tournamentId}`, { method: "DELETE" }),
+    // Payment management
+    getPayments: (status?: string) => {
+      const params = status ? `?status=${status}` : "";
+      return apiFetch<any[]>(`/admin/payments${params}`, { method: "GET" });
+    },
+    approvePayment: (id: string, note?: string) =>
+      apiFetch<any>(`/admin/payments/${id}/approve`, {
+        method: "POST",
+        body: JSON.stringify({ note }),
+      }),
+    rejectPayment: (id: string, note?: string) =>
+      apiFetch<any>(`/admin/payments/${id}/reject`, {
+        method: "POST",
+        body: JSON.stringify({ note }),
+      }),
+    sendMoney: (userId: string, amount: number, description?: string) =>
+      apiFetch<any>("/admin/payments/send-money", {
+        method: "POST",
+        body: JSON.stringify({ userId, amount, description }),
+      }),
+    getViolations: () => apiFetch<any[]>("/admin/violations", { method: "GET" }),
+    getUsers: () => apiFetch<any[]>("/admin/users", { method: "GET" }),
+    getCommunityPosts: () => apiFetch<any[]>("/admin/posts", { method: "GET" }),
+    deleteCommunityPost: (postId: string) => apiFetch<any>(`/admin/posts/${postId}`, { method: "DELETE" }),
   },
 
   communities: {
@@ -293,5 +437,34 @@ export const api = {
       apiFetch<any>(`/messages/conversation/delete/${userId}`, { method: "POST" }),
     getClanMessages: (clanId: string) =>
       apiFetch<any[]>(`/messages/clan/${clanId}`, { method: "GET" }),
+    initiateDmCall: (recipientId: string, type: "voice" | "video") =>
+      apiFetch<any>(`/messages/dm/${recipientId}/call/initiate`, { method: "POST", body: JSON.stringify({ type }) }),
+  },
+
+  groups: {
+    create: (name: string) =>
+      apiFetch<any>("/groups", { method: "POST", body: JSON.stringify({ name }) }),
+    getAll: () =>
+      apiFetch<any[]>("/groups", { method: "GET" }),
+    join: (inviteCode: string) =>
+      apiFetch<any>(`/groups/join/${inviteCode}`, { method: "POST" }),
+    leave: (groupId: string) =>
+      apiFetch<any>(`/groups/leave/${groupId}`, { method: "POST" }),
+    getMessages: (groupId: string) =>
+      apiFetch<any[]>(`/groups/${groupId}/messages`, { method: "GET" }),
+    sendMessage: (groupId: string, content: string) =>
+      apiFetch<any>(`/groups/${groupId}/messages`, { method: "POST", body: JSON.stringify({ content }) }),
+    initiateGroupCall: (groupId: string, type: "voice" | "video") =>
+      apiFetch<any>(`/groups/${groupId}/call/initiate`, { method: "POST", body: JSON.stringify({ type }) }),
+  },
+
+  clips: {
+    getAll: () => apiFetch<any[]>("/clips", { method: "GET" }),
+    create: (data: Record<string, unknown>) =>
+      apiFetch<any>("/clips", { method: "POST", body: JSON.stringify(data) }),
+    like: (id: string) => apiFetch<any>(`/clips/${id}/like`, { method: "POST" }),
+    dislike: (id: string) => apiFetch<any>(`/clips/${id}/dislike`, { method: "POST" }),
+    report: (id: string) => apiFetch<any>(`/clips/${id}/report`, { method: "POST" }),
+    delete: (id: string) => apiFetch<any>(`/clips/${id}`, { method: "DELETE" }),
   },
 };

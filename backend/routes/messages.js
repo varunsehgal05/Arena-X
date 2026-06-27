@@ -15,6 +15,20 @@ router.post('/', protect, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Message content is required' });
     }
 
+    const { moderateMessage } = require('../utils/moderator');
+    const moderation = await moderateMessage(req.user._id, content);
+    if (moderation.isViolating) {
+      return res.status(400).json({
+        success: false,
+        message: moderation.message,
+        violation: {
+          type: moderation.type,
+          warningNumber: moderation.warningNumber,
+          isBanned: moderation.isBanned
+        }
+      });
+    }
+
     if (recipientId && channel !== 'clan') {
       const me = await User.findById(req.user._id).select('blockedUsers');
       const them = await User.findById(recipientId).select('blockedUsers');
@@ -277,6 +291,45 @@ router.post('/conversation/delete/:userId', protect, async (req, res, next) => {
     res.json({
       success: true,
       message: 'Conversation deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Initiate simulated DM voice/video call
+// @route   POST /api/messages/dm/:recipientId/call/initiate
+// @access  Private
+router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) => {
+  try {
+    const { recipientId } = req.params;
+    const { type } = req.body; // 'voice' or 'video'
+    
+    const recipientUser = await User.findById(recipientId);
+    if (!recipientUser) return res.status(404).json({ success: false, message: 'Recipient user not found' });
+
+    // Create system message notifying the call started
+    const message = await Message.create({
+      sender: req.user._id,
+      recipient: recipientId,
+      channel: 'dm',
+      content: `📞 Started a direct ${type || 'voice'} call.`,
+    });
+
+    const populated = await Message.findById(message._id)
+      .populate('sender', 'name tag avatar')
+      .populate('recipient', 'name tag avatar');
+
+    res.json({
+      success: true,
+      message: 'DM Call initiated successfully',
+      data: {
+        callId: `call-${Date.now()}`,
+        recipientId,
+        type: type || 'voice',
+        initiator: req.user.name,
+        systemMessage: populated
+      }
     });
   } catch (err) {
     next(err);

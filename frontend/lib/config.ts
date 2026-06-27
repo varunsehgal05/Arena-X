@@ -43,4 +43,4 @@ export const timeUntil = (dateStr: string): string => {
   return `${m}m`;
 };
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api/v1";

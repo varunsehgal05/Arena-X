@@ -5,6 +5,14 @@ import { Trophy, Swords, Shield, Star, ChevronRight, Zap, Users, BarChart2 } fro
 import { formatINR, timeUntil } from "@/lib/config";
 import { useLiveData } from "@/lib/useLiveData";
 import { api } from "@/lib/api";
+import {
+  staggerContainerVariants,
+  staggerItemVariants,
+  cardHover,
+  cardTap,
+  pageVariants,
+  fadeUpVariants
+} from "@/lib/animations";
 
 const FEATURES = [
   { icon: Trophy, label: "Tournaments", desc: "Join MP, BR & 1v1 with real cash prizes.", col: "var(--purple)" },
@@ -50,7 +58,12 @@ export default function HomePage() {
   };
 
   return (
-    <div style={{ background: "var(--surface-base)", minHeight: "100vh" }}>
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={pageVariants}
+      style={{ background: "var(--surface-base)", minHeight: "100vh" }}
+    >
 
       {/* ── Navbar ── */}
       <nav style={{
@@ -61,13 +74,19 @@ export default function HomePage() {
         padding: "0 var(--margin-desktop)", gap: 24,
       }}>
         <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 8,
-            background: "linear-gradient(135deg,#bc13fe,#00eefc)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.2rem", color: "#fff",
-            boxShadow: "0 0 20px rgba(188,19,254,0.6)",
-          }}>X</div>
+          <motion.div
+            whileHover={{ rotate: 15, scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            style={{
+              width: 38, height: 38, borderRadius: 8,
+              background: "linear-gradient(135deg,#bc13fe,#00eefc)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.2rem", color: "#fff",
+              boxShadow: "0 0 20px rgba(188,19,254,0.6)",
+            }}
+          >
+            X
+          </motion.div>
           <span style={{ fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.1rem", color: "#e2e2e2" }}>
             ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
           </span>
@@ -127,38 +146,45 @@ export default function HomePage() {
         </div>
 
         <div style={{ position: "relative", zIndex: 1, maxWidth: 820 }}>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-            <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
-              <span className="badge-cyan"><span className="dot-live" /> Live Platform</span>
-              <span className="badge-purple">CODM Season 7</span>
-            </div>
-          </motion.div>
-
-          <motion.h1 className="headline-xl" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={{ marginBottom: 24 }}>
-            Compete. Connect.<br /><span className="gradient-text">Build Your Legacy.</span>
-          </motion.h1>
-
-          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={{ color: "var(--on-surface-variant)", fontSize: "1.1rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 40 }}>
-            The ultimate platform for competitive gaming. Join tournaments, climb the ranks, and build your legacy.
-          </motion.p>
-
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "14px 32px" }}>
-              <Zap size={18} /> Start Competing
-            </Link>
-            <Link href="/tournaments" className="btn-ghost" style={{ fontSize: "1rem", padding: "14px 32px" }}>
-              View Tournaments <ChevronRight size={16} />
-            </Link>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} style={{ display: "flex", gap: 48, marginTop: 64, flexWrap: "wrap" }}>
-            {statsList.map(s => (
-              <div key={s.label}>
-                <div style={{ fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900, color: "var(--purple-glow)" }}>{s.val}</div>
-                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.1em" }}>{s.label}</div>
+          <motion.div variants={staggerContainerVariants} initial="hidden" animate="visible">
+            <motion.div variants={staggerItemVariants}>
+              <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+                <span className="badge-cyan"><span className="dot-live" /> Live Platform</span>
+                <span className="badge-purple">CODM Season 7</span>
               </div>
-            ))}
+            </motion.div>
+
+            <motion.h1 className="headline-xl" variants={staggerItemVariants} style={{ marginBottom: 24 }}>
+              Compete. Connect.<br /><span className="gradient-text">Build Your Legacy.</span>
+            </motion.h1>
+
+            <motion.p variants={staggerItemVariants} style={{ color: "var(--on-surface-variant)", fontSize: "1.1rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 40 }}>
+              The ultimate platform for competitive gaming. Join tournaments, climb the ranks, and build your legacy.
+            </motion.p>
+
+            <motion.div variants={staggerItemVariants} style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 64 }}>
+              <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "14px 32px" }}>
+                <Zap size={18} /> Start Competing
+              </Link>
+              <Link href="/tournaments" className="btn-ghost" style={{ fontSize: "1rem", padding: "14px 32px" }}>
+                View Tournaments <ChevronRight size={16} />
+              </Link>
+            </motion.div>
+
+            {/* Stats */}
+            <motion.div variants={staggerContainerVariants} style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>
+              {statsList.map(s => (
+                <motion.div
+                  key={s.label}
+                  variants={staggerItemVariants}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  style={{ cursor: "default" }}
+                >
+                  <div style={{ fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900, color: "var(--purple-glow)" }}>{s.val}</div>
+                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.1em" }}>{s.label}</div>
+                </motion.div>
+              ))}
+            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -178,11 +204,22 @@ export default function HomePage() {
           <Link href="/tournaments" className="btn-ghost btn-sm">View All <ChevronRight size={13} /></Link>
         </div>
 
-        <div className="grid-cards">
-          {listTournaments.slice(0, 6).map((t, i) => (
-            <motion.div key={t.id || t._id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07 }}>
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          className="grid-cards"
+        >
+          {listTournaments.slice(0, 6).map((t) => (
+            <motion.div
+              key={t.id || t._id}
+              variants={staggerItemVariants}
+              whileHover={cardHover}
+              whileTap={cardTap}
+            >
               <Link href={`/tournaments/${t.id || t._id}`} style={{ textDecoration: "none" }}>
-                <div className="glass glass-hover" style={{ padding: 22 }}>
+                <div className="glass glass-hover" style={{ padding: 22, height: "100%" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
                     <span className={t.status === "live" ? "badge-cyan" : t.status === "open" ? "badge-success" : "badge-purple"}>
                       {t.status === "live" && <span className="dot-live" style={{ width: 6, height: 6 }} />}
@@ -219,7 +256,7 @@ export default function HomePage() {
               </Link>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </section>
 
       {/* ── Top Clans + Top Players ── */}
@@ -231,23 +268,36 @@ export default function HomePage() {
               <h2 className="headline-md">Top Clans</h2>
               <Link href="/clans" className="btn-ghost btn-sm">View All</Link>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <motion.div
+              variants={staggerContainerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              style={{ display: "flex", flexDirection: "column", gap: 10 }}
+            >
               {listClans.slice(0, 4).map((c, i) => (
-                <Link key={c.id || c._id} href={`/clans/${c.id || c._id}`} style={{ textDecoration: "none" }}>
-                  <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
-                    <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "1rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>#{i + 1}</span>
-                    <img src={c.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Clan')}&background=bc13fe&color=fff`} alt={c.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.name}</div>
-                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{(Array.isArray(c.members) ? c.members.length : Number(c.members || 0))}/{c.maxMembers} members</div>
+                <motion.div
+                  key={c.id || c._id}
+                  variants={staggerItemVariants}
+                  whileHover={cardHover}
+                  whileTap={cardTap}
+                >
+                  <Link href={`/clans/${c.id || c._id}`} style={{ textDecoration: "none" }}>
+                    <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
+                      <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "1rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>#{i + 1}</span>
+                      <img src={c.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Clan')}&background=bc13fe&color=fff`} alt={c.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.name}</div>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{(Array.isArray(c.members) ? c.members.length : Number(c.members || 0))}/{c.maxMembers} members</div>
+                      </div>
+                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>
+                        {Math.round((c.wins / ((c.wins + c.losses) || 1)) * 100)}% WR
+                      </div>
                     </div>
-                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>
-                      {Math.round((c.wins / ((c.wins + c.losses) || 1)) * 100)}% WR
-                    </div>
-                  </div>
-                </Link>
+                  </Link>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
 
           {/* Teams */}
@@ -256,23 +306,36 @@ export default function HomePage() {
               <h2 className="headline-md">Top Teams</h2>
               <Link href="/leaderboard" className="btn-ghost btn-sm">Full Board</Link>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <motion.div
+              variants={staggerContainerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              style={{ display: "flex", flexDirection: "column", gap: 10 }}
+            >
               {listLeaderboard.slice(0, 4).map((p, i) => (
-                <div key={p.id || p._id || i} className="glass" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
-                  <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "0.85rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>
-                    #{p.rank || (i + 1)}
-                  </span>
-                  <img src={getPlayerAvatar(p)} alt={getPlayerName(p)} style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover" }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{getPlayerName(p)}</div>
-                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{getPlayerTag(p)}</div>
+                <motion.div
+                  key={p.id || p._id || i}
+                  variants={staggerItemVariants}
+                  whileHover={cardHover}
+                  whileTap={cardTap}
+                >
+                  <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
+                    <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "0.85rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>
+                      #{p.rank || (i + 1)}
+                    </span>
+                    <img src={getPlayerAvatar(p)} alt={getPlayerName(p)} style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover" }} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{getPlayerName(p)}</div>
+                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{getPlayerTag(p)}</div>
+                    </div>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", color: "var(--purple-glow)", fontWeight: 700 }}>
+                      {p.points.toLocaleString()} AP
+                    </div>
                   </div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", color: "var(--purple-glow)", fontWeight: 700 }}>
-                    {p.points.toLocaleString()} AP
-                  </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -285,9 +348,22 @@ export default function HomePage() {
             Tournament + Scrims + Social + Esports Hub — all in one.
           </p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
-          {FEATURES.map((f, i) => (
-            <motion.div key={f.label} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="glass glass-hover" style={{ padding: 28 }}>
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}
+        >
+          {FEATURES.map((f) => (
+            <motion.div
+              key={f.label}
+              variants={staggerItemVariants}
+              whileHover={cardHover}
+              whileTap={cardTap}
+              className="glass glass-hover"
+              style={{ padding: 28 }}
+            >
               <div style={{ width: 48, height: 48, borderRadius: 12, background: `${f.col}18`, border: `1px solid ${f.col}30`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18 }}>
                 <f.icon size={22} color={f.col} />
               </div>
@@ -295,13 +371,19 @@ export default function HomePage() {
               <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.6 }}>{f.desc}</p>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </section>
 
       {/* ── Rewards CTA ── */}
       <section style={{ padding: "80px var(--margin-desktop)", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(188,19,254,0.15) 0%, transparent 70%)" }} />
-        <div style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 640, margin: "0 auto" }}>
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 640, margin: "0 auto" }}
+        >
           <div className="badge-purple" style={{ marginBottom: 20, display: "inline-flex" }}>Unlock Elite Loot & Prize Pools</div>
           <h2 className="headline-lg" style={{ marginBottom: 16 }}>
             Join Over <span className="gradient-text">2 Million</span> Gamers
@@ -309,10 +391,12 @@ export default function HomePage() {
           <p style={{ color: "var(--on-surface-variant)", fontSize: "1rem", lineHeight: 1.7, marginBottom: 40 }}>
             Compete in weekly tournaments to earn Arena Points. Trade them for exclusive weapon skins, limited edition loot boxes, or cold hard cash.
           </p>
-          <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "16px 40px" }}>
-            <Zap size={20} /> Create Free Account
-          </Link>
-        </div>
+          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} style={{ display: "inline-block" }}>
+            <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "16px 40px" }}>
+              <Zap size={20} /> Create Free Account
+            </Link>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── Footer ── */}
@@ -348,6 +432,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-    </div>
+    </motion.div>
   );
 }

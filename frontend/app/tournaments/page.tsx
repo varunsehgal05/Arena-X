@@ -11,6 +11,37 @@ import { useLiveData } from "@/lib/useLiveData";
 const MODES = ["All", "Hardpoint", "SND", "Control", "TDM", "Domination", "BR Squad"];
 const STATUS_FILTERS = ["All", "Live", "Open", "Upcoming", "Pending"];
 
+export function LobbyCountdown({ startsAt }: { startsAt: string }) {
+  const [timeLeft, setTimeLeft] = useState("");
+
+  useEffect(() => {
+    const calculateTime = () => {
+      const difference = new Date(startsAt).getTime() - Date.now();
+      if (difference <= 0) {
+        setTimeLeft("Lobby Open");
+        return;
+      }
+      const hrs = Math.floor(difference / 3600000);
+      const mins = Math.floor((difference % 3600000) / 60000);
+      const secs = Math.floor((difference % 60000) / 1000);
+
+      if (hrs > 24) {
+        // More than 24 hours, return custom short countdown or date
+        const days = Math.floor(hrs / 24);
+        setTimeLeft(`${days}d ${hrs % 24}h`);
+      } else {
+        setTimeLeft(`${hrs.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`);
+      }
+    };
+
+    calculateTime();
+    const interval = setInterval(calculateTime, 1000);
+    return () => clearInterval(interval);
+  }, [startsAt]);
+
+  return <span style={{ fontFamily: "var(--font-data)" }}>{timeLeft}</span>;
+}
+
 export default function TournamentsPage() {
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [mode, setMode] = useState("All");
@@ -103,15 +134,19 @@ export default function TournamentsPage() {
               return (
                 <motion.div
                   key={game.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
+                  initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 25, delay: i * 0.05 }}
                   onClick={() => setSelectedGame(game.id)}
-                  whileHover={{ scale: 1.04, y: -6 }}
+                  whileHover={{ 
+                    scale: 1.05, 
+                    y: -8,
+                    boxShadow: `0 12px 40px 0 ${game.color}25`
+                  }}
                   whileTap={{ scale: 0.98 }}
                   style={{ cursor: "pointer", flex: "0 0 280px", scrollSnapAlign: "start" }}
                 >
-                  <div className="glass glass-hover" style={{
+                  <div className="glass" style={{
                     padding: "36px 24px",
                     textAlign: "center",
                     borderColor: `${game.color}33`,
@@ -121,7 +156,7 @@ export default function TournamentsPage() {
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     borderRadius: "12px",
-                    boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.4)",
+                    transition: "border-color 0.3s",
                   }}>
                     {/* Glow background */}
                     <div style={{
@@ -365,7 +400,7 @@ export default function TournamentsPage() {
                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                           <Clock size={11} color="var(--outline)" />
                           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: t.status === "live" ? "var(--cyan)" : "var(--outline)" }}>
-                            {t.status === "live" ? "LIVE" : t.status === "pending" ? "CONFIRMING" : timeUntil(t.startsAt)}
+                            {t.status === "live" ? "LIVE" : t.status === "pending" ? "CONFIRMING" : <LobbyCountdown startsAt={t.startsAt} />}
                           </span>
                         </div>
                         {((t.tags as any) || []).length > 0 && (

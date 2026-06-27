@@ -1,7 +1,28 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion } from "motion/react";
-import { ShieldAlert, Users, Award, CheckCircle, XCircle, RefreshCw, Database, Trophy, Trash2, Search } from "lucide-react";
+import {
+  ShieldAlert,
+  Users,
+  Award,
+  CheckCircle,
+  XCircle,
+  RefreshCw,
+  Database,
+  Trophy,
+  Trash2,
+  Search,
+  CreditCard,
+  Send,
+  Eye,
+  DollarSign,
+  MessageSquare,
+  Video,
+  Shield,
+  UserX,
+  AlertTriangle,
+  FileText
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatINR } from "@/lib/config";
 import { api } from "@/lib/api";
@@ -28,13 +49,78 @@ export default function AdminPage() {
     () => api.clans.getAll(),
     { interval: 30000 }
   );
+  const { data: paymentsData, refresh: refreshPayments } = useLiveData(
+    () => api.admin.getPayments(),
+    { interval: 15000 }
+  );
+  const { data: appliedCreatorsData, refresh: refreshAppliedCreators } = useLiveData(
+    () => api.users.getAppliedCreators(),
+    { interval: 30000 }
+  );
+  const { data: violationsData, refresh: refreshViolations } = useLiveData(
+    () => api.admin.getViolations(),
+    { interval: 20000 }
+  );
+  const { data: allUsersData, refresh: refreshAllUsers } = useLiveData(
+    () => api.admin.getUsers(),
+    { interval: 25000 }
+  );
+  const { data: communityPostsData, refresh: refreshCommunityPosts } = useLiveData(
+    () => api.admin.getCommunityPosts(),
+    { interval: 30000 }
+  );
+  const { data: clipsData, refresh: refreshClips } = useLiveData(
+    () => api.clips.getAll(),
+    { interval: 30000 }
+  );
 
   const tournaments = tournamentsData ?? [];
   const allClans = allClansData ?? [];
+  const payments = paymentsData ?? [];
+  const appliedCreators = appliedCreatorsData ?? [];
+  const violations = violationsData ?? [];
+  const allUsers = allUsersData ?? [];
+  const communityPosts = communityPostsData ?? [];
+  const clips = clipsData ?? [];
+
+  const handleApproveCreator = async (userId: string, name: string) => {
+    if (confirm(`Approve ${name} as an official content creator?`)) {
+      try {
+        await api.users.approveCreator(userId);
+        alert(`${name} is now an official Content Creator!`);
+        refreshAppliedCreators();
+        refreshStats();
+        refreshAllUsers();
+      } catch (err: any) {
+        alert(err.message || "Failed to approve creator");
+      }
+    }
+  };
+
+  const handleRejectCreator = async (userId: string, name: string) => {
+    if (confirm(`Reject ${name}'s creator application?`)) {
+      try {
+        await api.users.rejectCreator(userId);
+        alert(`Application rejected.`);
+        refreshAppliedCreators();
+        refreshAllUsers();
+      } catch (err: any) {
+        alert(err.message || "Failed to reject creator");
+      }
+    }
+  };
+
+  const [activeTab, setActiveTab] = useState<"overview" | "requests" | "users" | "content">("overview");
+  const [contentSubTab, setContentSubTab] = useState<"posts" | "clips">("posts");
 
   const [userQuery, setUserQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [banReason, setBanReason] = useState("");
+  const [sendMoneyQuery, setSendMoneyQuery] = useState("");
+  const [sendMoneyAmount, setSendMoneyAmount] = useState("");
+  const [sendMoneyDesc, setSendMoneyDesc] = useState("");
+  const [sendMoneyResults, setSendMoneyResults] = useState<any[]>([]);
+  const [viewScreenshot, setViewScreenshot] = useState<string | null>(null);
 
   const reports = reportsData ?? [];
   const clans = clansData ?? [];
@@ -43,7 +129,7 @@ export default function AdminPage() {
     { label: "Active Users", val: stats?.activeUsers?.toLocaleString?.() ?? stats?.activeUsers ?? "—", icon: Users, col: "var(--cyan)" },
     { label: "Pending Disputes", val: String(stats?.pendingDisputes ?? "—"), icon: ShieldAlert, col: "var(--purple)" },
     { label: "Clans Registered", val: String(stats?.registeredClans ?? "—"), icon: Award, col: "var(--cyan)" },
-    { label: "Database Connection", val: stats?.database ?? "—", icon: Database, col: "#4ade80" },
+    { label: "Pending Payments", val: String(stats?.pendingPayments ?? "—"), icon: CreditCard, col: "#fbbf24" },
   ], [stats]);
 
   const resolveReport = async (id: string, action: string) => {
@@ -104,12 +190,95 @@ export default function AdminPage() {
         await api.admin.banPlayer(userId, !currentBanned, banReason || undefined);
         alert(`Successfully ${currentBanned ? 'unbanned' : 'banned'} ${name}`);
         setBanReason("");
-        const res = await api.search.query(userQuery, "user");
-        const users = (res || []).filter((item: any) => item.username !== undefined);
-        setSearchResults(users);
+        if (userQuery.trim()) {
+          const res = await api.search.query(userQuery, "user");
+          const users = (res || []).filter((item: any) => item.username !== undefined);
+          setSearchResults(users);
+        }
         refreshStats();
+        refreshAllUsers();
       } catch (err: any) {
         alert(err.message || "Failed to toggle ban status");
+      }
+    }
+  };
+
+  const handleApprovePayment = async (id: string, type: string) => {
+    if (confirm(`Approve this ${type} request?`)) {
+      try {
+        await api.admin.approvePayment(id);
+        alert(`${type} approved!`);
+        refreshPayments();
+        refreshStats();
+      } catch (err: any) {
+        alert(err.message);
+      }
+    }
+  };
+
+  const handleRejectPayment = async (id: string, type: string) => {
+    const note = prompt(`Reason for rejecting this ${type}:`) || "";
+    try {
+      await api.admin.rejectPayment(id, note);
+      alert(`${type} rejected`);
+      refreshPayments();
+      refreshStats();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleSendMoneySearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sendMoneyQuery.trim()) return;
+    try {
+      const res = await api.search.query(sendMoneyQuery, "user");
+      setSendMoneyResults((res || []).filter((i: any) => i.username !== undefined));
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleSendMoney = async (userId: string, name: string) => {
+    const amt = Number(sendMoneyAmount);
+    if (!amt || amt <= 0) {
+      alert("Enter a valid amount");
+      return;
+    }
+    if (confirm(`Send ₹${amt} to ${name}?`)) {
+      try {
+        await api.admin.sendMoney(userId, amt, sendMoneyDesc || undefined);
+        alert(`₹${amt} sent to ${name}`);
+        setSendMoneyAmount("");
+        setSendMoneyDesc("");
+        refreshStats();
+        refreshAllUsers();
+      } catch (err: any) {
+        alert(err.message);
+      }
+    }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    if (confirm("Are you sure you want to delete this community post?")) {
+      try {
+        await api.admin.deleteCommunityPost(postId);
+        alert("Community post deleted successfully.");
+        refreshCommunityPosts();
+      } catch (err: any) {
+        alert(err.message || "Failed to delete post");
+      }
+    }
+  };
+
+  const handleDeleteClip = async (clipId: string) => {
+    if (confirm("Are you sure you want to delete this video clip?")) {
+      try {
+        await api.clips.delete(clipId);
+        alert("Video clip deleted successfully.");
+        refreshClips();
+      } catch (err: any) {
+        alert(err.message || "Failed to delete clip");
       }
     }
   };
@@ -120,16 +289,45 @@ export default function AdminPage() {
     refreshClans();
     refreshTournaments();
     refreshAllClans();
+    refreshPayments();
+    refreshAppliedCreators();
+    refreshViolations();
+    refreshAllUsers();
+    refreshCommunityPosts();
+    refreshClips();
+  };
+
+  const labelStyle = {
+    fontFamily: "var(--font-headline)",
+    fontSize: "0.7rem",
+    color: "var(--outline)",
+    letterSpacing: "0.08em",
+    marginBottom: 6,
+    display: "block"
+  };
+
+  const inputStyle = {
+    width: "100%",
+    padding: "10px 14px",
+    background: "rgba(0,0,0,0.25)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    borderRadius: 8,
+    color: "#fff",
+    fontSize: "0.875rem",
+    fontFamily: "var(--font-body)",
+    outline: "none",
+    transition: "all 0.2s"
   };
 
   return (
     <AppLayout>
-      <div style={{ maxWidth: 1100 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+      <div style={{ maxWidth: 1100, paddingBottom: 60 }}>
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
           <div>
             <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Admin Dashboard</h1>
             <p style={{ color: "var(--on-surface-variant)", marginTop: 6, fontSize: "0.875rem" }}>
-              ARENA X Global administration, role moderation, and verification system.
+              ARENA X Global administration, safety monitoring, warnings/bans, and moderation console.
             </p>
           </div>
           <button className="btn-ghost btn-sm" onClick={handleRefresh} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -138,215 +336,532 @@ export default function AdminPage() {
           </button>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 18, marginBottom: 28 }}>
-          {platformStats.map((stat, i) => (
-            <motion.div key={stat.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass" style={{ padding: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.1em", textTransform: "uppercase" }}>{stat.label}</span>
-                <stat.icon size={18} color={stat.col} />
-              </div>
-              <div style={{ fontSize: "1.3rem", fontWeight: 800, marginTop: 10, color: "#fff" }}>{stat.val}</div>
-            </motion.div>
+        {/* Tab Buttons */}
+        <div style={{ display: "flex", gap: 10, borderBottom: "1px solid rgba(255,255,255,0.08)", marginBottom: 28, paddingBottom: 2 }}>
+          {([
+            { id: "overview", label: "Overview", icon: Shield },
+            { id: "requests", label: "Requests & Payments", icon: CreditCard },
+            { id: "users", label: "Users & Violations", icon: Users },
+            { id: "content", label: "Content Moderation", icon: FileText }
+          ] as const).map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 20px",
+                background: activeTab === tab.id ? "rgba(0,238,252,0.1)" : "transparent",
+                color: activeTab === tab.id ? "var(--cyan-glow)" : "var(--outline)",
+                border: "none",
+                borderBottom: `2px solid ${activeTab === tab.id ? "var(--cyan)" : "transparent"}`,
+                cursor: "pointer",
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                fontFamily: "var(--font-headline)",
+                textTransform: "uppercase",
+                transition: "all 0.2s"
+              }}
+            >
+              <tab.icon size={14} />
+              {tab.label}
+            </button>
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24 }}>
-          <div>
-            <div style={{ marginBottom: 16 }}>
-              <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Dispute & Toxicity Reports</h2>
-            </div>
-            <div className="glass" style={{ overflow: "hidden" }}>
-              {reports.length === 0 && (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No reports pending</div>
-              )}
-              {reports.map((r: any) => (
-                <div key={r._id || r.id} style={{ padding: "18px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{r._id?.toString().slice(-6) || r.id}</span>
-                    <span className={`badge-${r.status === "pending" ? "amber" : "green"}`}>{r.status}</span>
+        {/* ==================== OVERVIEW TAB ==================== */}
+        {activeTab === "overview" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {/* Stats Cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 18, marginBottom: 28 }}>
+              {platformStats.map((stat, i) => (
+                <motion.div key={stat.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass" style={{ padding: 20 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.1em", textTransform: "uppercase" }}>{stat.label}</span>
+                    <stat.icon size={18} color={stat.col} />
                   </div>
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>{r.type} — {r.reported?.name || "Unknown"}</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>{r.description}</div>
-                  {r.status === "pending" && (
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button className="btn-primary btn-sm" onClick={() => resolveReport(r._id || r.id, "resolve")}>
-                        <CheckCircle size={12} /> Resolve
+                  <div style={{ fontSize: "1.4rem", fontWeight: 800, marginTop: 10, color: "#fff" }}>{stat.val}</div>
+                </motion.div>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24 }}>
+              {/* Disputes & Reports */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Dispute & Toxicity Reports</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {reports.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No reports pending</div>
+                  )}
+                  {reports.map((r: any) => (
+                    <div key={r._id || r.id} style={{ padding: "18px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                        <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{r._id?.toString().slice(-6) || r.id}</span>
+                        <span className={`badge-${r.status === "pending" ? "amber" : "green"}`}>{r.status}</span>
+                      </div>
+                      <div style={{ fontWeight: 600, marginBottom: 4 }}>{r.type} — {r.reported?.name || "Unknown"}</div>
+                      <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>{r.description}</div>
+                      {r.status === "pending" && (
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button className="btn-primary btn-sm" onClick={() => resolveReport(r._id || r.id, "resolve")}>
+                            <CheckCircle size={12} /> Resolve (Auto-Ban)
+                          </button>
+                          <button className="btn-ghost btn-sm" onClick={() => resolveReport(r._id || r.id, "dismiss")}>
+                            <XCircle size={12} /> Dismiss
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tournaments and Clans Summary */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Active Tournaments</h2>
+                </div>
+                <div className="glass" style={{ maxHeight: 220, overflowY: "auto", marginBottom: 24 }}>
+                  {tournaments.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No tournaments active</div>
+                  )}
+                  {tournaments.map((t: any) => (
+                    <div key={t._id || t.id} style={{ padding: "12px 16px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{t.title}</div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 2 }}>
+                          Fee: {formatINR(t.entryFee)} · {t.teams?.length || 0}/{t.maxTeams} teams
+                        </div>
+                      </div>
+                      <button className="btn-ghost btn-sm" onClick={() => handleDeleteTournament(t._id || t.id, t.title)} style={{ color: "#ef4444", padding: 6 }}>
+                        <Trash2 size={13} />
                       </button>
-                      <button className="btn-ghost btn-sm" onClick={() => resolveReport(r._id || r.id, "dismiss")}>
-                        <XCircle size={12} /> Dismiss
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Clans</h2>
+                </div>
+                <div className="glass" style={{ maxHeight: 220, overflowY: "auto" }}>
+                  {allClans.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No clans registered</div>
+                  )}
+                  {allClans.map((c: any) => (
+                    <div key={c._id || c.id} style={{ padding: "12px 16px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{c.name} {c.tag}</div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 2 }}>
+                          Region: {c.region} · Members: {c.members?.length || 0}
+                        </div>
+                      </div>
+                      <button className="btn-ghost btn-sm" onClick={() => handleDeleteClan(c._id || c.id, c.name)} style={{ color: "#ef4444", padding: 6 }}>
+                        <Trash2 size={13} />
                       </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ==================== REQUESTS & PAYMENTS TAB ==================== */}
+        {activeTab === "requests" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 24 }}>
+            {/* Left Column: Payments */}
+            <div>
+              <div style={{ marginBottom: 16 }}>
+                <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>💳 Deposits & Withdrawals</h2>
+              </div>
+              <div className="glass" style={{ maxHeight: 550, overflowY: "auto" }}>
+                {payments.length === 0 && <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No payment requests</div>}
+                {payments.map((p: any) => (
+                  <div key={p._id || p.id} style={{ padding: "16px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontWeight: 700 }}>{p.user?.name || "User"}</span>
+                        <span style={{ color: "var(--outline)", fontSize: "0.8rem" }}>@{p.user?.username}</span>
+                        <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", padding: "2px 8px", borderRadius: 4, background: p.type === "deposit" ? "rgba(74,222,128,0.1)" : "rgba(248,113,113,0.1)", color: p.type === "deposit" ? "#4ade80" : "#f87171" }}>{p.type.toUpperCase()}</span>
+                      </div>
+                      <span style={{ fontFamily: "var(--font-data)", fontWeight: 800, fontSize: "1.1rem", color: p.type === "deposit" ? "#4ade80" : "#f87171" }}>{formatINR(p.amount)}</span>
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginBottom: 8, display: "flex", gap: 16, flexWrap: "wrap" }}>
+                      <span>Status: <strong style={{ color: p.status === "approved" ? "#4ade80" : p.status === "rejected" ? "#f87171" : "#fbbf24" }}>{p.status}</strong></span>
+                      {p.upiId && <span>UPI: {p.upiId}</span>}
+                      {p.bankName && <span>Bank: {p.bankName}</span>}
+                      {p.accountNumber && <span>Acc: •••{p.accountNumber.slice(-4)}</span>}
+                      {p.upiWithdrawId && <span>Withdraw UPI: {p.upiWithdrawId}</span>}
+                      <span>{p.createdAt ? new Date(p.createdAt).toLocaleString("en-IN") : ""}</span>
+                    </div>
+                    {p.screenshot && (
+                      <button className="btn-ghost btn-sm" style={{ marginBottom: 8, fontSize: "0.7rem", padding: "4px 8px" }} onClick={() => setViewScreenshot(p.screenshot)}>
+                        <Eye size={12} /> View Screenshot
+                      </button>
+                    )}
+                    {(p.status === "pending" || p.status === "in_review") && (
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button className="btn-primary btn-sm" onClick={() => handleApprovePayment(p._id || p.id, p.type)}><CheckCircle size={12} /> Approve</button>
+                        <button className="btn-ghost btn-sm" onClick={() => handleRejectPayment(p._id || p.id, p.type)}><XCircle size={12} /> Reject</button>
+                      </div>
+                    )}
+                    {p.adminNote && <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginTop: 6 }}>Note: {p.adminNote}</div>}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Clan/Creator Requests & Send Money */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+              {/* Creator Applications */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Pending Creator Applications</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {appliedCreators.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No pending creators</div>
+                  )}
+                  {appliedCreators.map((u: any) => (
+                    <div key={u._id || u.id} style={{ padding: "16px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
+                      <div style={{ fontWeight: 700, marginBottom: 4 }}>{u.name} (@{u.username})</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginBottom: 8 }}>
+                        Platform: <span style={{ color: "var(--purple-glow)", fontWeight: 600 }}>{u.creatorPlatformInfo?.platformName}</span> · Link: <a href={u.creatorPlatformInfo?.channelLink} target="_blank" rel="noopener noreferrer" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Channel</a> · Subscribers: {u.creatorPlatformInfo?.subscribers?.toLocaleString()}
+                      </div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button className="btn-primary btn-sm" onClick={() => handleApproveCreator(u._id || u.id, u.name)}><CheckCircle size={12} /> Approve</button>
+                        <button className="btn-ghost btn-sm" onClick={() => handleRejectCreator(u._id || u.id, u.name)}><XCircle size={12} /> Reject</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Clan Verifications */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Pending Clan Verifications</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {clans.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No pending clans</div>
+                  )}
+                  {clans.map((c: any) => (
+                    <div key={c._id || c.id} style={{ padding: "16px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
+                      <div style={{ fontWeight: 700, marginBottom: 4 }}>{c.name} {c.tag}</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>
+                        Leader: {c.leader?.name || "Unknown"} · {c.members?.length || 0} members
+                      </div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button className="btn-primary btn-sm" onClick={() => verifyClan(c._id || c.id, "approve")}><CheckCircle size={12} /> Approve</button>
+                        <button className="btn-ghost btn-sm" onClick={() => verifyClan(c._id || c.id, "reject")}><XCircle size={12} /> Reject</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Send Money */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>💸 Credit User Wallet</h2>
+                </div>
+                <div className="glass" style={{ padding: 20 }}>
+                  <form onSubmit={handleSendMoneySearch} style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+                    <input type="text" placeholder="Search user to credit..." value={sendMoneyQuery} onChange={e => setSendMoneyQuery(e.target.value)} style={inputStyle} />
+                    <button type="submit" className="btn-primary" style={{ padding: "10px 20px" }}>Search</button>
+                  </form>
+                  {sendMoneyResults.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+                      <div style={{ display: "flex", gap: 10 }}>
+                        <input type="number" placeholder="Amount (₹)" value={sendMoneyAmount} onChange={e => setSendMoneyAmount(e.target.value)} style={{ ...inputStyle, width: 100 }} />
+                        <input type="text" placeholder="Description (e.g. Scrim prize)" value={sendMoneyDesc} onChange={e => setSendMoneyDesc(e.target.value)} style={inputStyle} />
+                      </div>
+                      {sendMoneyResults.map((u: any) => (
+                        <div key={u._id || u.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                          <div><span style={{ fontWeight: 700 }}>{u.name}</span> <span style={{ color: "var(--outline)", fontSize: "0.8rem" }}>@{u.username}</span></div>
+                          <button type="button" className="btn-primary btn-sm" onClick={() => handleSendMoney(u._id || u.id, u.name)}><Send size={12} /> Send</button>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ marginBottom: 16 }}>
-              <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Pending Clan Verifications</h2>
-            </div>
-            <div className="glass" style={{ overflow: "hidden" }}>
-              {clans.length === 0 && (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No pending clans</div>
-              )}
-              {clans.map((c: any) => (
-                <div key={c._id || c.id} style={{ padding: "18px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
-                  <div style={{ fontWeight: 700, marginBottom: 4 }}>{c.name} {c.tag}</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>
-                    Leader: {c.leader?.name || "Unknown"} · {c.members?.length || 0} members
-                  </div>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button className="btn-primary btn-sm" onClick={() => verifyClan(c._id || c.id, "approve")}>
-                      <CheckCircle size={12} /> Approve
-                    </button>
-                    <button className="btn-ghost btn-sm" onClick={() => verifyClan(c._id || c.id, "reject")}>
-                      <XCircle size={12} /> Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Manage Tournaments & Clans */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginTop: 28 }}>
-          <div>
-            <div style={{ marginBottom: 16 }}>
-              <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Active Tournaments</h2>
-            </div>
-            <div className="glass" style={{ maxHeight: 300, overflowY: "auto" }}>
-              {tournaments.length === 0 && (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No tournaments active</div>
-              )}
-              {tournaments.map((t: any) => (
-                <div key={t._id || t.id} style={{ padding: "14px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{t.title}</div>
-                    <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginTop: 4 }}>
-                      Fee: {formatINR(t.entryFee)} · {t.teams?.length || 0}/{t.maxTeams} teams
-                    </div>
-                  </div>
-                  <button className="btn-ghost btn-sm" onClick={() => handleDeleteTournament(t._id || t.id, t.title)} style={{ color: "#ef4444", padding: 6 }}>
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ marginBottom: 16 }}>
-              <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Clans</h2>
-            </div>
-            <div className="glass" style={{ maxHeight: 300, overflowY: "auto" }}>
-              {allClans.length === 0 && (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No clans registered</div>
-              )}
-              {allClans.map((c: any) => (
-                <div key={c._id || c.id} style={{ padding: "14px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.name} {c.tag}</div>
-                    <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginTop: 4 }}>
-                      Region: {c.region} · Members: {c.members?.length || 0}
-                    </div>
-                  </div>
-                  <button className="btn-ghost btn-sm" onClick={() => handleDeleteClan(c._id || c.id, c.name)} style={{ color: "#ef4444", padding: 6 }}>
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* User Moderation (Ban / Unban) */}
-        <div style={{ marginTop: 28, marginBottom: 40 }}>
-          <div style={{ marginBottom: 16 }}>
-            <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>User Moderation & Banning</h2>
-          </div>
-          <div className="glass" style={{ padding: 24 }}>
-            <form onSubmit={handleUserSearch} style={{ display: "flex", gap: 10, marginBottom: 20 }}>
-              <div style={{ flex: 1, position: "relative" }}>
-                <input
-                  type="text"
-                  placeholder="Search user by username or name..."
-                  value={userQuery}
-                  onChange={(e) => setUserQuery(e.target.value)}
-                  style={{
-                    width: "100%", padding: "10px 14px 10px 36px", borderRadius: 8,
-                    background: "rgba(0,0,0,0.25)", border: "1px solid rgba(255,255,255,0.08)",
-                    color: "#fff", fontSize: "0.875rem"
-                  }}
-                />
-                <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
               </div>
-              <button type="submit" className="btn-primary" style={{ padding: "10px 20px" }}>
-                Search
-              </button>
-            </form>
+            </div>
+          </motion.div>
+        )}
 
-            {searchResults.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 6 }}>
-                  <input
-                    type="text"
-                    placeholder="Ban reason (optional)..."
-                    value={banReason}
-                    onChange={(e) => setBanReason(e.target.value)}
-                    style={{
-                      flex: 1, padding: "8px 12px", borderRadius: 6,
-                      background: "rgba(0,0,0,0.15)", border: "1px solid rgba(255,255,255,0.06)",
-                      color: "#fff", fontSize: "0.8rem"
-                    }}
-                  />
+        {/* ==================== USERS & VIOLATIONS TAB ==================== */}
+        {activeTab === "users" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 28 }}>
+            {/* Quick Warning / Ban Search */}
+            <div className="glass" style={{ padding: 24 }}>
+              <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 16, marginTop: 0 }}>User Warning & Ban Management</h2>
+              <form onSubmit={handleUserSearch} style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <div style={{ flex: 1, position: "relative" }}>
+                  <input type="text" placeholder="Search user to manage..." value={userQuery} onChange={(e) => setUserQuery(e.target.value)} style={{ ...inputStyle, paddingLeft: 36 }} />
+                  <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <button type="submit" className="btn-primary" style={{ padding: "10px 20px" }}>Search</button>
+              </form>
+              {searchResults.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <input type="text" placeholder="Ban reason (optional)..." value={banReason} onChange={(e) => setBanReason(e.target.value)} style={inputStyle} />
                   {searchResults.map((user: any) => (
-                    <div key={user._id || user.id} style={{
-                      display: "flex", justifyContent: "space-between", alignItems: "center",
-                      padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.04)"
-                    }}>
+                    <div key={user._id || user.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{user.name}</span>
                           <span style={{ color: "var(--outline)", fontSize: "0.8rem" }}>@{user.username}</span>
-                          {user.banned && <span className="badge-red" style={{ fontSize: "0.6rem", padding: "1px 6px" }}>Banned</span>}
+                          {user.banned && <span style={{ fontSize: "0.6rem", padding: "1px 6px", background: "rgba(239,68,68,0.15)", color: "#f87171", borderRadius: 4 }}>Banned</span>}
+                          {user.warnings > 0 && <span style={{ fontSize: "0.6rem", padding: "1px 6px", background: "rgba(251,191,36,0.15)", color: "#fbbf24", borderRadius: 4 }}>Strikes: {user.warnings}/3</span>}
                         </div>
-                        {user.banned && user.bannedReason && (
-                          <div style={{ fontSize: "0.75rem", color: "#f87171", marginTop: 4 }}>
-                            Reason: {user.bannedReason}
-                          </div>
-                        )}
+                        {user.banned && user.bannedReason && <div style={{ fontSize: "0.75rem", color: "#f87171", marginTop: 4 }}>Reason: {user.bannedReason}</div>}
+                      </div>
+                      <button onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)} className="btn-ghost btn-sm" style={{ background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)", color: user.banned ? "#4ade80" : "#ef4444", borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>{user.banned ? "Unban" : "Ban User"}</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Chat Toxicity Violations Logs */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>⚠️ Safety & Toxicity Violations Logs</h2>
+                <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Auto-bans on 3rd Warning Strike</span>
+              </div>
+              <div className="glass" style={{ overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.8rem" }}>
+                  <thead>
+                    <tr style={{ background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)" }}>User</th>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Channel/Context</th>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Violated Content</th>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)", textAlign: "center" }}>Strikes</th>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Timestamp</th>
+                      <th style={{ padding: "12px 16px", color: "var(--outline)" }}>User Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {violations.length === 0 && (
+                      <tr>
+                        <td colSpan={6} style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No safety violations logged</td>
+                      </tr>
+                    )}
+                    {violations.map((v: any) => (
+                      <tr key={v._id || v.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: v.warningsCount >= 3 ? "rgba(239,68,68,0.02)" : "transparent" }}>
+                        <td style={{ padding: "14px 16px" }}>
+                          <div style={{ fontWeight: 600 }}>{v.user?.name || "Unknown"}</div>
+                          <div style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{v.user?.username || "deleted"}</div>
+                        </td>
+                        <td style={{ padding: "14px 16px" }}>
+                          <span style={{ textTransform: "capitalize", padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.04)", fontFamily: "var(--font-data)", fontSize: "0.7rem" }}>
+                            {v.channelType} {v.groupId ? `(Group)` : ""}
+                          </span>
+                        </td>
+                        <td style={{ padding: "14px 16px", color: "#f87171", maxWidth: 300, wordBreak: "break-all" }}>
+                          "{v.flaggedMessage}"
+                        </td>
+                        <td style={{ padding: "14px 16px", textAlign: "center", fontWeight: 700, color: v.warningsCount >= 3 ? "#ef4444" : "#fbbf24" }}>
+                          {v.warningsCount} / 3
+                        </td>
+                        <td style={{ padding: "14px 16px", color: "var(--outline)" }}>
+                          {v.createdAt ? new Date(v.createdAt).toLocaleString("en-IN") : "Just now"}
+                        </td>
+                        <td style={{ padding: "14px 16px" }}>
+                          {v.user?.banned ? (
+                            <span style={{ color: "#ef4444", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+                              <UserX size={12} /> Banned
+                            </span>
+                          ) : (
+                            <span style={{ color: "#fbbf24", display: "flex", alignItems: "center", gap: 4 }}>
+                              <AlertTriangle size={12} /> Active Warning
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Quick User List Directory */}
+            <div>
+              <div style={{ marginBottom: 16 }}>
+                <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Platform Users ({allUsers.length})</h2>
+              </div>
+              <div className="glass" style={{ maxHeight: 350, overflowY: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.8rem" }}>
+                  <thead>
+                    <tr style={{ background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Name</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Username</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Phone</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Role</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)", textAlign: "center" }}>Warnings</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allUsers.map((user: any) => (
+                      <tr key={user._id || user.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                        <td style={{ padding: "10px 16px", fontWeight: 600 }}>{user.name}</td>
+                        <td style={{ padding: "10px 16px", color: "var(--outline)" }}>@{user.username}</td>
+                        <td style={{ padding: "10px 16px", color: "var(--outline)" }}>{user.phone || "—"}</td>
+                        <td style={{ padding: "10px 16px" }}>
+                          <span style={{ textTransform: "capitalize", color: user.role === "admin" ? "var(--cyan-glow)" : "inherit" }}>
+                            {user.role}
+                          </span>
+                        </td>
+                        <td style={{ padding: "10px 16px", textAlign: "center", color: user.warnings > 0 ? "#fbbf24" : "inherit" }}>
+                          {user.warnings}
+                        </td>
+                        <td style={{ padding: "10px 16px" }}>
+                          <button
+                            onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)}
+                            style={{
+                              background: "transparent",
+                              border: "none",
+                              color: user.banned ? "#4ade80" : "#ef4444",
+                              cursor: "pointer",
+                              fontWeight: 600
+                            }}
+                          >
+                            {user.banned ? "Unban" : "Ban"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ==================== CONTENT MODERATION TAB ==================== */}
+        {activeTab === "content" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {/* Sub Tabs */}
+            <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+              {(["posts", "clips"] as const).map(subTab => (
+                <button
+                  key={subTab}
+                  onClick={() => setContentSubTab(subTab)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 16px",
+                    background: contentSubTab === subTab ? "rgba(255,255,255,0.06)" : "transparent",
+                    color: contentSubTab === subTab ? "#fff" : "var(--outline)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    borderRadius: 20,
+                    cursor: "pointer",
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    fontFamily: "var(--font-headline)",
+                    textTransform: "uppercase",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  {subTab === "posts" ? <MessageSquare size={13} /> : <Video size={13} />}
+                  Community {subTab}
+                </button>
+              ))}
+            </div>
+
+            {/* Posts Sub-Tab */}
+            {contentSubTab === "posts" && (
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Community Posts ({communityPosts.length})</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {communityPosts.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No community posts found</div>
+                  )}
+                  {communityPosts.map((post: any) => (
+                    <div key={post._id || post.id} style={{ padding: "16px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                          <span style={{ fontWeight: 700 }}>{post.author?.name || "Unknown User"}</span>
+                          <span style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{post.author?.username}</span>
+                          <span style={{ fontSize: "0.7rem", padding: "2px 6px", background: "rgba(0,238,252,0.1)", color: "var(--cyan-glow)", borderRadius: 4 }}>
+                            {post.community?.name || "Community"}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "0.85rem", color: "#fff", marginBottom: 6 }}>"{post.text}"</div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>
+                          Posted: {post.createdAt ? new Date(post.createdAt).toLocaleString("en-IN") : ""}
+                        </div>
                       </div>
                       <button
-                        onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)}
-                        className="btn-ghost btn-sm"
-                        style={{
-                          background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)",
-                          color: user.banned ? "#4ade80" : "#ef4444",
-                          borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)",
-                          borderWidth: 1, borderStyle: "solid",
-                          padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600
-                        }}
+                        className="btn-ghost"
+                        onClick={() => handleDeletePost(post._id || post.id)}
+                        style={{ color: "#ef4444", padding: 8, borderRadius: 8 }}
                       >
-                        {user.banned ? "Unban" : "Ban User"}
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   ))}
                 </div>
               </div>
             )}
-            {searchResults.length === 0 && userQuery.trim() && (
-              <div style={{ padding: 12, textAlign: "center", color: "var(--outline)", fontSize: "0.8rem" }}>
-                No players found.
+
+            {/* Clips Sub-Tab */}
+            {contentSubTab === "clips" && (
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Shared Highlight Clips ({clips.length})</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {clips.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No clips shared yet</div>
+                  )}
+                  {clips.map((clip: any) => (
+                    <div key={clip._id || clip.id} style={{ padding: "16px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                        <video src={clip.videoUrl} style={{ width: 80, height: 48, borderRadius: 6, objectFit: "cover", background: "#000" }} muted />
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{clip.title}</div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginTop: 2 }}>
+                            By: {clip.author?.name || "Creator"} (@{clip.author?.username}) · Likes: {clip.likes?.length || 0} · Dislikes: {clip.dislikes?.length || 0}
+                          </div>
+                          {clip.reports && clip.reports.length > 0 && (
+                            <div style={{ fontSize: "0.7rem", color: "#ef4444", marginTop: 4, fontWeight: 600 }}>
+                              ⚠️ Reported: {clip.reports.length} times
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost"
+                        onClick={() => handleDeleteClip(clip._id || clip.id)}
+                        style={{ color: "#ef4444", padding: 8, borderRadius: 8 }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        </div>
+          </motion.div>
+        )}
       </div>
+
+      {/* Screenshot lightbox */}
+      {viewScreenshot && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }} onClick={() => setViewScreenshot(null)}>
+          <img src={viewScreenshot} alt="Payment Screenshot" style={{ maxWidth: "90vw", maxHeight: "90vh", borderRadius: 12, border: "2px solid rgba(188,19,254,0.3)" }} />
+        </div>
+      )}
     </AppLayout>
   );
 }

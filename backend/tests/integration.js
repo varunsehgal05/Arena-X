@@ -20,7 +20,7 @@ const BASE = 'http://localhost:5001/api';
 const EMPTY_DB = {
   users: [], clans: [], tournaments: [], scrims: [], reports: [],
   leaderboards: [], messages: [], wallettransactions: [], notifications: [],
-  communities: [], communityposts: [],
+  communities: [], communityposts: [], chatviolations: [], videoposts: [],
 };
 
 let passed = 0;
@@ -112,7 +112,10 @@ async function main() {
   const userB = await registerUser('UserB');
   const userC = await registerUser('UserC');
   const adminUser = await registerUser('Admin');
-  await User.findByIdAndUpdate(adminUser.user.id, { role: 'admin', walletBalance: 5000 });
+  await User.findByIdAndUpdate(userA.user.id, { isEmailVerified: true });
+  await User.findByIdAndUpdate(userB.user.id, { isEmailVerified: true });
+  await User.findByIdAndUpdate(userC.user.id, { isEmailVerified: true });
+  await User.findByIdAndUpdate(adminUser.user.id, { role: 'admin', walletBalance: 5000, isEmailVerified: true });
 
   const tokenA = userA.token;
   const tokenB = userB.token;
@@ -888,6 +891,84 @@ async function main() {
     assert.ok(json.data.length >= 1);
     const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
     assert.ok(db.messages.length >= 1);
+  });
+
+  await run(nextId() + ' Profanity block & warning increment', async () => {
+    const badUser = await registerUser('BadUser');
+    const { status, json } = await req('POST', '/messages', {
+      token: badUser.token,
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'You are a chutiya and a bastard' }
+    });
+    assert.strictEqual(status, 400);
+    assert.ok(json.violation);
+    assert.strictEqual(json.violation.warningNumber, 1);
+    assert.strictEqual(json.violation.isBanned, false);
+  });
+
+  await run(nextId() + ' Repeated warnings lead to user ban', async () => {
+    const badUser = await registerUser('Spammer');
+    // Warning 1
+    let res = await req('POST', '/messages', {
+      token: badUser.token,
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'badword chutiya' }
+    });
+    assert.strictEqual(res.status, 400);
+    // Warning 2
+    res = await req('POST', '/messages', {
+      token: badUser.token,
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'another badword bhenchod' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.json.violation.warningNumber, 2);
+    // Warning 3 -> Ban
+    res = await req('POST', '/messages', {
+      token: badUser.token,
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'third badword gandu' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.json.violation.isBanned, true);
+
+    // Try logging in
+    const loginRes = await req('POST', '/auth/login', {
+      body: { identifier: badUser.email, password: badUser.password }
+    });
+    assert.strictEqual(loginRes.status, 403);
+  });
+
+  await run(nextId() + ' Image link block & warning increment', async () => {
+    const badUser = await registerUser('ImagePoster');
+    const { status, json } = await req('POST', '/messages', {
+      token: badUser.token,
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'Check this out: http://example.com/explicit.jpg' }
+    });
+    assert.strictEqual(status, 400);
+    assert.strictEqual(json.violation.type, '18+_image');
+    assert.strictEqual(json.violation.warningNumber, 1);
+  });
+
+  await run(nextId() + ' Concurrent forget password requests', async () => {
+    const user1 = await registerUser('ConcFP1');
+    const user2 = await registerUser('ConcFP2');
+    const [res1, res2] = await Promise.all([
+      req('POST', '/auth/forgot-password', { body: { email: user1.email } }),
+      req('POST', '/auth/forgot-password', { body: { email: user2.email } })
+    ]);
+    assert.strictEqual(res1.status, 200);
+    assert.strictEqual(res2.status, 200);
+    assert.ok(res1.json.resetCode);
+    assert.ok(res2.json.resetCode);
+    assert.notStrictEqual(res1.json.resetCode, res2.json.resetCode);
+  });
+
+  await run(nextId() + ' Concurrent registration mobile OTP generation', async () => {
+    const phone1 = '+919999999991';
+    const phone2 = '+919999999992';
+    const [res1, res2] = await Promise.all([
+      req('POST', '/auth/register/send-mobile-otp', { body: { phone: phone1, username: 'userotp1' } }),
+      req('POST', '/auth/register/send-mobile-otp', { body: { phone: phone2, username: 'userotp2' } })
+    ]);
+    assert.strictEqual(res1.status, 200);
+    assert.strictEqual(res2.status, 200);
   });
 
   console.log('\n────────────────────────────────');

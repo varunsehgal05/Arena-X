@@ -205,9 +205,14 @@ export default function LeaderboardPage() {
                   return (
                     <motion.tr
                       key={p.rank}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
+                      layout="position"
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ type: "spring", stiffness: 350, damping: 25, delay: Math.min(i * 0.04, 0.3) }}
+                      whileHover={{ 
+                        backgroundColor: isMyTeam ? "rgba(188,19,254,0.08)" : "rgba(255,255,255,0.02)",
+                        transition: { duration: 0.1 }
+                      }}
                       style={{
                         background: isMyTeam ? "rgba(188,19,254,0.05)" : isExpanded ? "rgba(0,238,252,0.02)" : "transparent",
                         cursor: "pointer",
@@ -256,11 +261,12 @@ export default function LeaderboardPage() {
                         </div>
                       </td>
                       <td>
-                        {isExpanded ? (
-                          <ChevronUp size={14} color="var(--cyan)" />
-                        ) : (
-                          <ChevronDown size={14} color="var(--outline)" />
-                        )}
+                        <motion.div
+                          animate={{ rotate: isExpanded ? 180 : 0 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <ChevronDown size={14} color={isExpanded ? "var(--cyan)" : "var(--outline)"} />
+                        </motion.div>
                       </td>
                     </motion.tr>
                   );

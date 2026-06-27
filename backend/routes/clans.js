@@ -25,7 +25,9 @@ router.get('/:id', async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ success: false, message: 'Invalid Clan ID or Clan not found' });
     }
-    const clan = await Clan.findById(req.params.id).populate('leader members', 'name username avatar codm.rank stats');
+    const clan = await Clan.findById(req.params.id)
+      .populate('leader members viceLeaders', 'name username avatar codm.rank stats')
+      .populate('lineups.players', 'name username avatar codm.rank stats');
     if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
     res.json({ success: true, data: clan });
   } catch (err) {
@@ -226,6 +228,150 @@ router.delete('/:id', protect, async (req, res) => {
     await Clan.findByIdAndDelete(clan._id);
 
     res.json({ success: true, message: 'Clan disbanded successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/clans/:id/lineups — Create or update a lineup (Leader or Vice-Leader only)
+router.post('/:id/lineups', protect, async (req, res) => {
+  try {
+    const { name, players } = req.body;
+    if (!name || !players || !Array.isArray(players)) {
+      return res.status(400).json({ success: false, message: 'Please provide lineup name and player IDs array' });
+    }
+
+    const clan = await Clan.findById(req.params.id);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+
+    const isLeader = clan.leader.toString() === req.user.id;
+    const isVice = (clan.viceLeaders || []).map(v => v.toString()).includes(req.user.id);
+    if (!isLeader && !isVice) {
+      return res.status(403).json({ success: false, message: 'Not authorized to manage lineups' });
+    }
+
+    // Verify all players in lineup are members of the clan
+    const memberIds = (clan.members || []).map(m => m.toString());
+    const valid = players.every(p => memberIds.includes(p));
+    if (!valid) {
+      return res.status(400).json({ success: false, message: 'All lineup players must be members of the clan' });
+    }
+
+    // Check if lineup with this name already exists
+    const idx = clan.lineups.findIndex(l => l.name.toLowerCase() === name.toLowerCase());
+    if (idx > -1) {
+      clan.lineups[idx].players = players;
+    } else {
+      clan.lineups.push({ name, players });
+    }
+
+    await clan.save();
+    const updated = await Clan.findById(clan._id)
+      .populate('leader members viceLeaders', 'name username avatar codm.rank stats')
+      .populate('lineups.players', 'name username avatar codm.rank stats');
+
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// DELETE /api/clans/:id/lineups/:lineupId — Delete a lineup (Leader or Vice-Leader only)
+router.delete('/:id/lineups/:lineupId', protect, async (req, res) => {
+  try {
+    const clan = await Clan.findById(req.params.id);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+
+    const isLeader = clan.leader.toString() === req.user.id;
+    const isVice = (clan.viceLeaders || []).map(v => v.toString()).includes(req.user.id);
+    if (!isLeader && !isVice) {
+      return res.status(403).json({ success: false, message: 'Not authorized to manage lineups' });
+    }
+
+    clan.lineups = clan.lineups.filter(l => l._id.toString() !== req.params.lineupId);
+    await clan.save();
+
+    const updated = await Clan.findById(clan._id)
+      .populate('leader members viceLeaders', 'name username avatar codm.rank stats')
+      .populate('lineups.players', 'name username avatar codm.rank stats');
+
+    res.json({ success: true, message: 'Lineup removed successfully', data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/clans/:id/delegate-vice — Promote a member to Vice-Leader (Leader only)
+router.post('/:id/delegate-vice', protect, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid user ID to promote' });
+    }
+
+    const clan = await Clan.findById(req.params.id);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+
+    if (clan.leader.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the clan leader can delegate vice-leaders' });
+    }
+
+    // Verify target is a member
+    const memberIds = (clan.members || []).map(m => m.toString());
+    if (!memberIds.includes(userId)) {
+      return res.status(400).json({ success: false, message: 'User is not a member of this clan' });
+    }
+
+    if (clan.leader.toString() === userId) {
+      return res.status(400).json({ success: false, message: 'Leader cannot be delegated as vice-leader' });
+    }
+
+    const vices = (clan.viceLeaders || []).map(v => v.toString());
+    if (vices.includes(userId)) {
+      return res.status(400).json({ success: false, message: 'User is already a vice-leader' });
+    }
+
+    clan.viceLeaders.push(userId);
+    await clan.save();
+
+    const updated = await Clan.findById(clan._id)
+      .populate('leader members viceLeaders', 'name username avatar codm.rank stats')
+      .populate('lineups.players', 'name username avatar codm.rank stats');
+
+    res.json({ success: true, message: 'Vice-leader delegated successfully', data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/clans/:id/revoke-vice — Revoke Vice-Leader status (Leader only)
+router.post('/:id/revoke-vice', protect, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid user ID to revoke' });
+    }
+
+    const clan = await Clan.findById(req.params.id);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+
+    if (clan.leader.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the clan leader can revoke vice-leaders' });
+    }
+
+    const vices = (clan.viceLeaders || []).map(v => v.toString());
+    if (!vices.includes(userId)) {
+      return res.status(400).json({ success: false, message: 'User is not a vice-leader' });
+    }
+
+    clan.viceLeaders = vices.filter(v => v !== userId);
+    await clan.save();
+
+    const updated = await Clan.findById(clan._id)
+      .populate('leader members viceLeaders', 'name username avatar codm.rank stats')
+      .populate('lineups.players', 'name username avatar codm.rank stats');
+
+    res.json({ success: true, message: 'Vice-leader status revoked successfully', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

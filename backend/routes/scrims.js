@@ -9,6 +9,9 @@ const Clan = require('../models/Clan');
 // @access  Private
 router.post('/', protect, async (req, res, next) => {
   try {
+    if (!req.user.isEmailVerified) {
+      return res.status(403).json({ success: false, message: 'You must verify your email in your profile before participating in scrims' });
+    }
     const { teamAId, mode, region, scheduledAt } = req.body;
 
     const clan = await Clan.findById(teamAId);
@@ -88,6 +91,9 @@ router.get('/', protect, async (req, res, next) => {
 // @access  Private
 router.post('/:id/accept', protect, async (req, res, next) => {
   try {
+    if (!req.user.isEmailVerified) {
+      return res.status(403).json({ success: false, message: 'You must verify your email in your profile before participating in scrims' });
+    }
     const { teamBId } = req.body;
     const scrim = await Scrim.findById(req.params.id);
 

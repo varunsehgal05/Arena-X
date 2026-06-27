@@ -69,6 +69,8 @@ const seedData = async () => {
       walletBalance: 2450,
       reputation: 92,
       acceptedChats: [u2Id],
+      isEmailVerified: true,
+      isPhoneVerified: true,
     });
     const u2 = await User.create({
       _id: u2Id,
@@ -89,6 +91,8 @@ const seedData = async () => {
       walletBalance: 5800,
       reputation: 98,
       acceptedChats: [u1Id],
+      isEmailVerified: true,
+      isPhoneVerified: true,
     });
     const u3 = await User.create({
       _id: u3Id,
@@ -108,6 +112,8 @@ const seedData = async () => {
       kd: 1.1,
       walletBalance: 0,
       reputation: 45,
+      isEmailVerified: true,
+      isPhoneVerified: true,
     });
     const users = [u1, u2, u3];
 

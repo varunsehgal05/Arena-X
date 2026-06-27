@@ -7,10 +7,92 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 import { useState } from "react";
+import {
+  staggerContainerVariants,
+  staggerItemVariants,
+  cardHover,
+  cardTap,
+  pageVariants,
+  fadeUpVariants
+} from "@/lib/animations";
+
+import { DndContext, useDraggable, useDroppable } from "@dnd-kit/core";
+
+function DraggablePlayer({ member }: { member: any }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: member._id || member.id,
+  });
+
+  const style: React.CSSProperties = {
+    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+    zIndex: isDragging ? 999 : undefined,
+    opacity: isDragging ? 0.6 : 1,
+    cursor: "grab",
+    padding: "8px 12px",
+    borderRadius: 6,
+    background: "rgba(255, 255, 255, 0.04)",
+    border: "1px solid rgba(188,19,254,0.15)",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    touchAction: "none",
+    userSelect: "none"
+  };
+
+  const mName = member.name || member.username || "User";
+
+  return (
+    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+      <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mName)}&background=bc13fe&color=fff`} alt={mName} style={{ width: 20, height: 20, borderRadius: "50%" }} />
+      <span style={{ fontSize: "0.8rem", color: "#fff" }}>{mName}</span>
+    </div>
+  );
+}
+
+function DroppableSlot({ index, player, onRemove, allMembers }: { index: number, player: any, onRemove: () => void, allMembers: any[] }) {
+  const { isOver, setNodeRef } = useDroppable({
+    id: `slot-${index}`,
+  });
+
+  const member = player ? allMembers.find(m => String(m._id || m.id) === String(player)) : null;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        padding: "10px 14px",
+        borderRadius: 8,
+        minHeight: 48,
+        background: isOver ? "rgba(0,238,252,0.12)" : "rgba(0,0,0,0.2)",
+        border: isOver ? "1px dashed var(--cyan)" : "1px dashed rgba(255,255,255,0.12)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 10,
+        transition: "all 0.2s"
+      }}
+    >
+      {member ? (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>#{index + 1}</span>
+            <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name || 'User')}&background=bc13fe&color=fff`} style={{ width: 20, height: 20, borderRadius: "50%" }} />
+            <span style={{ fontSize: "0.8rem", color: "#fff" }}>{member.name || member.username}</span>
+          </div>
+          <button type="button" onClick={onRemove} style={{ background: "transparent", border: "none", color: "#f87171", cursor: "pointer", fontSize: "1rem", lineHeight: 1 }}>×</button>
+        </>
+      ) : (
+        <span style={{ fontSize: "0.75rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
+          Slot {index + 1}: Drag Player Here
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function ClanDetailPage() {
   const params = useParams();
-  const { data: clan, loading, error } = useLiveData(
+  const { data: clan, loading, error, refresh: refreshClan } = useLiveData(
     () => {
       const clanId = Array.isArray(params.id) ? params.id[0] : params.id;
       if (!clanId) return Promise.resolve(null);
@@ -26,6 +108,13 @@ export default function ClanDetailPage() {
 
   const [activeTab, setActiveTab] = useState<"overview" | "lineups" | "history">("overview");
   const [activeLineup, setActiveLineup] = useState(0);
+
+  // Lineup and vice-leader management states
+  const [showLineupModal, setShowLineupModal] = useState(false);
+  const [editingLineupId, setEditingLineupId] = useState<string | null>(null);
+  const [lineupName, setLineupName] = useState("");
+  const [selectedPlayers, setSelectedPlayers] = useState<(string | null)[]>([null, null, null, null, null]);
+  const [submittingLineup, setSubmittingLineup] = useState(false);
 
   const currentUser = userProfile?.user ?? userProfile;
   const currentUserId = currentUser?._id || currentUser?.id;
@@ -97,6 +186,103 @@ export default function ClanDetailPage() {
       }
     }
   };
+
+  const handleDelegateVice = async (memberId: string, name: string) => {
+    try {
+      await api.clans.delegateVice(clan._id || clan.id, memberId);
+      alert(`Successfully promoted ${name} to Vice-Leader`);
+      window.location.reload();
+    } catch (err: any) {
+      alert(err.message || "Failed to delegate Vice-Leader");
+    }
+  };
+
+  const handleRevokeVice = async (memberId: string, name: string) => {
+    try {
+      await api.clans.revokeVice(clan._id || clan.id, memberId);
+      alert(`Successfully demoted ${name} from Vice-Leader`);
+      window.location.reload();
+    } catch (err: any) {
+      alert(err.message || "Failed to revoke Vice-Leader");
+    }
+  };
+
+  const autoSaveLineup = async (name: string, playersList: (string | null)[]) => {
+    const finalPlayers = playersList.filter(Boolean) as string[];
+    if (!name.trim()) return;
+    try {
+      await api.clans.createOrUpdateLineup(clan._id || clan.id, name.trim(), finalPlayers);
+      refreshClan();
+    } catch (err: any) {
+      console.error("Auto-save lineup failed:", err);
+    }
+  };
+
+  const handleSlotChange = (newSelected: (string | null)[]) => {
+    setSelectedPlayers(newSelected);
+    if (lineupName.trim()) {
+      autoSaveLineup(lineupName.trim(), newSelected);
+    }
+  };
+
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const playerId = String(active.id);
+    const slotId = String(over.id);
+    const slotIndex = parseInt(slotId.replace("slot-", ""), 10);
+
+    const newSelected = [...selectedPlayers];
+    const existingIndex = newSelected.indexOf(playerId);
+    if (existingIndex !== -1) {
+      newSelected[existingIndex] = null;
+    }
+    newSelected[slotIndex] = playerId;
+    handleSlotChange(newSelected);
+  };
+
+  const handleRemoveSlot = (index: number) => {
+    const newSelected = [...selectedPlayers];
+    newSelected[index] = null;
+    handleSlotChange(newSelected);
+  };
+
+  const handleSaveLineup = async () => {
+    if (!lineupName.trim()) return alert("Please enter a lineup name");
+    const finalPlayers = selectedPlayers.filter(Boolean) as string[];
+    if (finalPlayers.length === 0) return alert("Please select at least one player");
+    setSubmittingLineup(true);
+    try {
+      await api.clans.createOrUpdateLineup(clan._id || clan.id, lineupName.trim(), finalPlayers);
+      alert("Lineup saved successfully!");
+      setShowLineupModal(false);
+      setLineupName("");
+      setSelectedPlayers([null, null, null, null, null]);
+      setEditingLineupId(null);
+      refreshClan();
+    } catch (err: any) {
+      alert(err.message || "Failed to save lineup");
+    }
+    setSubmittingLineup(false);
+  };
+
+  const handleDeleteLineup = async (lineupId: string) => {
+    if (confirm("Are you sure you want to delete this lineup?")) {
+      try {
+        await api.clans.deleteLineup(clan._id || clan.id, lineupId);
+        alert("Lineup deleted successfully");
+        window.location.reload();
+      } catch (err: any) {
+        alert(err.message || "Failed to delete lineup");
+      }
+    }
+  };
+
+  const isViceLeader = (clan?.viceLeaders || []).some((v: any) => 
+    (v._id?.toString() || v.toString()) === currentUserId?.toString()
+  );
+  const isLeaderOrVice = isLeader || isViceLeader;
 
   const handleJoin = async () => {
     try {
@@ -285,36 +471,70 @@ export default function ClanDetailPage() {
                   {/* General Members */}
                   <div>
                     <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 14 }}>Roster Members</h2>
-                    <div className="glass" style={{ overflow: "hidden" }}>
-                      {members.map((m: any, i: number) => {
+                    <motion.div
+                      variants={staggerContainerVariants}
+                      initial="hidden"
+                      animate="visible"
+                      className="glass"
+                      style={{ overflow: "hidden" }}
+                    >
+                       {members.map((m: any, i: number) => {
                         const isMemberLeader = m.id === clan.leader?.id || m._id?.toString() === clan.leader?._id?.toString() || m._id?.toString() === clan.leader?.toString();
+                        const isMemberVice = (clan.viceLeaders || []).some((v: any) => 
+                          (v._id?.toString() || v.toString()) === m._id?.toString() || 
+                          (v._id?.toString() || v.toString()) === m.id?.toString()
+                        );
                         const showMemberActions = isLeader && !isMemberLeader;
                         return (
-                          <div key={m.id || m._id} style={{
-                            display: "flex", alignItems: "center", gap: 12, padding: "14px 18px",
-                            borderBottom: i < members.length - 1 ? "1px solid rgba(80,66,84,0.2)" : "none",
-                          }}>
+                          <motion.div
+                            key={m.id || m._id}
+                            variants={staggerItemVariants}
+                            whileHover={{ background: "rgba(255,255,255,0.02)", x: 4 }}
+                            style={{
+                              display: "flex", alignItems: "center", gap: 12, padding: "14px 18px",
+                              borderBottom: i < members.length - 1 ? "1px solid rgba(80,66,84,0.2)" : "none",
+                              transition: "background 0.2s"
+                            }}
+                          >
                             <img src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name || 'User')}&background=bc13fe&color=fff`} alt={m.name} style={{ width: 36, height: 36, borderRadius: "50%" }} />
                             <div style={{ flex: 1 }}>
                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>{m.name}</span>
                                 {isMemberLeader && <Crown size={12} color="#ffd700" />}
+                                {isMemberVice && <span className="badge-cyan" style={{ fontSize: "0.6rem", display: "inline-flex", alignItems: "center", gap: 3 }}><Shield size={10} /> Vice</span>}
                                 {m.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
                               </div>
                               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>
-                                {m.rank} · K/D: {m.kd}
+                                {m.codm?.rank || m.rank || "CODM Member"} · K/D: {m.stats?.kd || m.kd || "1.5"}
                               </div>
                             </div>
                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--on-surface-variant)", marginRight: 10 }}>
-                                {m.wins}W
+                                {m.stats?.wins || m.wins || 0}W
                               </div>
                               {showMemberActions && (
-                                <div style={{ display: "flex", gap: 6 }}>
+                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                  {isMemberVice ? (
+                                    <button
+                                      onClick={() => handleRevokeVice(m._id || m.id, m.name)}
+                                      className="btn-ghost btn-sm"
+                                      style={{ padding: "4px 8px", fontSize: "0.65rem", color: "#f87171" }}
+                                    >
+                                      Demote Vice
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleDelegateVice(m._id || m.id, m.name)}
+                                      className="btn-ghost btn-sm"
+                                      style={{ padding: "4px 8px", fontSize: "0.65rem", color: "var(--cyan-glow)" }}
+                                    >
+                                      Make Vice
+                                    </button>
+                                  )}
                                   <button
                                     onClick={() => handleTransfer(m._id || m.id, m.name)}
                                     className="btn-ghost btn-sm"
-                                    style={{ padding: "4px 8px", fontSize: "0.65rem", color: "var(--cyan-glow)", display: "flex", alignItems: "center", gap: 4 }}
+                                    style={{ padding: "4px 8px", fontSize: "0.65rem", color: "#ffd700", display: "flex", alignItems: "center", gap: 4 }}
                                   >
                                     <Crown size={10} /> Leader
                                   </button>
@@ -328,10 +548,10 @@ export default function ClanDetailPage() {
                                 </div>
                               )}
                             </div>
-                          </div>
+                          </motion.div>
                         );
                       })}
-                    </div>
+                    </motion.div>
                   </div>
                 </motion.div>
               )}
@@ -354,7 +574,23 @@ export default function ClanDetailPage() {
                           Lineups registered to participate in official tournaments
                         </p>
                       </div>
-                      <span className="badge-purple">Max 3 Lineups</span>
+                      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                        {isLeaderOrVice && (clan.lineups || []).length < 3 && (
+                          <button
+                            onClick={() => {
+                              setEditingLineupId(null);
+                              setLineupName("");
+                              setSelectedPlayers([null, null, null, null, null]);
+                              setShowLineupModal(true);
+                            }}
+                            className="btn-primary btn-sm"
+                            style={{ display: "flex", alignItems: "center", gap: 4 }}
+                          >
+                            + Create Lineup
+                          </button>
+                        )}
+                        <span className="badge-purple">Max 3 Lineups</span>
+                      </div>
                     </div>
 
                     {/* Roster lineup tabs */}
@@ -363,7 +599,7 @@ export default function ClanDetailPage() {
                         (clan.lineups || []).map((lineup: any, index: number) => (
                           <button
                             key={index}
-                            onClick={() => setActiveLineup(index)}
+                            onClick={() => { setActiveLineup(index); }}
                             style={{
                               flex: 1,
                               padding: "10px 8px",
@@ -378,7 +614,7 @@ export default function ClanDetailPage() {
                               fontFamily: "var(--font-headline)"
                             }}
                           >
-                            Lineup {index + 1}
+                            {lineup.name}
                           </button>
                         ))
                       ) : (
@@ -392,41 +628,69 @@ export default function ClanDetailPage() {
                     {(clan.lineups || []).length > 0 && clan.lineups[activeLineup] && (
                       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                         <div style={{
+                          display: "flex", justifyContent: "space-between", alignItems: "center",
                           fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)",
                           letterSpacing: "0.06em", borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: 8,
                           marginBottom: 4
                         }}>
-                          ACTIVE ROSTER: {clan.lineups[activeLineup].name.toUpperCase()}
+                          <span>ACTIVE ROSTER: {clan.lineups[activeLineup].name.toUpperCase()}</span>
+                          {isLeaderOrVice && (
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button
+                                onClick={() => {
+                                  const current = clan.lineups[activeLineup];
+                                  setEditingLineupId(current._id || current.id);
+                                  setLineupName(current.name);
+                                  const playersList = (current.players || []).map((p: any) => p._id || p.id || p);
+                                  setSelectedPlayers([
+                                    playersList[0] || null,
+                                    playersList[1] || null,
+                                    playersList[2] || null,
+                                    playersList[3] || null,
+                                    playersList[4] || null,
+                                  ]);
+                                  setShowLineupModal(true);
+                                }}
+                                className="btn-ghost btn-sm"
+                                style={{ padding: "4px 8px", fontSize: "0.65rem", color: "var(--cyan-glow)" }}
+                              >
+                                Edit Players
+                              </button>
+                              <button
+                                onClick={() => handleDeleteLineup(clan.lineups[activeLineup]._id || clan.lineups[activeLineup].id)}
+                                className="btn-ghost btn-sm"
+                                style={{ padding: "4px 8px", fontSize: "0.65rem", color: "#f87171" }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10 }}>
-                          {clan.lineups[activeLineup].players.map((player: any, idx: number) => (
-                            <div key={idx} style={{
-                              display: "flex", alignItems: "center", gap: 14, padding: "12px 16px",
-                              borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)"
-                            }}>
-                              <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
-                              <div style={{ flex: 1 }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                  <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "#fff" }}>{player.name}</span>
-                                  <span className="badge-purple" style={{ fontSize: "0.6rem", padding: "1px 6px" }}>{player.role}</span>
-                                </div>
-                                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>
-                                  Rank: {player.rank}
-                                </div>
-                              </div>
-                              <div style={{ display: "flex", gap: 20, textAlign: "right", fontFamily: "var(--font-data)", fontSize: "0.75rem" }}>
-                                <div>
-                                  <div style={{ fontSize: "0.55rem", color: "var(--outline)" }}>K/D</div>
-                                  <div style={{ color: "var(--cyan-glow)", fontWeight: 700 }}>{player.kd}</div>
-                                </div>
-                                <div>
-                                  <div style={{ fontSize: "0.55rem", color: "var(--outline)" }}>WINS</div>
-                                  <div style={{ color: "var(--purple-glow)", fontWeight: 700 }}>{player.wins}</div>
+                          {(clan.lineups[activeLineup].players || []).map((player: any, idx: number) => {
+                            if (!player) return null;
+                            const pName = player.name || player.username || "Unknown Player";
+                            const pRank = player.codm?.rank || player.rank || "CODM Member";
+                            const pKd = player.stats?.kd || player.kd || "1.5";
+                            return (
+                              <div key={idx} style={{
+                                display: "flex", alignItems: "center", gap: 14, padding: "12px 16px",
+                                borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)"
+                              }}>
+                                <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(pName)}&background=bc13fe&color=fff`} alt={pName} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "#fff" }}>{pName}</span>
+                                    <span className="badge-purple" style={{ fontSize: "0.6rem", padding: "1px 6px" }}>{pRank}</span>
+                                  </div>
+                                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>
+                                    K/D: {pKd}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -564,6 +828,84 @@ export default function ClanDetailPage() {
             </div>
           </div>
         </div>
+        {/* Create/Edit Lineup Modal */}
+        <AnimatePresence>
+          {showLineupModal && (
+            <>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowLineupModal(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200 }} />
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{
+                position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+                width: 680, background: "#14161a", border: "1px solid rgba(188,19,254,0.3)",
+                borderRadius: 14, padding: 24, zIndex: 201, boxShadow: "0 20px 60px rgba(0,0,0,0.8)",
+                maxHeight: "90vh", overflowY: "auto"
+              }}>
+                <h3 style={{ margin: "0 0 16px", color: "#fff", fontFamily: "var(--font-headline)" }}>
+                  {editingLineupId ? "Edit Lineup" : "Create New Lineup"}
+                </h3>
+
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: "block", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 6 }}>LINEUP NAME</label>
+                  <input
+                    value={lineupName}
+                    onChange={e => setLineupName(e.target.value)}
+                    placeholder="e.g. Main Roster, Alpha Team"
+                    style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 10, color: "#fff", outline: "none", boxSizing: "border-box" }}
+                  />
+                </div>
+
+                <DndContext onDragEnd={handleDragEnd}>
+                  <div style={{ display: "flex", gap: 20, marginBottom: 24 }}>
+                    {/* Left side: Available members pool */}
+                    <div style={{ flex: 1 }}>
+                      <label style={{ display: "block", fontSize: "0.7rem", color: "var(--outline)", marginBottom: 8, fontFamily: "var(--font-data)", letterSpacing: "0.08em" }}>
+                        AVAILABLE MEMBERS
+                      </label>
+                      <div style={{
+                        maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8,
+                        padding: 10, background: "rgba(0,0,0,0.2)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.04)", minHeight: 200
+                      }}>
+                        {members.filter((m: any) => !selectedPlayers.includes(m._id || m.id)).length === 0 ? (
+                          <div style={{ fontSize: "0.75rem", color: "var(--outline)", textAlign: "center", padding: 20 }}>
+                            No members available
+                          </div>
+                        ) : (
+                          members.filter((m: any) => !selectedPlayers.includes(m._id || m.id)).map((m: any) => (
+                            <DraggablePlayer key={m._id || m.id} member={m} />
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right side: 5 Active Slots */}
+                    <div style={{ flex: 1 }}>
+                      <label style={{ display: "block", fontSize: "0.7rem", color: "var(--outline)", marginBottom: 8, fontFamily: "var(--font-data)", letterSpacing: "0.08em" }}>
+                        ACTIVE SLOTS (MAX 5 PLAYERS)
+                      </label>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {[0, 1, 2, 3, 4].map((idx) => (
+                          <DroppableSlot
+                            key={idx}
+                            index={idx}
+                            player={selectedPlayers[idx]}
+                            onRemove={() => handleRemoveSlot(idx)}
+                            allMembers={members}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </DndContext>
+
+                <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                  <button onClick={() => setShowLineupModal(false)} className="btn-ghost btn-sm">Cancel</button>
+                  <button onClick={handleSaveLineup} disabled={submittingLineup || !lineupName || selectedPlayers.filter(Boolean).length === 0} className="btn-primary btn-sm">
+                    {submittingLineup ? "Saving..." : "Save Lineup"}
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </AppLayout>
   );

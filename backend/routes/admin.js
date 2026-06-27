@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { protect, authorize } = require('../middleware/auth');
-const { Report } = require('../models/index');
+const { Report, PaymentRequest, WalletTransaction } = require('../models/index');
 const Clan = require('../models/Clan');
 const User = require('../models/User');
 
@@ -16,6 +16,7 @@ router.get('/stats', adminOnly, async (req, res, next) => {
     const userCount = await User.countDocuments();
     const clanCount = await Clan.countDocuments();
     const pendingDisputes = await Report.countDocuments({ status: 'pending' });
+    const pendingPayments = await PaymentRequest.countDocuments({ status: { $in: ['pending', 'in_review'] } });
 
     res.json({
       success: true,
@@ -23,6 +24,7 @@ router.get('/stats', adminOnly, async (req, res, next) => {
         activeUsers: userCount,
         pendingDisputes,
         registeredClans: clanCount,
+        pendingPayments,
         database: 'Connected (Atlas)'
       }
     });
@@ -173,7 +175,6 @@ router.delete('/clans/:id', adminOnly, async (req, res, next) => {
 router.delete('/tournaments/:id', adminOnly, async (req, res, next) => {
   try {
     const Tournament = require('../models/Tournament');
-    const { WalletTransaction } = require('../models/index');
     
     const tournament = await Tournament.findById(req.params.id);
     if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
@@ -202,6 +203,196 @@ router.delete('/tournaments/:id', adminOnly, async (req, res, next) => {
 
     await Tournament.findByIdAndDelete(tournament._id);
     res.json({ success: true, message: 'Tournament deleted and entries refunded' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ============================================================
+// PAYMENT MANAGEMENT
+// ============================================================
+
+// @desc    Get all payment requests
+// @route   GET /api/admin/payments
+// @access  Private/Admin
+router.get('/payments', adminOnly, async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const query = {};
+    if (status) query.status = status;
+    const payments = await PaymentRequest.find(query)
+      .populate('user', 'name username tag avatar walletBalance')
+      .populate('reviewedBy', 'name username')
+      .sort({ createdAt: -1 })
+      .limit(100);
+    res.json({ success: true, data: payments });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Approve a payment request
+// @route   POST /api/admin/payments/:id/approve
+// @access  Private/Admin
+router.post('/payments/:id/approve', adminOnly, async (req, res, next) => {
+  try {
+    const payment = await PaymentRequest.findById(req.params.id);
+    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
+    if (payment.status === 'approved') return res.status(400).json({ success: false, message: 'Already approved' });
+
+    payment.status = 'approved';
+    payment.reviewedBy = req.user._id;
+    payment.reviewedAt = new Date();
+    payment.adminNote = req.body.note || '';
+    await payment.save();
+
+    const user = await User.findById(payment.user);
+
+    if (payment.type === 'deposit') {
+      // Credit the amount to user wallet
+      user.walletBalance += payment.amount;
+      await user.save();
+      await WalletTransaction.create({
+        user: user._id,
+        type: 'credit',
+        amount: payment.amount,
+        description: `Deposit approved — UPI Payment`,
+        reference: payment._id.toString(),
+        status: 'completed',
+      });
+    } else if (payment.type === 'withdraw') {
+      // Amount already deducted when request was made, just record the transaction
+      await WalletTransaction.create({
+        user: user._id,
+        type: 'debit',
+        amount: payment.amount,
+        description: `Withdrawal processed — Bank Transfer`,
+        reference: payment._id.toString(),
+        status: 'completed',
+      });
+    }
+
+    res.json({ success: true, message: `Payment ${payment.type} approved`, data: payment });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Reject a payment request
+// @route   POST /api/admin/payments/:id/reject
+// @access  Private/Admin
+router.post('/payments/:id/reject', adminOnly, async (req, res, next) => {
+  try {
+    const payment = await PaymentRequest.findById(req.params.id);
+    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
+    if (payment.status === 'approved') return res.status(400).json({ success: false, message: 'Cannot reject an approved payment' });
+
+    payment.status = 'rejected';
+    payment.reviewedBy = req.user._id;
+    payment.reviewedAt = new Date();
+    payment.adminNote = req.body.note || 'Rejected by admin';
+    await payment.save();
+
+    // If it was a withdrawal, refund the held amount
+    if (payment.type === 'withdraw') {
+      const user = await User.findById(payment.user);
+      user.walletBalance += payment.amount;
+      await user.save();
+    }
+
+    res.json({ success: true, message: `Payment ${payment.type} rejected`, data: payment });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Admin sends money directly to a user's wallet
+// @route   POST /api/admin/payments/send-money
+// @access  Private/Admin
+router.post('/payments/send-money', adminOnly, async (req, res, next) => {
+  try {
+    const { userId, amount, description } = req.body;
+    const parsedAmount = Number(amount);
+    if (!userId || isNaN(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Valid user ID and amount required' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    user.walletBalance += parsedAmount;
+    await user.save();
+
+    await WalletTransaction.create({
+      user: user._id,
+      type: 'credit',
+      amount: parsedAmount,
+      description: description || 'Admin credit — Prize/Reward',
+      status: 'completed',
+    });
+
+    res.json({ success: true, message: `₹${parsedAmount} sent to ${user.name}`, balance: user.walletBalance });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Get all chat safety violations
+// @route   GET /api/admin/violations
+// @access  Private/Admin
+router.get('/violations', adminOnly, async (req, res, next) => {
+  try {
+    const { ChatViolation } = require('../models/index');
+    const violations = await ChatViolation.find()
+      .populate('user', 'name username tag avatar role banned bannedReason')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: violations });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Get all users for admin console list
+// @route   GET /api/admin/users
+// @access  Private/Admin
+router.get('/users', adminOnly, async (req, res, next) => {
+  try {
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    res.json({ success: true, data: users });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Get all community posts
+// @route   GET /api/admin/posts
+// @access  Private/Admin
+router.get('/posts', adminOnly, async (req, res, next) => {
+  try {
+    const { CommunityPost } = require('../models/Community');
+    const posts = await CommunityPost.find()
+      .populate('author', 'name username tag avatar')
+      .populate('community', 'name')
+      .sort('-createdAt')
+      .limit(100);
+    res.json({ success: true, data: posts });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Delete a community post
+// @route   DELETE /api/admin/posts/:postId
+// @access  Private/Admin
+router.delete('/posts/:postId', adminOnly, async (req, res, next) => {
+  try {
+    const { CommunityPost } = require('../models/Community');
+    const post = await CommunityPost.findById(req.params.postId);
+    if (!post) return res.status(404).json({ success: false, message: 'Community post not found' });
+
+    await CommunityPost.findByIdAndDelete(req.params.postId);
+    res.json({ success: true, message: 'Community post deleted successfully' });
   } catch (err) {
     next(err);
   }

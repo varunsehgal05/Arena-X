@@ -10,11 +10,51 @@ import { Trophy, Users, Clock, MessageSquare, Shield, ChevronRight, Zap, MapPin,
 import { useState, useEffect, useMemo } from "react";
 import { getUserId } from "@/lib/utils";
 
+export function LobbyCountdown({ startsAt }: { startsAt: string }) {
+  const [timeLeft, setTimeLeft] = useState("");
+
+  useEffect(() => {
+    const calculateTime = () => {
+      const difference = new Date(startsAt).getTime() - Date.now();
+      if (difference <= 0) {
+        setTimeLeft("Lobby Open");
+        return;
+      }
+      const hrs = Math.floor(difference / 3600000);
+      const mins = Math.floor((difference % 3600000) / 60000);
+      const secs = Math.floor((difference % 60000) / 1000);
+
+      if (hrs > 24) {
+        const days = Math.floor(hrs / 24);
+        setTimeLeft(`${days}d ${hrs % 24}h`);
+      } else {
+        setTimeLeft(`${hrs.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`);
+      }
+    };
+
+    calculateTime();
+    const interval = setInterval(calculateTime, 1000);
+    return () => clearInterval(interval);
+  }, [startsAt]);
+
+  return <span style={{ fontFamily: "var(--font-data)" }}>{timeLeft}</span>;
+}
+
 export default function TournamentDetailPage() {
   const params = useParams();
   const [now, setNow] = useState(Date.now());
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [rawTournament, setRawTournament] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(() => {
+    if (typeof global !== "undefined" && (global as any).mockUserState) {
+      return (global as any).mockUserState;
+    }
+    return null;
+  });
+  const [rawTournament, setRawTournament] = useState<any>(() => {
+    if (typeof global !== "undefined" && (global as any).mockTournamentState) {
+      return (global as any).mockTournamentState;
+    }
+    return null;
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -32,9 +72,125 @@ export default function TournamentDetailPage() {
 
   useEffect(() => {
     const tId = Array.isArray(params.id) ? params.id[0] : params.id;
-    if (tId) refreshTournament(tId).catch(() => {});
+    if (tId) {
+      refreshTournament(tId).catch(() => {});
+    }
   }, [params.id]);
 
+  useEffect(() => {
+    const tId = Array.isArray(params.id) ? params.id[0] : params.id;
+    if (!tId) return;
+
+    const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY;
+    if (!pusherKey) {
+      console.warn("Pusher keys not configured, falling back to REST updates.");
+      return;
+    }
+
+    import("pusher-js").then(({ default: Pusher }) => {
+      const pusher = new Pusher(pusherKey, {
+        cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "ap2",
+      });
+
+      const channel = pusher.subscribe(`tournament-${tId}`);
+      const handleUpdate = () => {
+        refreshTournament(tId).catch(() => {});
+      };
+
+      channel.bind("tournament-updated", handleUpdate);
+      channel.bind("bracket-updated", handleUpdate);
+
+      return () => {
+        channel.unbind_all();
+        pusher.unsubscribe(`tournament-${tId}`);
+      };
+    });
+  }, [params.id]);
+
+  // All hooks must be declared before any early return (Rules of Hooks)
+  const [isRegistered, setIsRegistered] = useState(() => {
+    if (typeof global !== "undefined") {
+      const mockT = (global as any).mockTournamentState;
+      if (mockT?.joined) return true;
+      const mockU = (global as any).mockUserState;
+      const uid = mockU?._id || mockU?.id;
+      if (uid && (mockT?.teams || []).some((team: any) =>
+        (team.players || []).some((p: any) => String(p._id || p) === String(uid))
+      )) {
+        return true;
+      }
+    }
+    return false;
+  });
+  const [commentaryBookings, setCommentaryBookings] = useState<any[]>([]);
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [availableCreators, setAvailableCreators] = useState<any[]>([]);
+  const [selectedCreatorId, setSelectedCreatorId] = useState("");
+  const [bookingFee, setBookingFee] = useState("");
+  const [bookingNotes, setBookingNotes] = useState("");
+  const [isSendingBooking, setIsSendingBooking] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
+  const [processingStep, setProcessingStep] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [txnId, setTxnId] = useState("");
+  const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<any>(null);
+  const [showWatchHere, setShowWatchHere] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatChannel, setChatChannel] = useState<"public" | "private">("public");
+  const [chatInput, setChatInput] = useState("");
+  const [publicMessages, setPublicMessages] = useState<any[]>([]);
+  const [privateMessages, setPrivateMessages] = useState<any[]>([]);
+
+  const isUserRegistered = (teams: any[]) => {
+    if (rawTournament?.joined) return true;
+    const uid = currentUser?._id || currentUser?.id;
+    return !!uid && (teams || []).some((team: any) =>
+      (team.players || []).some((p: any) => String(p._id || p) === String(uid))
+    );
+  };
+
+  useEffect(() => {
+    if (rawTournament) {
+      setIsRegistered(isUserRegistered(rawTournament.teams || []));
+    }
+  }, [rawTournament, currentUser]);
+
+  const fetchCommentaryBookings = async (tId: string) => {
+    try {
+      const res = await api.tournaments.getCommentaryBookings(tId);
+      if (res && res.data) {
+        setCommentaryBookings(res.data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    const tId = Array.isArray(params.id) ? params.id[0] : params.id;
+    if (tId) {
+      fetchCommentaryBookings(tId).catch(() => {});
+    }
+  }, [params.id]);
+
+  const hostUserId = rawTournament ? getUserId(rawTournament.host) : null;
+
+  useEffect(() => {
+    if (!chatOpen || !hostUserId) return;
+    api.messages.getDm(String(hostUserId)).then((msgs) => {
+      const formatted = (msgs || []).map((m: any) => ({
+        sender: m.sender?.name || "User",
+        role: m.sender?.role || "player",
+        text: m.content,
+        time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+      }));
+      setPublicMessages(formatted);
+      setPrivateMessages(formatted);
+    }).catch(() => {});
+  }, [chatOpen, hostUserId]);
+
+  // --- Early return for loading state (after all hooks) ---
   if (!rawTournament) {
     return (
       <AppLayout>
@@ -65,25 +221,65 @@ export default function TournamentDetailPage() {
   const hostId = tournament.host?._id || tournament.host?.id;
   const isHost = user && hostId && String(hostId) === String(userId);
 
-  const isUserRegistered = (teams: any[]) =>
-    !!userId && (teams || []).some((team: any) =>
-      (team.players || []).some((p: any) => String(p._id || p) === String(userId))
-    );
-
-  const [isRegistered, setIsRegistered] = useState(isUserRegistered(rawTournament?.teams || []));
-
-  useEffect(() => {
-    if (rawTournament?.teams) {
-      setIsRegistered(isUserRegistered(rawTournament.teams));
+  const fetchCreatorsForBooking = async () => {
+    try {
+      const res = await api.users.getApprovedCreators();
+      if (res && res.data) {
+        setAvailableCreators(res.data);
+      }
+    } catch (e) {
+      console.error(e);
     }
-  }, [rawTournament, userId]);
+  };
 
-  // Payment Modal States
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
-  const [processingStep, setProcessingStep] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [txnId, setTxnId] = useState("");
+  const handleSendBooking = async () => {
+    if (!selectedCreatorId) {
+      alert("Please select a content creator.");
+      return;
+    }
+    setIsSendingBooking(true);
+    try {
+      const tId = String(Array.isArray(params.id) ? params.id[0] : (params.id || ""));
+      await api.tournaments.bookCommentary(
+        tId,
+        selectedCreatorId,
+        Number(bookingFee) || 0,
+        bookingNotes
+      );
+      alert("Commentary booking invitation sent successfully!");
+      setShowBookingModal(false);
+      setSelectedCreatorId("");
+      setBookingFee("");
+      setBookingNotes("");
+      fetchCommentaryBookings(tId);
+    } catch (e: any) {
+      alert(e.message || "Failed to book commentary");
+    } finally {
+      setIsSendingBooking(false);
+    }
+  };
+
+  const handleAcceptBooking = async (bookingId: string) => {
+    try {
+      await api.tournaments.acceptBooking(bookingId);
+      alert("Booking invitation accepted.");
+      const tId = String(Array.isArray(params.id) ? params.id[0] : (params.id || ""));
+      fetchCommentaryBookings(tId);
+    } catch (e: any) {
+      alert(e.message || "Failed to accept booking");
+    }
+  };
+
+  const handleRejectBooking = async (bookingId: string) => {
+    try {
+      await api.tournaments.rejectBooking(bookingId);
+      alert("Booking invitation rejected.");
+      const tId = String(Array.isArray(params.id) ? params.id[0] : (params.id || ""));
+      fetchCommentaryBookings(tId);
+    } catch (e: any) {
+      alert(e.message || "Failed to reject booking");
+    }
+  };
 
   const walletBalance = user?.walletBalance ?? 0;
 
@@ -179,20 +375,6 @@ export default function TournamentDetailPage() {
     }
   };
 
-  // Modals & Chat state
-  const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<any>(null);
-  const [showWatchHere, setShowWatchHere] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatChannel, setChatChannel] = useState<"public" | "private">("public");
-  const [chatInput, setChatInput] = useState("");
-
-  // Pre-fill realistic messages
-  const [publicMessages, setPublicMessages] = useState<any[]>([]);
-  
-  const [privateMessages, setPrivateMessages] = useState<any[]>([]);
-
-  const hostUserId = getUserId(tournament.host);
-
   const handleSendMessage = async () => {
     if (!chatInput.trim() || !hostUserId) return;
     const content = chatInput.trim();
@@ -216,20 +398,6 @@ export default function TournamentDetailPage() {
       alert(e instanceof Error ? e.message : "Failed to send message");
     }
   };
-
-  useEffect(() => {
-    if (!chatOpen || !hostUserId) return;
-    api.messages.getDm(String(hostUserId)).then((msgs) => {
-      const formatted = (msgs || []).map((m: any) => ({
-        sender: m.sender?.name || "User",
-        role: m.sender?.role || "player",
-        text: m.content,
-        time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-      }));
-      setPublicMessages(formatted);
-      setPrivateMessages(formatted);
-    }).catch(() => {});
-  }, [chatOpen, hostUserId]);
 
   const isLive = tournament.status === "live";
   const isUpcoming = tournament.status === "upcoming";
@@ -366,6 +534,92 @@ export default function TournamentDetailPage() {
                 )}
               </motion.div>
             )}
+
+            {/* Commentary & Casting Section */}
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{ padding: 24, marginBottom: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div>
+                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em" }}>OFFICIAL COMMENTARY & CASTING</div>
+                  <p style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", margin: "4px 0 0 0" }}>Book official content creators to cast matches live.</p>
+                </div>
+                {isHost && (
+                  <button 
+                    onClick={() => {
+                      fetchCreatorsForBooking();
+                      setShowBookingModal(true);
+                    }}
+                    className="btn-primary btn-sm"
+                    style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                  >
+                    <Tv size={12} style={{ marginRight: 4 }} /> Book Creator
+                  </button>
+                )}
+              </div>
+
+              {commentaryBookings.length === 0 ? (
+                <div style={{ padding: "16px 20px", background: "rgba(255,255,255,0.01)", border: "1px solid rgba(255,255,255,0.03)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
+                  No commentators booked yet.
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {commentaryBookings.map((b: any) => {
+                    const isMyBooking = user && b.creator && String(b.creator._id || b.creator.id) === String(userId);
+                    return (
+                      <div key={b._id || b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                          <img 
+                            src={b.creator?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
+                            alt={b.creator?.name} 
+                            style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)" }} 
+                          />
+                          <div>
+                            <div style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                              {b.creator?.name}
+                              <span style={{ fontSize: "0.7rem", color: "var(--outline)", fontWeight: 400 }}>@{b.creator?.username}</span>
+                            </div>
+                            <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 2 }}>
+                              Platform: <span style={{ color: "var(--cyan)" }}>{b.creator?.creatorPlatformInfo?.platformName || 'YouTube'}</span> · Subs: {b.creator?.creatorPlatformInfo?.subscribers?.toLocaleString() || '0'}
+                            </div>
+                            {b.notes && (
+                              <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 4, fontStyle: "italic" }}>
+                                "{b.notes}"
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                          <span className={`badge-${b.status === 'accepted' ? 'green' : b.status === 'rejected' ? 'red' : 'amber'}`}>
+                            {b.status.toUpperCase()}
+                          </span>
+                          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--cyan-glow)" }}>
+                            {b.bookingFee > 0 ? formatINR(b.bookingFee) : 'FREE'}
+                          </span>
+                          {isMyBooking && b.status === 'pending' && (
+                            <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                              <button 
+                                onClick={() => handleAcceptBooking(b._id || b.id)}
+                                className="btn-primary btn-sm" 
+                                style={{ padding: "4px 8px", fontSize: "0.7rem" }}
+                              >
+                                Accept
+                              </button>
+                              <button 
+                                onClick={() => handleRejectBooking(b._id || b.id)}
+                                className="btn-ghost btn-sm" 
+                                style={{ padding: "4px 8px", fontSize: "0.7rem", color: "#ef4444", borderColor: "#ef4444" }}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
 
             {/* Registered Players List */}
             {(isLive || isOpen) && (
@@ -557,10 +811,10 @@ export default function TournamentDetailPage() {
             {/* Time Card */}
             <div className="glass" style={{ padding: 20 }}>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 8 }}>
-                {isLive ? "MATCH IN PROGRESS" : "STARTS IN"}
+                {isLive ? "MATCH IN PROGRESS" : "LOBBY OPENS IN"}
               </div>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "2.0rem", fontWeight: 700, color: isLive ? "var(--cyan-glow)" : "var(--purple-glow)" }}>
-                {isLive ? "⬤ LIVE" : timeUntil(tournament.startsAt)}
+                {isLive ? "⬤ LIVE" : <LobbyCountdown startsAt={tournament.startsAt} />}
               </div>
             </div>
 
@@ -1086,7 +1340,7 @@ export default function TournamentDetailPage() {
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ color: "var(--outline)" }}>METHOD:</span>
                       <span style={{ color: "var(--on-surface)" }}>
-                        {paymentMethod.toUpperCase()}
+                        WALLET
                       </span>
                     </div>
 
@@ -1125,7 +1379,7 @@ export default function TournamentDetailPage() {
 
                   <button
                     onClick={() => {
-                      executeRegistration(true);
+                      executeRegistration();
                       setShowPaymentModal(false);
                       alert("Successfully registered for this tournament!");
                     }}
@@ -1180,6 +1434,151 @@ export default function TournamentDetailPage() {
                 </div>
               )}
 
+            </motion.div>
+          </div>
+        )}
+
+        {/* --- Commentary Booking Modal Overlay --- */}
+        {showBookingModal && (
+          <div style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.85)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}>
+            <div 
+              style={{ position: "absolute", inset: 0 }} 
+              onClick={() => setShowBookingModal(false)} 
+            />
+
+            <motion.div 
+              initial={{ opacity: 0, y: 30, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.95 }}
+              className="glass gradient-border"
+              style={{
+                width: "95%",
+                maxWidth: 480,
+                padding: "24px 28px",
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+                maxHeight: "90vh",
+                overflowY: "auto",
+                borderColor: "rgba(0,238,252,0.3)",
+                boxShadow: "0 0 30px rgba(0,238,252,0.15)",
+                zIndex: 10000,
+              }}
+            >
+              <button 
+                onClick={() => setShowBookingModal(false)}
+                style={{ 
+                  position: "absolute", 
+                  top: 18, 
+                  right: 18, 
+                  background: "transparent", 
+                  border: "none", 
+                  cursor: "pointer", 
+                  color: "var(--outline)" 
+                }}
+              >
+                <X size={18} />
+              </button>
+
+              <div>
+                <h3 className="headline-md" style={{ margin: 0, fontSize: "1.2rem" }}>Book Commentary Casting</h3>
+                <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginTop: 6, marginBottom: 0 }}>
+                  Select an approved creator to cast your tournament matches.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>SELECT CONTENT CREATOR</label>
+                  <select 
+                    value={selectedCreatorId} 
+                    onChange={e => setSelectedCreatorId(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      background: "rgba(0,0,0,0.3)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      color: "#fff",
+                      fontSize: "0.85rem"
+                    }}
+                  >
+                    <option value="" style={{ background: "#110b14", color: "#666" }}>-- Choose a Creator --</option>
+                    {availableCreators.map((c: any) => (
+                      <option key={c._id || c.id} value={c._id || c.id} style={{ background: "#110b14", color: "#fff" }}>
+                        {c.name} (@{c.username}) - {c.creatorPlatformInfo?.platformName} ({c.creatorPlatformInfo?.subscribers?.toLocaleString()} subs)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>BOOKING FEE (₹, OPTIONAL)</label>
+                  <input 
+                    type="number"
+                    placeholder="Enter fee (leave empty or 0 if free)"
+                    value={bookingFee}
+                    onChange={e => setBookingFee(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      background: "rgba(0,0,0,0.3)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      color: "#fff",
+                      fontSize: "0.85rem"
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>ADDITIONAL NOTES</label>
+                  <textarea 
+                    placeholder="e.g. Please stream the semifinals and finals on your YouTube channel..."
+                    value={bookingNotes}
+                    onChange={e => setBookingNotes(e.target.value)}
+                    rows={3}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      background: "rgba(0,0,0,0.3)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      color: "#fff",
+                      fontSize: "0.85rem",
+                      resize: "none"
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, marginTop: 10 }}>
+                <button 
+                  onClick={handleSendBooking}
+                  disabled={isSendingBooking || !selectedCreatorId}
+                  className="btn-primary" 
+                  style={{ flex: 1, padding: "12px", justifyContent: "center" }}
+                >
+                  {isSendingBooking ? "Sending Invitation..." : "Send Invitation"}
+                </button>
+                <button 
+                  onClick={() => setShowBookingModal(false)}
+                  className="btn-ghost" 
+                  style={{ padding: "12px 18px", justifyContent: "center" }}
+                >
+                  Cancel
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

@@ -86,31 +86,40 @@ export default function NotificationsPage() {
           {notifications.length === 0 && (
             <div style={{ padding: 40, textAlign: "center", color: "var(--outline)" }}>No notifications yet</div>
           )}
-          {notifications.map((n: any) => {
-            const Icon = ICON_MAP[n.type] || Bell;
-            const nid = n._id || n.id;
-            return (
-              <motion.div
-                key={nid}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                style={{
-                  display: "flex", gap: 14, padding: "16px 20px",
-                  borderBottom: "1px solid rgba(80,66,84,0.2)",
-                  background: n.read ? "transparent" : "rgba(188,19,254,0.04)",
-                }}
-              >
-                <input type="checkbox" checked={selectedIds.includes(nid)} onChange={() => handleToggleSelect(nid)} />
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(188,19,254,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Icon size={18} color="var(--purple-glow)" />
-                </div>
-                <div style={{ flex: 1 }} onClick={() => !n.read && handleMarkRead(nid)}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{n.title}</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginTop: 4 }}>{n.body || n.message}</div>
-                </div>
-              </motion.div>
-            );
-          })}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <AnimatePresence initial={false}>
+              {notifications.map((n: any, i: number) => {
+                const Icon = ICON_MAP[n.type] || Bell;
+                const nid = n._id || n.id;
+                return (
+                  <motion.div
+                    key={nid}
+                    layout
+                    initial={{ opacity: 0, x: -20, height: 0 }}
+                    animate={{ opacity: 1, x: 0, height: "auto" }}
+                    exit={{ opacity: 0, x: 40, height: 0 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 26, delay: Math.min(i * 0.04, 0.25) }}
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.01)" }}
+                    style={{
+                      display: "flex", gap: 14, padding: "16px 20px",
+                      borderBottom: "1px solid rgba(80,66,84,0.2)",
+                      background: n.read ? "transparent" : "rgba(188,19,254,0.04)",
+                      alignItems: "center"
+                    }}
+                  >
+                    <input type="checkbox" checked={selectedIds.includes(nid)} onChange={() => handleToggleSelect(nid)} style={{ cursor: "pointer" }} />
+                    <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(188,19,254,0.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Icon size={18} color="var(--purple-glow)" />
+                    </div>
+                    <div style={{ flex: 1, cursor: n.read ? "default" : "pointer" }} onClick={() => !n.read && handleMarkRead(nid)}>
+                      <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{n.title}</div>
+                      <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginTop: 4 }}>{n.body || n.message}</div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </AppLayout>

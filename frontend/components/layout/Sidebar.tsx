@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import {
   Home, Trophy, Swords, Users, MessageSquare, Globe,
   Star, BarChart2, Award, Wallet, Bell, Settings,
-  Shield, ChevronRight, Zap, LogOut, AlertTriangle, Lock
+  Shield, ChevronRight, Zap, LogOut, AlertTriangle, Lock, Play
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
@@ -26,6 +26,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/clans", icon: Shield, label: "Clans" },
       { href: "/communities", icon: Globe, label: "Communities" },
+      { href: "/clips", icon: Play, label: "Clips" },
       { href: "/messages", icon: MessageSquare, label: "Messages", badge: 0 },
       { href: "/recruitment", icon: Users, label: "Recruitment" },
       { href: "/reports", icon: AlertTriangle, label: "Reports" },

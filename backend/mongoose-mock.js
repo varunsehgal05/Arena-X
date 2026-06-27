@@ -43,7 +43,8 @@ function loadDb() {
       wallettransactions: [],
       notifications: [],
       communities: [],
-      communityposts: []
+      communityposts: [],
+      paymentrequests: []
     };
     fs.writeFileSync(dbPath, JSON.stringify(defaultDb, null, 2), 'utf8');
     return defaultDb;
@@ -485,7 +486,7 @@ class Document {
 
   async save() {
     if (this._modelName === 'User') {
-      if (this.password && !this.password.startsWith('$2a$')) {
+      if (this.password && !this.password.startsWith('$2a$') && !this.password.startsWith('$2b$')) {
         const salt = await bcrypt.genSaltSync(10);
         this.password = await bcrypt.hashSync(this.password, salt);
       }
@@ -504,14 +505,14 @@ class Document {
     const pureData = {};
     for (const [k, v] of Object.entries(this)) {
       if (k.startsWith('_') && k !== '_id' && k !== '__v') continue;
-      if (typeof v !== 'function') {
+      if (typeof v !== 'function' && v !== undefined) {
         pureData[k] = v;
       }
     }
 
     const idx = db[collectionName].findIndex(x => x._id.toString() === this._id.toString());
     if (idx !== -1) {
-      db[collectionName][idx] = pureData;
+      db[collectionName][idx] = { ...db[collectionName][idx], ...pureData };
     } else {
       db[collectionName].push(pureData);
     }

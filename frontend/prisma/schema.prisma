@@ -1,0 +1,965 @@
+// ============================================================
+// ARENA X — Production Database Schema (PostgreSQL + Prisma)
+// 31 tables covering all platform features
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────
+
+enum UserRole {
+  PLAYER
+  HOST
+  CREATOR
+  CLAN_LEADER
+  SUB_ADMIN
+  ADMIN
+}
+
+enum UserStatus {
+  ONLINE
+  DND
+  INVISIBLE
+  OFFLINE
+}
+
+enum OtpType {
+  REGISTER_PHONE
+  REGISTER_EMAIL
+  LOGIN_2FA
+  FORGOT_PASSWORD
+  VERIFY_EMAIL
+  VERIFY_PHONE
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum TournamentStatus {
+  DRAFT
+  OPEN
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum TeamResult {
+  WIN
+  LOSS
+  PENDING
+  DISQUALIFIED
+}
+
+enum ScrimStatus {
+  PENDING
+  ACCEPTED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ReportType {
+  CHEATING
+  TOXIC
+  FAKE_RESULT
+  SCAM
+  IMPERSONATION
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum ClanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ViolationType {
+  PROFANITY
+  ADULT_KEYWORD
+  ADULT_IMAGE
+}
+
+enum CreatorStatus {
+  NONE
+  APPLIED
+  APPROVED
+  REJECTED
+}
+
+enum MessageChannel {
+  DM
+  CLAN
+  GROUP
+  TOURNAMENT
+  GLOBAL
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ClanMemberRole {
+  LEADER
+  VICE_LEADER
+  MODERATOR
+  MEMBER
+}
+
+enum RegistrationStatus {
+  PENDING_PHONE
+  PENDING_EMAIL
+  COMPLETE
+}
+
+// ─── USERS ────────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  username  String   @unique
+  tag       String   @unique // e.g. #A52F8D
+  email     String?  @unique
+  phone     String?  @unique
+  password  String   // bcrypt 12 rounds
+
+  role      UserRole @default(PLAYER)
+  registrationStatus RegistrationStatus @default(PENDING_PHONE)
+  avatar    String   @default("")
+  bio       String?  @db.VarChar(300)
+  region    String   @default("IN")
+  playstyle String?
+  status    UserStatus @default(ONLINE)
+
+  // Social links
+  youtubeLink   String?
+  instagramLink String?
+  twitchLink    String?
+  twitterLink   String?
+  discordLink   String?
+
+  // Progression
+  level      Int @default(1)
+  xp         Int @default(0)
+  reputation Int @default(50)
+
+  // Stats
+  wins        Int @default(0)
+  losses      Int @default(0)
+  tournaments Int @default(0)
+  earnings    Int @default(0)
+
+  // Conduct
+  teamsLeft            Int @default(0)
+  bansReceived         Int @default(0)
+  reportsAgainst       Int @default(0)
+  tournamentsForfeited Int @default(0)
+  warnings             Int @default(0)
+
+  // Verification
+  isEmailVerified Boolean @default(false)
+  isPhoneVerified Boolean @default(false)
+  verified        Boolean @default(false) // Platform verified badge
+
+  // Security
+  twoFactorEnabled Boolean @default(false)
+  loginAttempts    Int     @default(0)
+  lockUntil        DateTime?
+  banned           Boolean @default(false)
+  bannedReason     String?
+
+  // Creator
+  creatorStatus       CreatorStatus @default(NONE)
+  creatorPlatformName String?
+  creatorChannelLink  String?
+  creatorSubscribers  Int?
+  creatorDescription  String?
+  isCreator           Boolean @default(false)
+
+  // Profile approval
+  pfpApprovalStatus String @default("approved")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ── Relations ──
+  wallet            Wallet?
+  transactions      Transaction[]
+  deposits          Deposit[]
+  withdrawals       Withdrawal[]
+  otps              Otp[]
+  refreshTokens     RefreshToken[]
+  devices           Device[]
+  notifications     Notification[]
+  gameProfiles      GameProfile[]
+  achievements      Achievement[]
+  sentMessages      Message[]       @relation("SentMessages")
+  receivedMessages  Message[]       @relation("ReceivedMessages")
+  reports           Report[]        @relation("Reporter")
+  reportedBy        Report[]        @relation("Reported")
+  resolvedReports   Report[]        @relation("ResolvedBy")
+  clanMemberships   ClanMember[]
+  tournamentTeams   TournamentTeam[]
+  posts             Post[]
+  comments          Comment[]
+  likes             Like[]
+  clips             Clip[]
+  clipReactions     ClipReaction[]
+  clipReports       ClipReport[]
+  chatViolations    ChatViolation[]
+  leaderboardEntries Leaderboard[]
+  recruitmentPosts  RecruitmentPost[]
+  auditLogs         AuditLog[]      @relation("AuditActor")
+  hostedTournaments Tournament[]    @relation("TournamentHost")
+  communities       Community[]     @relation("CommunityCreator")
+  blockedUsers      BlockedUser[]   @relation("Blocker")
+  blockedBy         BlockedUser[]   @relation("Blocked")
+  prizeDistributions PrizeDistribution[]
+
+
+  // Chats
+  chats1            Chat[] @relation("ChatUser1")
+  chats2            Chat[] @relation("ChatUser2")
+
+  // Commentary
+  commentaryBookingsAsCreator  CommentaryBooking[] @relation("BookingCreator")
+  commentaryBookingsAsHost     CommentaryBooking[] @relation("BookingHost")
+
+  @@index([email])
+  @@index([phone])
+  @@index([username])
+  @@index([banned])
+  @@map("users")
+}
+
+// ─── WALLET ───────────────────────────────────────────────────
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Decimal  @db.Decimal(10, 2) @default(0.00) // stored as decimal for precision
+  version   Int      @default(0) // optimistic locking
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wallets")
+}
+
+// ─── TRANSACTIONS ─────────────────────────────────────────────
+
+model Transaction {
+  id          String            @id @default(cuid())
+  userId      String
+  type        TransactionType
+  amount      Decimal           @db.Decimal(10, 2)
+  description String
+  reference   String?           // tournament ID, scrim ID, etc.
+  status      TransactionStatus @default(COMPLETED)
+  createdAt   DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prizeDistribution PrizeDistribution?
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("transactions")
+}
+
+// ─── DEPOSITS ─────────────────────────────────────────────────
+
+model Deposit {
+  id            String        @id @default(cuid())
+  userId        String
+  amount        Decimal       @db.Decimal(10, 2)
+  status        PaymentStatus @default(PENDING)
+  gatewayId     String?       // Razorpay/Cashfree order ID
+  gatewayStatus String?
+  upiId         String?
+  screenshot    String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  adminNote     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("deposits")
+}
+
+// ─── WITHDRAWALS ──────────────────────────────────────────────
+
+model Withdrawal {
+  id            String        @id @default(cuid())
+  userId        String
+  amount        Decimal       @db.Decimal(10, 2)
+  status        PaymentStatus @default(PENDING)
+  bankName      String?
+  accountNumber String?       // encrypted at app level
+  ifscCode      String?
+  accountHolder String?
+  upiId         String?       // encrypted at app level
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  adminNote     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("withdrawals")
+}
+
+// ─── OTP ──────────────────────────────────────────────────────
+
+enum OtpPurpose {
+  REGISTER
+  FORGOT_PASSWORD
+  EMAIL_VERIFY
+  WITHDRAW_CONFIRM
+}
+
+model Otp {
+  id        String      @id @default(cuid())
+  userId    String?
+  target    String      // email or phone number
+  hash      String      // SHA-256 hashed OTP (never plain text)
+  type      OtpType
+  purpose   OtpPurpose?
+  attempts  Int         @default(0) // max 5
+  used      Boolean     @default(false)
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([target, type])
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("otps")
+}
+
+// ─── REFRESH TOKENS ───────────────────────────────────────────
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique // SHA-256 of the refresh token
+  deviceId  String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─── DEVICES ──────────────────────────────────────────────────
+
+model Device {
+  id          String   @id @default(cuid())
+  userId      String
+  fingerprint String   // browser/device fingerprint
+  userAgent   String?
+  ip          String?
+  lastLoginAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("devices")
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // match_start, payment, friend_request, clan_invite, etc.
+  title     String
+  message   String
+  data      Json?    // optional metadata (links, IDs)
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt(sort: Desc)])
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+// ─── GAME PROFILES ────────────────────────────────────────────
+
+model GameProfile {
+  id         String   @id @default(cuid())
+  userId     String
+  game       String   // CODM, Valorant, BGMI, etc.
+  ign        String   // in-game name
+  uid        String?  // game UID
+  rank       String?
+  level      Int?
+  kd         Float?
+  verified   Boolean  @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, game])
+  @@map("game_profiles")
+}
+
+// ─── ACHIEVEMENTS ─────────────────────────────────────────────
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  code        String   // first_win, 10_kills, tournament_king, etc.
+  title       String
+  description String?
+  icon        String?
+  unlockedAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, code])
+  @@map("achievements")
+}
+
+// ─── TOURNAMENTS ──────────────────────────────────────────────
+
+model Tournament {
+  id           String           @id @default(cuid())
+  title        String
+  game         String           @default("CODM")
+  mode         String           // 5v5 MP, BR Solo, 1v1, etc.
+  region       String           @default("IN")
+  map          String?
+  rules        String?          @db.Text
+  entryFee     Decimal          @db.Decimal(10, 2) @default(0.00) // stored as decimal
+  prizePool    Decimal          @db.Decimal(10, 2) // stored as decimal
+  maxTeams     Int
+  status       TournamentStatus @default(OPEN)
+  startsAt     DateTime
+  endsAt       DateTime?
+  hostId       String
+  roomId       String?
+  roomPassword String?
+  roomSentAt   DateTime?
+  featured     Boolean          @default(false)
+  platformFee  Decimal          @db.Decimal(10, 2) @default(0.00)
+  hostShare    Decimal          @db.Decimal(10, 2) @default(0.00)
+  tags         String[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  host         User               @relation("TournamentHost", fields: [hostId], references: [id])
+  teams        TournamentTeam[]
+  matches      Match[]
+  commentaryBookings CommentaryBooking[]
+  prizeDistributions PrizeDistribution[]
+
+  @@index([status, startsAt])
+  @@map("tournaments")
+}
+
+// ─── TOURNAMENT TEAMS ─────────────────────────────────────────
+
+model TournamentTeam {
+  id           String     @id @default(cuid())
+  tournamentId String
+  userId       String     // player who registered
+  clanId       String?    // optional clan affiliation
+  registeredAt DateTime   @default(now())
+  paid         Boolean    @default(false)
+  result       TeamResult @default(PENDING)
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, userId])
+  @@map("tournament_teams")
+}
+
+// ─── MATCHES ──────────────────────────────────────────────────
+
+model Match {
+  id              String   @id @default(cuid())
+  tournamentId    String
+  round           Int      @default(1)
+  team1Id         String?
+  team2Id         String?
+  winnerId        String?
+  scoreTeam1      Int?
+  scoreTeam2      Int?
+  screenshotTeam1 String?  // Cloudinary URL
+  screenshotTeam2 String?  // Cloudinary URL
+  verified        Boolean  @default(false)
+  disputeReason   String?
+  team1Confirmed  Boolean  @default(false)
+  team2Confirmed  Boolean  @default(false)
+  isDisputed      Boolean  @default(false)
+  disputeNotes    String?
+  adminReviewedBy String?
+  resolvedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+  @@map("matches")
+}
+
+// ─── SCRIMS ───────────────────────────────────────────────────
+
+model Scrim {
+  id          String     @id @default(cuid())
+  teamAId     String     // Clan ID
+  teamBId     String?    // Clan ID (null until accepted)
+  mode        String?
+  region      String     @default("IN")
+  scheduledAt DateTime?
+  status      ScrimStatus @default(PENDING)
+  winnerId    String?
+  scoreA      Int?
+  scoreB      Int?
+  screenshotA String?
+  screenshotB String?
+  verified    Boolean    @default(false)
+  eloChange   Int?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status])
+  @@map("scrims")
+}
+
+// ─── REPORTS ──────────────────────────────────────────────────
+
+model Report {
+  id            String       @id @default(cuid())
+  reporterId    String
+  reportedId    String?
+  type          ReportType
+  description   String?      @db.Text
+  tournamentRef String?
+  proof         String?      // Cloudinary URL
+  status        ReportStatus @default(PENDING)
+  resolvedById  String?
+  resolution    String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  reporter   User  @relation("Reporter", fields: [reporterId], references: [id])
+  reported   User? @relation("Reported", fields: [reportedId], references: [id])
+  resolvedBy User? @relation("ResolvedBy", fields: [resolvedById], references: [id])
+
+  @@index([status])
+  @@map("reports")
+}
+
+// ─── COMMUNITIES ──────────────────────────────────────────────
+
+model Community {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String   @default("")
+  category    String   @default("General")
+  icon        String   @default("💬")
+  color       String   @default("var(--purple-glow)")
+  creatorId   String
+  banned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator User   @relation("CommunityCreator", fields: [creatorId], references: [id])
+  posts   Post[]
+  members CommunityMember[]
+
+  @@map("communities")
+}
+
+model CommunityMember {
+  id          String   @id @default(cuid())
+  communityId String
+  userId      String
+  joinedAt    DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+  @@map("community_members")
+}
+
+// ─── POSTS ────────────────────────────────────────────────────
+
+model Post {
+  id          String   @id @default(cuid())
+  communityId String
+  authorId    String
+  text        String   @db.Text
+  hidden      Boolean  @default(false)
+  reportCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id])
+  comments  Comment[]
+  likes     Like[]
+
+  @@index([communityId, createdAt(sort: Desc)])
+  @@map("posts")
+}
+
+// ─── LIKES ────────────────────────────────────────────────────
+
+model Like {
+  id     String @id @default(cuid())
+  postId String
+  userId String
+  type   String @default("like") // like, win, loss
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+// ─── COMMENTS ─────────────────────────────────────────────────
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  text      String
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([postId])
+  @@map("comments")
+}
+
+// ─── CHATS ────────────────────────────────────────────────────
+
+model Chat {
+  id         String   @id @default(cuid())
+  user1Id    String
+  user2Id    String
+  isAccepted Boolean  @default(false)
+  isIgnored  Boolean  @default(false)
+  isBlocked  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user1    User      @relation("ChatUser1", fields: [user1Id], references: [id])
+  user2    User      @relation("ChatUser2", fields: [user2Id], references: [id])
+  messages Message[]
+
+  @@unique([user1Id, user2Id])
+  @@map("chats")
+}
+
+// ─── MESSAGES ─────────────────────────────────────────────────
+
+model Message {
+  id          String         @id @default(cuid())
+  senderId    String
+  recipientId String?
+  chatId      String?
+  channel     MessageChannel @default(DM)
+  content     String         @db.Text
+  read        Boolean        @default(false)
+  clanId      String?
+  groupId     String?
+  createdAt   DateTime       @default(now())
+
+  sender    User  @relation("SentMessages", fields: [senderId], references: [id])
+  recipient User? @relation("ReceivedMessages", fields: [recipientId], references: [id])
+  chat      Chat? @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ─── CLANS ────────────────────────────────────────────────────
+
+model Clan {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  tag         String     @unique
+  logo        String?
+  description String?
+  region      String     @default("IN")
+  maxMembers  Int        @default(100)
+  status      ClanStatus @default(PENDING)
+  verified    Boolean    @default(false)
+  verifiedAt  DateTime?
+  recruiting  Boolean    @default(true)
+  minKD       Float      @default(0)
+  minRank     String     @default("Any")
+  wins        Int        @default(0)
+  losses      Int        @default(0)
+  points      Int        @default(0)
+  banned      Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  members ClanMember[]
+
+  @@map("clans")
+}
+
+// ─── CLAN MEMBERS ─────────────────────────────────────────────
+
+model ClanMember {
+  id       String         @id @default(cuid())
+  clanId   String
+  userId   String
+  role     ClanMemberRole @default(MEMBER)
+  joinedAt DateTime       @default(now())
+
+  clan Clan @relation(fields: [clanId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clanId, userId])
+  @@map("clan_members")
+}
+
+// ─── CLIPS ────────────────────────────────────────────────────
+
+model Clip {
+  id          String   @id @default(cuid())
+  authorId    String
+  title       String
+  videoUrl    String
+  description String?
+  shares      Int      @default(0)
+  hidden      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  author    User          @relation(fields: [authorId], references: [id])
+  reactions ClipReaction[]
+  reports   ClipReport[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("clips")
+}
+
+// ─── CLIP REACTIONS ───────────────────────────────────────────
+
+model ClipReaction {
+  id     String @id @default(cuid())
+  clipId String
+  userId String
+  type   String // like, dislike
+
+  clip Clip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clipId, userId])
+  @@map("clip_reactions")
+}
+
+// ─── CLIP REPORTS ─────────────────────────────────────────────
+
+model ClipReport {
+  id        String   @id @default(cuid())
+  clipId    String
+  userId    String
+  reason    String
+  createdAt DateTime @default(now())
+
+  clip Clip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clipId, userId])
+  @@map("clip_reports")
+}
+
+// ─── CHAT VIOLATIONS ─────────────────────────────────────────
+
+model ChatViolation {
+  id             String        @id @default(cuid())
+  userId         String
+  messageContent String
+  type           ViolationType
+  warningNumber  Int
+  isBanned       Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("chat_violations")
+}
+
+// ─── LEADERBOARD ──────────────────────────────────────────────
+
+model Leaderboard {
+  id     String @id @default(cuid())
+  userId String
+  month  String // "2026-06"
+  points Int    @default(0)
+  wins   Int    @default(0)
+  losses Int    @default(0)
+  elo    Int    @default(1000)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
+  @@index([month, points(sort: Desc)])
+  @@map("leaderboard")
+}
+
+// ─── RECRUITMENT POSTS ────────────────────────────────────────
+
+model RecruitmentPost {
+  id           String   @id @default(cuid())
+  userId       String
+  game         String
+  role         String
+  rank         String?
+  kd           Float?
+  availability String?
+  bio          String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([game, active])
+  @@map("recruitment_posts")
+}
+
+// ─── BLOCKED USERS ────────────────────────────────────────────
+
+model BlockedUser {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@map("blocked_users")
+}
+
+// ─── COMMENTARY BOOKINGS ──────────────────────────────────────
+
+model CommentaryBooking {
+  id           String        @id @default(cuid())
+  tournamentId String
+  creatorId    String
+  hostId       String
+  status       BookingStatus @default(PENDING)
+  bookingFee   Int           @default(0)
+  notes        String?
+  createdAt    DateTime      @default(now())
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  creator    User       @relation("BookingCreator", fields: [creatorId], references: [id])
+  host       User       @relation("BookingHost", fields: [hostId], references: [id])
+
+  @@map("commentary_bookings")
+}
+
+// ─── AUDIT LOGS ───────────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String   // user.ban, wallet.credit, tournament.delete, etc.
+  target    String?  // target entity type
+  targetId  String?  // target entity ID
+  before    Json?    // snapshot before change
+  after     Json?    // snapshot after change
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  actor User @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+// ─── APP CONFIG ───────────────────────────────────────────────
+
+model AppConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("app_configs")
+}
+
+// ─── PRIZE DISTRIBUTION ───────────────────────────────────────
+
+model PrizeDistribution {
+  id            String   @id @default(cuid())
+  tournamentId  String
+  userId        String
+  teamId        String
+  place         Int      // 1st, 2nd, 3rd
+  amount        Decimal  @db.Decimal(10, 2) // stored as decimal
+  transactionId String   @unique
+  createdAt     DateTime @default(now())
+
+  tournament   Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction  Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("prize_distributions")
+}

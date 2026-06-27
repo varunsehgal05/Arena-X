@@ -1,5 +1,6 @@
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 if (process.env.MOCK_DB === 'true') {
   const Module = require('module');
@@ -56,6 +57,8 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/communities',   require('./routes/communities'));
 app.use('/api/search',        require('./routes/search'));
 app.use('/api/recruitment',   require('./routes/recruitment'));
+app.use('/api/groups',        require('./routes/groups'));
+app.use('/api/clips',         require('./routes/clips'));
 
 
 // ── 404 handler ──

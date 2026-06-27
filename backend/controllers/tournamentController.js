@@ -1,5 +1,5 @@
 const Tournament = require('../models/Tournament');
-const { WalletTransaction } = require('../models/index');
+const { WalletTransaction, CommentaryBooking } = require('../models/index');
 const User = require('../models/User');
 
 // GET /api/tournaments — list with filters
@@ -64,6 +64,9 @@ exports.joinTournament = async (req, res) => {
     }
 
     const user = await User.findById(req.user.id);
+    if (!user.isEmailVerified) {
+      return res.status(403).json({ success: false, message: 'You must verify your email in your profile before joining tournaments' });
+    }
     if (user.walletBalance < t.entryFee) return res.status(400).json({ success: false, message: 'Insufficient wallet balance' });
 
     // Deduct entry fee
@@ -152,6 +155,111 @@ exports.leaveTournament = async (req, res) => {
     
     const user = await User.findById(req.user.id);
     res.json({ success: true, message: 'Successfully withdrew registration', balance: user.walletBalance });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/tournaments/:id/book-commentary - Book content creator for commentary (Host only)
+exports.bookCommentary = async (req, res) => {
+  try {
+    const { creatorId, bookingFee = 0, notes = '' } = req.body;
+    if (!creatorId) {
+      return res.status(400).json({ success: false, message: 'Please provide a content creator ID' });
+    }
+
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+
+    // Verify req.user is host
+    if (t.host.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the tournament host can book commentary' });
+    }
+
+    // Verify creator is a creator
+    const creatorUser = await User.findById(creatorId);
+    if (!creatorUser || !creatorUser.isCreator) {
+      return res.status(400).json({ success: false, message: 'Target user is not an approved content creator' });
+    }
+
+    // Check if booking already exists
+    const existing = await CommentaryBooking.findOne({ tournament: t._id, creator: creatorId });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'You have already booked or invited this content creator' });
+    }
+
+    const booking = await CommentaryBooking.create({
+      tournament: t._id,
+      creator: creatorId,
+      host: req.user.id,
+      bookingFee: Number(bookingFee),
+      notes
+    });
+
+    res.status(201).json({ success: true, message: 'Commentary booking invitation sent!', data: booking });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// GET /api/tournaments/:id/commentary-bookings - Get all bookings for a tournament
+exports.getCommentaryBookings = async (req, res) => {
+  try {
+    const bookings = await CommentaryBooking.find({ tournament: req.params.id })
+      .populate('creator', 'name username avatar creatorPlatformInfo')
+      .populate('host', 'name username avatar')
+      .populate('tournament', 'title startsAt prizePool');
+    res.json({ success: true, count: bookings.length, data: bookings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// GET /api/tournaments/creator/my-bookings - Get bookings for the logged-in creator
+exports.getMyCommentaryBookings = async (req, res) => {
+  try {
+    const bookings = await CommentaryBooking.find({ creator: req.user.id })
+      .populate('host', 'name username avatar')
+      .populate('tournament', 'title startsAt prizePool');
+    res.json({ success: true, count: bookings.length, data: bookings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/tournaments/commentary-bookings/:bookingId/accept - Accept booking (Creator only)
+exports.acceptCommentaryBooking = async (req, res) => {
+  try {
+    const booking = await CommentaryBooking.findById(req.params.bookingId);
+    if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
+
+    if (booking.creator.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Not authorized: You are not the booked creator' });
+    }
+
+    booking.status = 'accepted';
+    await booking.save();
+
+    res.json({ success: true, message: 'Booking accepted successfully', data: booking });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/tournaments/commentary-bookings/:bookingId/reject - Reject booking (Creator only)
+exports.rejectCommentaryBooking = async (req, res) => {
+  try {
+    const booking = await CommentaryBooking.findById(req.params.bookingId);
+    if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
+
+    if (booking.creator.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Not authorized: You are not the booked creator' });
+    }
+
+    booking.status = 'rejected';
+    await booking.save();
+
+    res.json({ success: true, message: 'Booking rejected successfully', data: booking });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

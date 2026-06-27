@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import NotificationInit from "../components/NotificationInit";
 
 export const metadata: Metadata = {
   title: "ARENA X — Competitive Esports Platform",
@@ -27,7 +28,10 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <NotificationInit />
+        {children}
+      </body>
     </html>
   );
 }

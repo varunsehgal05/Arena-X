@@ -1,0 +1,333 @@
+================================================================================
+                              ARENA X ESPORTS PLATFORM
+                              OFFICIAL SYSTEM MANUAL
+================================================================================
+
+Welcome to the official developer and user system manual for ARENA X, a 
+premium, state-of-the-art competitive esports platform built with high-fidelity 
+cyberpunk aesthetics, modern UI animations, and a secure PostgreSQL relational 
+data ledger.
+
+This document goes through every page, layout, authentication flow, database table, 
+system integration, moderation rules, and deployment instructions in absolute detail.
+
+--------------------------------------------------------------------------------
+1. TECHNOLOGY STACK OVERVIEW
+--------------------------------------------------------------------------------
+* Frontend Framework: Next.js 15+ (using App Router, TypeScript, Tailwind CSS, 
+  and Shadcn UI components).
+* Animation Engine: Framer Motion / Motion for smooth page entry transitions, 
+  interactive cards, hover states, and modal overlays.
+* Backend & Server Logic: Next.js edge-compatible API Routes (/app/api/v1/*).
+* Database ORM: Prisma ORM (bindings generated for local and Neon PostgreSQL).
+* Primary Database: PostgreSQL (enforces strict transactional consistency, 
+  crucial for wallets, entry fees, and dual-upload tournament results).
+* Session Security: Jose JWT tokens (stored in secure httpOnly cookies).
+* Cryptography: bcrypt for password hashes, AES-256-GCM for bank/UPI details.
+* Real-time Messages: Socket.io / direct messaging fallback API.
+* Content Storage: Cloudinary (for clips, logos, and dispute screenshots).
+
+--------------------------------------------------------------------------------
+2. DATABASE STRUCTURE (31 COMPLEMENTARY TABLES)
+--------------------------------------------------------------------------------
+ARENA X runs on a robust relational Postgres database defined in prisma/schema.prisma:
+
+1.  User: Authentication profile, contact details, user role (player, creator, 
+    sub_admin, admin), ban status, and toxicity warning strike counters.
+2.  Wallet: Ledger balancing, version tracking for concurrency, and relationships.
+3.  Transaction: Audited logs of all DEBIT/CREDIT transactions.
+4.  Otp: Hashed SHA-256 validation tokens with expiration and attempts counters.
+5.  RefreshToken: Rotation token tracking for active session management.
+6.  Device: Logs user devices, IP addresses, and browsers for security audit.
+7.  Notification: User inbox for match starts, results, payments, and admin bans.
+8.  Tournament: Game details, rules, prize pools, entry fees, and status (PENDING, 
+    OPEN, LIVE, COMPLETED).
+9.  TournamentTeam: Roster teams registered to play in a tournament.
+10. Match: Tracks dual-team structures, scores, submitted screenshots, winner IDs, 
+    and dispute reviews.
+11. Report: Tracks reported users, toxic chat, fake match results, and clips.
+12. Community: Channels for user interactions, descriptions, and categories.
+13. Post: User community posts with toxicity scanning and profanity masking.
+14. Comment: Post comments with profanity masking.
+15. Like: Post reactions (likes, wins, losses).
+16. Chat: Active room channels (direct messages, tournament channels, scrim groups).
+17. Message: Chat message logs with sender reference, content, and read receipt.
+18. Clan: Esports teams with logos, tags, trophies, and stats.
+19. ClanMember: User associations in a clan (Leader, Vice-Leader, Member).
+20. ClanLineup: Squad sets of up to 5 members registered for tournaments.
+21. Deposit: Payment logs for wallet deposits awaiting admin review.
+22. Withdrawal: Encrypted banking records and payout status logs.
+23. AuditLog: Logs admin and moderator actions for security audits.
+24. ChatViolation: Tracks warnings issued to users for using toxic words.
+25. Scrim: Scrim requests made by teams, status, mode, and scheduling details.
+26. CommentaryBooking: Tracks bookings of content creators to cast matches.
+27. Clip: Short video clips uploaded by users.
+28. ClipLike: Likes on short clips.
+29. ClipComment: Comments on short clips.
+30. ClipReport: Flagged clips under moderation review.
+31. CreatorInfo: Verified content creator details (platform, subscriber counts).
+
+--------------------------------------------------------------------------------
+3. DETAILED PAGE-BY-PAGE DIRECTORY & FUNCTIONALITY
+--------------------------------------------------------------------------------
+
+1. LANDING / HOME PAGE (/)
+   * What it is: The visitor entrance. Features a sleek cyberpunk animation background, 
+     neon glowing text, header links, and quick-action navigation.
+   * What it does:
+     - Prompts users to explore "Live Tournaments", "Active Clans", and "Esports Rankings".
+     - Displays dynamic stats (active users online, tournament prize pools paid out).
+     - Renders navigation buttons redirecting users to Tournaments, Clans, Search, 
+       or Auth depending on login status.
+
+2. AUTHENTICATION PAGE (/auth)
+   * What it is: Sign In, Sign Up, and Multi-Factor Auth (MFA) entry point.
+   * What it does:
+     - SIGN IN: Allows logging in via Username, Email, or Phone. Prompts 2FA code if enabled.
+     - SIGN UP: Registration form requiring Full Name, Gamer Tag, Email, Phone 
+       Number, OTP channel selection (SMS or WhatsApp), and Password.
+     - Compulsory registration mobile OTP is sent to the user's phone.
+     - In development/sandbox mode, the OTP is displayed right on the screen.
+     - Successful verification creates the User and Wallet records atomically.
+
+3. FORGOT PASSWORD PAGE (/auth/forgot-password)
+   * What it is: Account recovery page.
+   * What it does:
+     - Allows inputting email, username, or phone number.
+     - Gives the option to receive reset OTP via Email or Phone (SMS / WhatsApp).
+     - Generates and delivers a 6-digit OTP code (shown on screen in development).
+     - Verifying the code redirects to the New Password step where old tokens 
+       are revoked and the password is secure-hashed.
+
+4. USER DASHBOARD (/dashboard)
+   * What it is: The central command hub for logged-in users.
+   * What it does:
+     - Card 1: Displays total wins, losses, and win rate. Clicking opens details.
+     - Card 2: Displays total earnings in INR. Clicking opens transactions list.
+     - Card 3: Displays registered tournaments.
+     - List 1: "Active Scheduled Scrims" and "Upcoming Tournaments". Contains 
+       direct cancel options.
+     - List 2: "Recent Match History" showing outcomes of recent tournaments/scrims.
+     - List 3: "Monthly Leaderboard Preview" showing top teams.
+
+5. TOURNAMENTS PORTAL (/tournaments)
+   * What it is: The list of competitive events.
+   * What it does:
+     - Renders events categorized by status: "Live", "Open (Upcoming)", and "Past".
+     - Provides a search bar to filter tournaments by title, region, or mode.
+     - Renders a "+ Create Tournament" button for administrators and authorized hosts.
+
+6. TOURNAMENT DETAILS (/tournaments/[id])
+   * What it is: Inside page for a specific tournament.
+   * What it does:
+     - Displays map pool, prize pool, entry fee, game mode, and schedule.
+     - Renders a cyber progress bar showing slot fullness (e.g., 12/16 teams).
+     - Enforces "Email Verification Gate": if the user has not verified their email, 
+       they are prompted to do so before they can register.
+     - Joins/registers team: locks wallet balance, deducts fee inside a secure transaction.
+     - Allows withdrawal: refunds entry fee and deletes registry atomically.
+     - Renders "Live Stream Playback" via embedded YouTube player if the match is live.
+     - Cast / Commentary Booking: Allows hosts to book verified creators to commentate.
+     - Tournament Chat Drawer: Open channel for registered participants.
+
+7. CREATE TOURNAMENT (/tournaments/create)
+   * What it is: Form for creating new tournaments (accessible by Admins/Hosts).
+   * What it does:
+     - Collects Title, Game, Mode, Prize Pool, Entry Fee, Maps, Rules, and StartsAt date.
+     - Automatically puts user-created tournaments in "PENDING REVIEW" status.
+     - Implements a 24-hour review timer. Shows countdown on the details page.
+
+8. SCRIMS TERMINAL (/scrims)
+   * What it is: Scrimmage finder tool.
+   * What it does:
+     - Game Selection view: Selects CODM, BGMI, Valorant, Free Fire, etc.
+     - Scrim Terminal: Lists teams seeking matches for the selected game.
+     - Renders average team K/D, schedule timing, and notes.
+     - Challenge button: Allows challenging other clans (requires being in a clan).
+     - Direct IGL/Manager DMs: Opens a chat drawer to coordinate match times.
+
+9. POST SCRIMS REQUEST (/scrims/post)
+   * What it is: Request creation form for scrims.
+   * What it does:
+     - Input game mode, region, scheduled date/time, and custom match notes.
+     - Submitting publishes the scrim seek request to the Scrims Terminal.
+
+10. CLANS HUBS (/clans)
+    * What it is: Clan search and listing directory.
+    * What it does:
+      - Lists all registered clans, tags, game focus, member counts, and recruit status.
+      - Includes a "+ Create Clan" button to form a new clan.
+
+11. CLAN DETAILS (/clans/[id])
+    * What it is: Inside page of a clan.
+    * What it does:
+      - Overview tab: Shows stats (Wins, Losses, Win Rate, Rank), roster members.
+      - Lineups tab: Allows leaders to form up to 3 roster lineups (5 players each) 
+        specifically for registering into tournaments.
+      - History tab: Displays achievements, trophies won, and milestone timeline.
+      - Member management actions: Clan Leader can promote/demote Vice-Leaders, 
+        transfer leadership, kick players, or disband the clan.
+
+12. CREATE CLAN (/clans/create)
+    * What it is: Clan establishment form.
+    * What it does:
+      - Validates that the user is not already in a clan.
+      - Inputs Clan Name, Tag, Description, Region, Game, and Logo URL.
+      - Instantiates the clan and assigns the creator as the "Leader".
+
+13. COMMUNITIES FORUMS (/communities)
+    * What it is: Discussion groups index.
+    * What it does:
+      - Lists community channels (e.g. "CODM Discussion", "Meme Hub", "Valorant India").
+      - Displays member and post counts.
+      - Contains a "+ Create Community" form button.
+
+14. COMMUNITY CHANNELS (/communities/[id])
+    * What it is: Inside feed for community posts.
+    * What it does:
+      - Lists posts ordered chronologically. Supports reactions (likes, wins, losses).
+      - Renders an input feed to write new posts.
+      - **Content Moderation Engine**: Scans text in real-time, blocks toxic words, 
+        and updates warning counts. If a user exceeds 3 strikes, they are auto-banned.
+
+15. USER PROFILE (/profile)
+    * What it is: Personal statistics and account details.
+    * What it does:
+      - Displays username, gamer ID tag, and avatar.
+      - Renders wallet balance and provides a quick link to deposit/withdraw.
+      - Email verification panel: Allows sending an OTP to verify email.
+      - Contains links to "Conduct History" and "Teams Left History".
+
+16. CONDUCT HISTORY (/profile/conduct-history)
+    * What it is: Moderation log for the user.
+    * What it does:
+      - Displays warnings, toxicity strikes, and chat violations registered 
+        against the account.
+      - Showcases warning level (1/3, 2/3, 3/3 BANNED).
+
+17. TEAMS LEFT (/profile/teams-left)
+    * What it is: Roster leave history.
+    * What it does:
+      - Lists all clans the user has previously left or been kicked from.
+      - Logs departure timestamps for team manager reference.
+
+18. CLIPS TERMINAL (/clips)
+    * What it is: Short gameplay video clips feed.
+    * What it does:
+      - Renders video clips with smooth auto-scroll.
+      - Supports "Like", "Dislike", and "Report Clip" operations.
+      - Includes a "+ Upload Clip" form taking a title, description, and video URL.
+
+19. WALLET MANAGER (/wallet)
+    * What it is: Banking and financial ledger controls.
+    * What it does:
+      - Displays active balance in INR and transaction history.
+      - Deposit form: Generates payment requests.
+      - Withdraw form: Allows inputting bank accounts or UPI IDs.
+      - Encrypts account info with AES-256-GCM before saving it in the database.
+      - Prevents double-spend and balances using row-level locking (FOR UPDATE).
+
+20. NOTIFICATIONS CABINET (/notifications)
+    * What it is: User alerts cabinet.
+    * What it does:
+      - Lists notifications (e.g., "Your withdrawal has been approved", 
+        "Match starts in 30 minutes!").
+      - Allows marking individual notifications or all as read.
+
+21. MESSAGES CENTER (/messages)
+    * What it is: DM coordination panel.
+    * What it does:
+      - Direct messaging interface to chat with clan mates, opponents, or admins.
+
+22. ADMINISTRATION CONSOLE (/admin)
+    * What it is: Full dashboard for admin/moderator roles.
+    * What it does:
+      - Renders pending deposits and withdrawals with Approve/Reject buttons.
+      - Logs audit logs for all reviewer decisions.
+      - Lists dispute reports for dual-result submissions.
+      - Contains ban management actions for users.
+
+--------------------------------------------------------------------------------
+4. THE CHAT MODERATION & BAN SYSTEM (STRIKES LOGIC)
+--------------------------------------------------------------------------------
+To protect users and maintain an elite competitive space:
+- Text scans run automatically during community posts, comments, and DMs.
+- A built-in profanity filter (lib/moderation.ts) checks for 18+ content, 
+  profanity, and bad words across multiple languages.
+- Strike Rules:
+  - First Violation: User gets a Warning, warning counter incremented.
+  - Second Violation: Warning counter goes to 2, user notified of final warning.
+  - Third Violation: User is automatically BANNED (`isBanned: true`). 
+    All active sessions are revoked, and they are logged out immediately.
+  - Admin/Sub-Admin Alerts: The violation detail is automatically logged in the 
+    `ChatViolation` database table and alerts are shown in the Admin Console.
+
+--------------------------------------------------------------------------------
+5. HOW TO RUN AND TEST LOCALLY
+--------------------------------------------------------------------------------
+Follow these steps to run a fully functional local development suite:
+
+Step 1: Install Dependencies
+> cd frontend
+> npm install
+
+Step 2: Database Configuration
+Update the `.env` file in the `frontend/` directory with a valid PostgreSQL URL:
+> DATABASE_URL="postgresql://username:password@localhost:5432/database_name"
+
+Step 3: Run Database Migrations
+Deploy the Arena X database schema using Prisma:
+> npx prisma db push
+
+Step 4: Start the Next.js Development Server
+> npm run dev
+
+The app will start on http://localhost:3000. If that port is occupied, it will 
+run on http://localhost:3001.
+
+--------------------------------------------------------------------------------
+6. DETAILED GUIDE TO GO LIVE (PRODUCTION DEPLOYMENT)
+--------------------------------------------------------------------------------
+To deploy ARENA X live without owning a personal server or a custom domain, 
+use Neon PostgreSQL (Serverless DB) and Vercel (Hosting Platform).
+
+STEP A: SETUP NEON POSTGRESQL (FREE DATABASE)
+1. Go to https://neon.tech and sign up for a free account.
+2. Click "Create Project". Name it `arena-x-db`, choose your preferred region, 
+   and select PostgreSQL version 16.
+3. Once the database is provisioned, copy the "Connection String" from the 
+   Neon Dashboard. It should look like this:
+   `postgresql://[username]:[password]@[neon-host]/neondb?sslmode=require`
+4. Save this URL. This will be your production `DATABASE_URL`.
+
+STEP B: DEPLOY ON VERCEL (FREE NEXT.JS HOSTING)
+1. Initialize a Git repository in the Arena-X folder:
+   > git init
+   > git add .
+   > git commit -m "feat: initial commit"
+2. Push your project to a remote GitHub repository.
+3. Sign up or log into Vercel at https://vercel.com.
+4. Click "Add New" -> "Project" -> Select the GitHub repository.
+5. In the "Configure Project" panel:
+   - Framework Preset: Next.js
+   - Root Directory: `frontend`
+6. Expand "Environment Variables" and add:
+   - `DATABASE_URL` = (Your Neon PostgreSQL connection string)
+   - `JWT_SECRET` = (A random, strong secret key, e.g. `e3b0c44298fc1c149afbf4c8`)
+7. Click "Deploy".
+8. Vercel will build the project and issue a free subdomain:
+   `https://[your-project-name].vercel.app`
+
+STEP C: DEPLOY MIGRATIONS TO THE NEON DB
+Once the deployment starts or after it finishes, run the Prisma migration command 
+locally targeting the Neon DB to create all 31 tables:
+> $env:DATABASE_URL="[your-neon-postgres-connection-string]"
+> npx prisma db push
+
+This will structure the Neon PostgreSQL database completely. Your live website 
+will now load, register users, perform 2FA checks, handle wallet transactions, 
+and function 100% end-to-end!
+
+================================================================================
+                                END OF MANUAL
+================================================================================
