@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 
     if (newUser.email) {
       try {
-        const { sendWelcomeEmail } = require("@/lib/email");
+        const { sendWelcomeEmail } = await import("@/lib/email");
         await sendWelcomeEmail(newUser.email, newUser.name || newUser.username);
       } catch (emailErr) {
         console.error("Failed to send welcome email:", emailErr);

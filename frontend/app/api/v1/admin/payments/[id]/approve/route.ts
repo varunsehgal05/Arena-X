@@ -132,7 +132,7 @@ export async function POST(
     });
     if (user && user.email && result.type === "withdrawal") {
       try {
-        const { sendWithdrawalApprovedEmail } = require("@/lib/email");
+        const { sendWithdrawalApprovedEmail } = await import("@/lib/email");
         await sendWithdrawalApprovedEmail(user.email, user.name || user.username, amountVal, withdrawal!.id);
       } catch (emailErr) {
         console.error("Failed to send approval email:", emailErr);

@@ -11,6 +11,9 @@ import { prisma } from "./prisma";
 // ─── JSON RESPONSE HELPERS ────────────────────────────────────
 
 export function success(data: any = {}, status = 200) {
+  if (Array.isArray(data)) {
+    return NextResponse.json({ success: true, data }, { status });
+  }
   return NextResponse.json({ success: true, ...data }, { status });
 }
 

@@ -1,0 +1,89 @@
+{
+  "otps": [
+    {
+      "id": "2pj4usjam",
+      "target": "9399361193",
+      "hash": "1afc1476af01eb406166b913ab15d737888bcbf676ff11bc8fbb9ed9333daf90",
+      "type": "REGISTER_PHONE",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-07-04T00:29:58.954Z",
+      "createdAt": "2026-07-04T00:24:58.955Z",
+      "updatedAt": "2026-07-04T00:28:04.105Z",
+      "attempts": {
+        "increment": 1
+      }
+    },
+    {
+      "id": "537uuvers",
+      "target": "9399361193",
+      "hash": "1b9e4945c10d999a5c43442b79d0d285e80de3e52ed7a35f54c5e7cc1eae0bff",
+      "type": "REGISTER_PHONE",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-07-04T00:32:41.944Z",
+      "createdAt": "2026-07-04T00:27:41.947Z",
+      "updatedAt": "2026-07-04T00:27:41.947Z"
+    },
+    {
+      "id": "kgk5tvtun",
+      "target": "9399361193",
+      "hash": "d2edc2e98b68127c8c75305a469e17c59c7c2ea8d6c4bcf263a4f65c7da0be3a",
+      "type": "REGISTER_PHONE",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-07-04T00:33:42.182Z",
+      "createdAt": "2026-07-04T00:28:42.184Z",
+      "updatedAt": "2026-07-04T00:29:12.743Z",
+      "used": true
+    }
+  ],
+  "users": [
+    {
+      "id": "6ptb2madp",
+      "name": "Varun Sehgal",
+      "username": "varunx",
+      "email": "varun@arenax.gg",
+      "phone": "9399361193",
+      "password": "$2b$12$OBLnPR5TDQEL842BITpZr.ybRmA1f6Fv4ap5sIyo6xckha0MkQoLG",
+      "tag": "#OW3GAF",
+      "isPhoneVerified": true,
+      "createdAt": "2026-07-04T00:29:13.083Z",
+      "updatedAt": "2026-07-04T00:34:51.710Z",
+      "loginAttempts": 0,
+      "lockUntil": null
+    }
+  ],
+  "wallets": [
+    {
+      "id": "qrsw5u5f8",
+      "userId": "6ptb2madp",
+      "balance": 0,
+      "createdAt": "2026-07-04T00:29:13.084Z",
+      "updatedAt": "2026-07-04T00:29:13.084Z"
+    }
+  ],
+  "refreshTokens": [
+    {
+      "id": "zvct5zbev",
+      "userId": "6ptb2madp",
+      "tokenHash": "3f2e62d17f3a288dcf974439bd524eee209ce0088f0a8f7d1e2eca4e9356be2e",
+      "expiresAt": "2026-07-11T00:29:13.188Z",
+      "createdAt": "2026-07-04T00:29:13.188Z",
+      "updatedAt": "2026-07-04T00:29:13.188Z"
+    },
+    {
+      "id": "em16hn67l",
+      "userId": "6ptb2madp",
+      "tokenHash": "7105504747dff8e29af3c76c473d9a09e0f01d51e5b59ae5ee3d09927134c431",
+      "expiresAt": "2026-07-11T00:30:32.339Z",
+      "createdAt": "2026-07-04T00:30:32.340Z",
+      "updatedAt": "2026-07-04T00:30:32.340Z"
+    },
+    {
+      "id": "reto08sns",
+      "userId": "6ptb2madp",
+      "tokenHash": "40e759413f35815f4982fc09b376f496f229a35ceea6ada58014ece27e6eaef5",
+      "expiresAt": "2026-07-11T00:34:51.721Z",
+      "createdAt": "2026-07-04T00:34:51.721Z",
+      "updatedAt": "2026-07-04T00:34:51.721Z"
+    }
+  ]
+}

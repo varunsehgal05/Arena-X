@@ -13,6 +13,18 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: '/api/v1/users/wallet/:path*',
+        destination: '/api/v1/wallet/:path*',
+      },
+      {
+        source: '/api/v1/users/wallet',
+        destination: '/api/v1/wallet',
+      },
+    ];
+  },
 }
 
 module.exports = nextConfig

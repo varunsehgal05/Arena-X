@@ -132,7 +132,7 @@ export async function POST(
     });
     if (user && user.email && result.type === "withdrawal") {
       try {
-        const { sendWithdrawalRejectedEmail } = require("@/lib/email");
+        const { sendWithdrawalRejectedEmail } = await import("@/lib/email");
         await sendWithdrawalRejectedEmail(user.email, user.name || user.username, amountVal, note || "Rejected by administrator", withdrawal!.id);
       } catch (emailErr) {
         console.error("Failed to send rejection email:", emailErr);
