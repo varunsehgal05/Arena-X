@@ -4,12 +4,20 @@
 // ============================================================
 
 import { prisma } from "./prisma";
+import { sendOtpEmail } from "./email";
 import crypto from "crypto";
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 3;
+
+// In-memory cache for development/Postman testing to retrieve plain text OTPs
+const devOtpCache = new Map<string, string>();
+
+export function getDevLatestOtp(target: string): string | null {
+  return devOtpCache.get(target.toLowerCase()) || null;
+}
 
 export interface SendOtpResult {
   success: boolean;
@@ -33,7 +41,7 @@ export function generate6DigitCode(): string {
 
 export async function createAndSendOtp(
   target: string,
-  type: "REGISTER_PHONE" | "REGISTER_EMAIL" | "LOGIN_2FA" | "FORGOT_PASSWORD" | "VERIFY_EMAIL" | "VERIFY_PHONE",
+  type: "REGISTER_PHONE" | "REGISTER_EMAIL" | "LOGIN_2FA" | "FORGOT_PASSWORD" | "VERIFY_EMAIL" | "VERIFY_PHONE" | "WITHDRAW_CONFIRM",
   userId?: string
 ): Promise<SendOtpResult> {
   const now = new Date();
@@ -76,6 +84,19 @@ export async function createAndSendOtp(
   const hash = hashOtpCode(code);
   const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
+  if (process.env.NODE_ENV !== "production") {
+    devOtpCache.set(target.toLowerCase(), code);
+  }
+
+  let purposeMapped: "REGISTER" | "FORGOT_PASSWORD" | "EMAIL_VERIFY" | "WITHDRAW_CONFIRM" = "EMAIL_VERIFY";
+  if (type === "REGISTER_EMAIL" || type === "REGISTER_PHONE") {
+    purposeMapped = "REGISTER";
+  } else if (type === "FORGOT_PASSWORD") {
+    purposeMapped = "FORGOT_PASSWORD";
+  } else if (type === "WITHDRAW_CONFIRM") {
+    purposeMapped = "WITHDRAW_CONFIRM";
+  }
+
   // 4. Save to Database
   await prisma.otp.create({
     data: {
@@ -83,6 +104,7 @@ export async function createAndSendOtp(
       target,
       hash,
       type,
+      purpose: purposeMapped,
       expiresAt,
     },
   });
@@ -95,31 +117,15 @@ export async function createAndSendOtp(
     // Send email via Resend
     console.log(`[EMAIL OTP] To: ${target} | Code: ${code}`);
     try {
-      // Stub for Resend
-      if (process.env.RESEND_API_KEY) {
-        const from = process.env.EMAIL_FROM || "Arena X <onboarding@resend.dev>";
-        await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.RESEND_API_KEY}`
-          },
-          body: JSON.stringify({
-            from,
-            to: [target],
-            subject: `Arena X — OTP Verification Code`,
-            html: `<div style="font-family: sans-serif; padding: 20px; background: #0c0414; color: #fff; border: 1px solid #bc13fe; border-radius: 8px; max-width: 480px; margin: 0 auto;">
-              <h2 style="color: #bc13fe; margin-top: 0; text-align: center;">Arena X Verification</h2>
-              <p>Hello,</p>
-              <p>Your one-time password (OTP) for verification is:</p>
-              <div style="background: #110b1a; border: 1px solid #2e1c47; padding: 15px; border-radius: 6px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #ffffff; margin: 20px 0;">
-                ${code}
-              </div>
-              <p style="font-size: 0.85rem; color: #94a3b8;">This code is valid for 5 minutes. If you did not request this code, please ignore this email.</p>
-            </div>`
-          })
-        });
+      let purposeMapped: "REGISTER" | "FORGOT_PASSWORD" | "EMAIL_VERIFY" | "WITHDRAW_CONFIRM" = "EMAIL_VERIFY";
+      if (type === "REGISTER_EMAIL" || type === "REGISTER_PHONE") {
+        purposeMapped = "REGISTER";
+      } else if (type === "FORGOT_PASSWORD") {
+        purposeMapped = "FORGOT_PASSWORD";
+      } else if (type === "WITHDRAW_CONFIRM") {
+        purposeMapped = "WITHDRAW_CONFIRM";
       }
+      await sendOtpEmail(target, code, purposeMapped);
     } catch (err) {
       console.error("Failed to send email OTP:", err);
     }
@@ -149,7 +155,7 @@ export async function createAndSendOtp(
 
 export async function verifyOtpCode(
   target: string,
-  type: "REGISTER_PHONE" | "REGISTER_EMAIL" | "LOGIN_2FA" | "FORGOT_PASSWORD" | "VERIFY_EMAIL" | "VERIFY_PHONE",
+  type: "REGISTER_PHONE" | "REGISTER_EMAIL" | "LOGIN_2FA" | "FORGOT_PASSWORD" | "VERIFY_EMAIL" | "VERIFY_PHONE" | "WITHDRAW_CONFIRM",
   userInput: string
 ): Promise<{ success: boolean; message: string }> {
   const now = new Date();

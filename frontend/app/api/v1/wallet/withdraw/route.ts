@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, validate, success, error } from "@/lib/api-helpers";
 import { withdrawSchema } from "@/lib/validators";
 import { encrypt } from "@/lib/encryption";
+import { createAndSendOtp, verifyOtpCode } from "@/lib/otp-service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +24,36 @@ export async function POST(req: NextRequest) {
 
     if (amount <= 0) {
       return error("Amount must be greater than zero.");
+    }
+
+    const isLargeWithdrawal = Number(amount) >= 5000;
+    const { otpCode } = body;
+
+    if (isLargeWithdrawal) {
+      const user = await prisma.user.findUnique({
+        where: { id: auth.user.userId }
+      });
+      if (!user || !user.email) {
+        return error("Email address is required for withdrawal security verification.");
+      }
+
+      if (!otpCode) {
+        // Send OTP
+        const otpResult = await createAndSendOtp(user.email, "WITHDRAW_CONFIRM", user.id);
+        if (!otpResult.success) {
+          return error(otpResult.message);
+        }
+        return success({
+          requiresOtp: true,
+          message: "A verification code has been sent to your email to confirm this large withdrawal.",
+        });
+      }
+
+      // Verify OTP
+      const verifyResult = await verifyOtpCode(user.email, "WITHDRAW_CONFIRM", otpCode);
+      if (!verifyResult.success) {
+        return error(verifyResult.message, 400);
+      }
     }
 
     const encryptedAccount = accountNumber ? encrypt(accountNumber) : undefined;

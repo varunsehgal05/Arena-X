@@ -398,4 +398,113 @@ router.delete('/posts/:postId', adminOnly, async (req, res, next) => {
   }
 });
 
+// @desc    Get all ban appeals
+// @route   GET /api/admin/appeals
+// @access  Private/Admin
+router.get('/appeals', adminOnly, async (req, res, next) => {
+  try {
+    const { BanAppeal } = require('../models/index');
+    const { status } = req.query; // e.g. PENDING, APPROVED, REJECTED
+    const query = status ? { status } : {};
+
+    const appeals = await BanAppeal.find(query)
+      .populate('user', 'name username email phone bannedReason')
+      .sort('-createdAt');
+
+    res.json({
+      success: true,
+      data: appeals
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Resolve a ban appeal (Approve / Reject)
+// @route   PATCH /api/admin/appeals/:id
+// @access  Private/Admin
+router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
+  try {
+    const { action, notes } = req.body; // action: 'APPROVE' or 'REJECT'
+    if (action !== 'APPROVE' && action !== 'REJECT') {
+      return res.status(400).json({ success: false, message: 'Action must be APPROVE or REJECT' });
+    }
+
+    const { BanAppeal, ChatViolation } = require('../models/index');
+    const appeal = await BanAppeal.findById(req.params.id);
+    if (!appeal) {
+      return res.status(404).json({ success: false, message: 'Ban appeal not found' });
+    }
+
+    if (appeal.status !== 'PENDING') {
+      return res.status(400).json({ success: false, message: 'This appeal has already been resolved' });
+    }
+
+    // Update appeal status
+    appeal.status = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+    appeal.adminNotes = notes || '';
+    appeal.reviewedBy = req.user._id;
+    await appeal.save();
+
+    const db = require('../utils/db');
+
+    if (action === 'APPROVE') {
+      // 1. Reinstate user in MongoDB
+      const User = require('../models/User');
+      const user = await User.findById(appeal.user);
+      if (user) {
+        user.banned = false;
+        user.bannedReason = '';
+        user.conductRecord = { warnings: 0 };
+        await user.save();
+      }
+
+      // 2. Clear violations in MongoDB
+      await ChatViolation.deleteMany({ user: appeal.user });
+
+      // 3. Reinstate user in PostgreSQL
+      try {
+        await db.query(
+          'UPDATE users SET banned = false, "bannedReason" = NULL, warnings = 0 WHERE id = $1',
+          [appeal.user.toString()]
+        );
+        // Clear violations in PostgreSQL
+        await db.query('DELETE FROM chat_violations WHERE "userId" = $1', [appeal.user.toString()]);
+      } catch (pgErr) {
+        console.warn("PostgreSQL user reinstatement failed:", pgErr.message);
+      }
+    }
+
+    // Try updating PostgreSQL appeal status
+    try {
+      const pgAppealStatus = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      await db.query(
+        'UPDATE ban_appeals SET status = $2::"BanAppealStatus", admin_notes = $3, reviewed_by = $4, updated_at = NOW() WHERE id = $1',
+        [appeal.id || req.params.id, pgAppealStatus, notes || '', req.user._id.toString()]
+      );
+    } catch (pgErr) {
+      console.warn("PostgreSQL ban appeal status update failed:", pgErr.message);
+    }
+
+    // Create system notification
+    const Notification = require('../models/Notification');
+    await Notification.create({
+      user: appeal.user,
+      type: 'system',
+      title: action === 'APPROVE' ? 'Ban Appeal Approved' : 'Ban Appeal Rejected',
+      message: action === 'APPROVE' 
+        ? 'Congratulations! Your appeal was approved and your account has been reinstated.' 
+        : `Your appeal has been rejected. Admin notes: ${notes || 'No details provided.'}`,
+    });
+
+    res.json({
+      success: true,
+      message: `Appeal successfully ${action === 'APPROVE' ? 'approved and user reinstated' : 'rejected'}.`,
+      appeal
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

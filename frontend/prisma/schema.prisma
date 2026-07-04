@@ -37,6 +37,7 @@ enum OtpType {
   FORGOT_PASSWORD
   VERIFY_EMAIL
   VERIFY_PHONE
+  WITHDRAW_CONFIRM
 }
 
 enum TransactionType {
@@ -245,6 +246,7 @@ model User {
   blockedUsers      BlockedUser[]   @relation("Blocker")
   blockedBy         BlockedUser[]   @relation("Blocked")
   prizeDistributions PrizeDistribution[]
+  banAppeals         BanAppeal[]
 
 
   // Chats
@@ -962,4 +964,19 @@ model PrizeDistribution {
   transaction  Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
   @@map("prize_distributions")
+}
+
+model BanAppeal {
+  id          String    @id @default(cuid())
+  userId      String
+  reason      String    @db.Text
+  status      String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  adminNotes  String?   @db.Text
+  reviewedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ban_appeals")
 }

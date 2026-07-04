@@ -37,6 +37,10 @@ export async function POST(req: NextRequest) {
       return error("Invalid credentials.");
     }
 
+    if (user.banned) {
+      return error(user.bannedReason || "Your account has been permanently suspended.", 403);
+    }
+
     const now = new Date();
 
     // 1. Lockout check

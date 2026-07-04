@@ -113,14 +113,14 @@ export const api = {
     },
 
     sendRegisterOtp: async (email: string, username: string) => {
-      return apiFetch<any>("/auth/register/send-otp", {
+      return apiFetch<any>("/auth/register/send-email-otp", {
         method: "POST",
         body: JSON.stringify({ email, username }),
       });
     },
 
     sendRegisterMobileOtp: async (phone: string, username: string, channel: string) => {
-      return apiFetch<any>("/auth/register/send-mobile-otp", {
+      return apiFetch<any>("/auth/register/send-phone-otp", {
         method: "POST",
         body: JSON.stringify({ phone, username, channel }),
       });

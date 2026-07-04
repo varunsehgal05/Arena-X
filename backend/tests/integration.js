@@ -971,6 +971,92 @@ async function main() {
     assert.strictEqual(res2.status, 200);
   });
 
+  await run(nextId() + ' Ban appeal submission and resolution', async () => {
+    const badUser = await registerUser('AppealingUser');
+    // Warning 1, 2, 3 to trigger ban
+    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword chutiya' } });
+    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword bhenchod' } });
+    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword gandu' } });
+
+    // Submit appeal
+    const appealRes = await req('POST', '/auth/appeal', {
+      body: { username: badUser.username, password: badUser.password, reason: 'I am sorry and will comply with rules' }
+    });
+    assert.strictEqual(appealRes.status, 201);
+    const appealId = appealRes.json.appeal._id || appealRes.json.appeal.id;
+    assert.ok(appealId);
+
+    // Duplicate appeal fails
+    const dupRes = await req('POST', '/auth/appeal', {
+      body: { username: badUser.username, password: badUser.password, reason: 'Please unban' }
+    });
+    assert.strictEqual(dupRes.status, 400);
+
+    // List appeals as admin
+    const listRes = await req('GET', '/admin/appeals', { token: admin });
+    assert.strictEqual(listRes.status, 200);
+    const found = listRes.json.data.find(a => String(a._id || a.id) === String(appealId));
+    assert.ok(found);
+
+    // Resolve appeal
+    const resolveRes = await req('PATCH', `/admin/appeals/${appealId}`, {
+      token: admin,
+      body: { action: 'APPROVE', notes: 'Allowed back for first strike appeal.' }
+    });
+    assert.strictEqual(resolveRes.status, 200);
+
+    // Verify user is reinstated and unbanned
+    const loginRes = await req('POST', '/auth/login', {
+      body: { identifier: badUser.email, password: badUser.password }
+    });
+    assert.strictEqual(loginRes.status, 200);
+  });
+
+  await run(nextId() + ' Secure tournament lobby details set and fetch', async () => {
+    // Use admin token (admin has host/admin permissions)
+    const User = require('../models/User');
+    const hostUser = await registerUser('LobbyHost');
+    await User.findByIdAndUpdate(hostUser.user.id, { role: 'host' });
+    const hostLogin = await login(hostUser.email, hostUser.password);
+    const hToken = hostLogin.token;
+
+    // Create tournament
+    const tRes = await req('POST', '/tournaments', {
+      token: hToken,
+      body: {
+        title: 'Cyber Lobby Battle',
+        game: 'CODM',
+        mode: '5v5 MP',
+        entryFee: 0,
+        prizePool: 1000,
+        maxTeams: 8,
+        startsAt: new Date(Date.now() + 3600000).toISOString()
+      }
+    });
+    assert.strictEqual(tRes.status, 201);
+    const tId = tRes.json.data._id || tRes.json.data.id;
+    assert.ok(tId);
+
+    // Set secure lobby details
+    const setRes = await req('POST', `/tournaments/${tId}/lobby`, {
+      token: hToken,
+      body: { roomId: 'CYBER-ROOM-99', roomPassword: 'DECRYPT-ME-123' }
+    });
+    assert.strictEqual(setRes.status, 200);
+    const lobbyToken = setRes.json.token;
+    assert.ok(lobbyToken);
+
+    // Fetch without token fails
+    const failRes = await req('GET', `/tournaments/${tId}/lobby`, { token: hToken });
+    assert.strictEqual(failRes.status, 401);
+
+    // Fetch with correct token decrypts successfully
+    const getRes = await req('GET', `/tournaments/${tId}/lobby?token=${lobbyToken}`, { token: hToken });
+    assert.strictEqual(getRes.status, 200);
+    assert.strictEqual(getRes.json.roomId, 'CYBER-ROOM-99');
+    assert.strictEqual(getRes.json.roomPassword, 'DECRYPT-ME-123');
+  });
+
   console.log('\n────────────────────────────────');
   console.log(`Results: ${passed} passed, ${failed} failed (${tc} total)`);
   console.log('────────────────────────────────\n');

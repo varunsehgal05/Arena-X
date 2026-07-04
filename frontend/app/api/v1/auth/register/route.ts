@@ -81,6 +81,15 @@ export async function POST(req: NextRequest) {
       return user;
     });
 
+    if (newUser.email) {
+      try {
+        const { sendWelcomeEmail } = require("@/lib/email");
+        await sendWelcomeEmail(newUser.email, newUser.name || newUser.username);
+      } catch (emailErr) {
+        console.error("Failed to send welcome email:", emailErr);
+      }
+    }
+
     // 6. Sign JWT and Set Cookies
     const accessToken = await signAccessToken({ userId: newUser.id, role: newUser.role });
     const refreshToken = await signRefreshToken({ userId: newUser.id });

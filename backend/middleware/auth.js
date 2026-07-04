@@ -17,11 +17,34 @@ exports.protect = async (req, res, next) => {
     }
 
     // 1. Fetch user from PostgreSQL (Source of Truth for Auth/Bans)
-    const { rows } = await db.query('SELECT * FROM users WHERE id = $1 LIMIT 1', [userId]);
-    const pgUser = rows[0];
+    let pgUser;
+    try {
+      const { rows } = await db.query('SELECT * FROM users WHERE id = $1 LIMIT 1', [userId]);
+      pgUser = rows[0];
+    } catch (pgErr) {
+      console.warn("PostgreSQL query failed. Falling back to MongoDB for auth state:", pgErr.message);
+    }
 
     if (!pgUser) {
-      return res.status(401).json({ success: false, message: 'User not found in PostgreSQL' });
+      // Fallback: Try to find user in MongoDB
+      const mongoUser = await User.findById(userId);
+      if (!mongoUser) {
+        return res.status(401).json({ success: false, message: 'User not found' });
+      }
+      pgUser = {
+        id: mongoUser._id,
+        name: mongoUser.name,
+        username: mongoUser.username,
+        tag: mongoUser.tag,
+        email: mongoUser.email,
+        phone: mongoUser.phone,
+        password: mongoUser.password,
+        role: mongoUser.role ? mongoUser.role.toUpperCase() : 'PLAYER',
+        banned: mongoUser.banned || false,
+        bannedReason: mongoUser.bannedReason || '',
+        isEmailVerified: mongoUser.isEmailVerified || false,
+        isPhoneVerified: mongoUser.isPhoneVerified || false,
+      };
     }
 
     if (pgUser.banned) {

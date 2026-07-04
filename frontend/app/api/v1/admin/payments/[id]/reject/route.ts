@@ -115,7 +115,8 @@ export async function POST(
     });
 
     const targetUserId = deposit ? deposit.userId : withdrawal!.userId;
-    const amountFormatted = (((deposit ? deposit.amount : withdrawal!.amount) || 0) / 100).toFixed(2);
+    const amountVal = Number(deposit ? deposit.amount : withdrawal!.amount) || 0;
+    const amountFormatted = amountVal.toFixed(2);
     
     await prisma.notification.create({
       data: {
@@ -125,6 +126,18 @@ export async function POST(
         message: `Your payment request of ₹${amountFormatted} has been rejected. Note: ${note || "No details provided"}`,
       },
     });
+
+    const user = await prisma.user.findUnique({
+      where: { id: targetUserId }
+    });
+    if (user && user.email && result.type === "withdrawal") {
+      try {
+        const { sendWithdrawalRejectedEmail } = require("@/lib/email");
+        await sendWithdrawalRejectedEmail(user.email, user.name || user.username, amountVal, note || "Rejected by administrator", withdrawal!.id);
+      } catch (emailErr) {
+        console.error("Failed to send rejection email:", emailErr);
+      }
+    }
 
     return success({
       message: `${result.type === "deposit" ? "Deposit" : "Withdrawal"} request rejected successfully.`,

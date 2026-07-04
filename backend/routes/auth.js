@@ -27,4 +27,76 @@ router.post('/reset-password', resetPassword);
 router.post('/profile/send-email-otp', protect, sendProfileEmailOTP);
 router.post('/profile/verify-email-otp', protect, verifyProfileEmailOTP);
 
+// @desc    Submit a ban appeal
+// @route   POST /api/auth/appeal
+// @access  Public (credentials required)
+router.post('/appeal', async (req, res, next) => {
+  try {
+    const { username, password, reason } = req.body;
+    if (!username || !password || !reason) {
+      return res.status(400).json({ success: false, message: 'Username, password, and appeal reason are required.' });
+    }
+
+    // 1. Authenticate user from Mongoose first (robust for both offline mock and live mode)
+    const User = require('../models/User');
+    const user = await User.findOne({ username: username.toLowerCase() }).select('+password');
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Invalid credentials.' });
+    }
+
+    // 2. Verify password
+    const bcrypt = require('bcryptjs');
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, message: 'Invalid credentials.' });
+    }
+
+    // 3. Verify if user is banned
+    if (!user.banned) {
+      return res.status(400).json({ success: false, message: 'This user account is not banned.' });
+    }
+
+    // 4. Check if pending appeal exists in Mongoose
+    const { BanAppeal } = require('../models/index');
+    const existingAppeal = await BanAppeal.findOne({ user: user._id, status: 'PENDING' });
+    if (existingAppeal) {
+      return res.status(400).json({ success: false, message: 'You already have a pending appeal submission.' });
+    }
+
+    // 5. Create appeal in Mongoose (for Mongoose-mock / local staging)
+    const appeal = await BanAppeal.create({
+      user: user._id,
+      reason,
+      status: 'PENDING',
+    });
+
+    // 6. Try to save appeal in PostgreSQL
+    const db = require('../utils/db');
+    try {
+      const pgUserRes = await db.query('SELECT id FROM users WHERE id = $1 LIMIT 1', [user._id.toString()]);
+      if (pgUserRes.rows.length > 0) {
+        const pgExisting = await db.query('SELECT id FROM ban_appeals WHERE user_id = $1 AND status = \'PENDING\' LIMIT 1', [user._id.toString()]);
+        if (pgExisting.rows.length === 0) {
+          const crypto = require('crypto');
+          const appealId = crypto.randomUUID();
+          await db.query(
+            'INSERT INTO ban_appeals (id, user_id, reason, status, created_at, updated_at) VALUES ($1, $2, $3, \'PENDING\', NOW(), NOW())',
+            [appealId, user._id.toString(), reason]
+          );
+        }
+      }
+    } catch (pgErr) {
+      console.warn("PostgreSQL ban appeal insert skipped/failed:", pgErr.message);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Your ban appeal has been submitted successfully for admin review.',
+      appeal
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

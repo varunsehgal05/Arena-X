@@ -115,7 +115,8 @@ export async function POST(
     });
 
     const targetUserId = deposit ? deposit.userId : withdrawal!.userId;
-    const amountFormatted = (((deposit ? deposit.amount : withdrawal!.amount) || 0) / 100).toFixed(2);
+    const amountVal = Number(deposit ? deposit.amount : withdrawal!.amount) || 0;
+    const amountFormatted = amountVal.toFixed(2);
     
     await prisma.notification.create({
       data: {
@@ -125,6 +126,18 @@ export async function POST(
         message: `Your payment request of ₹${amountFormatted} has been approved and processed.`,
       },
     });
+
+    const user = await prisma.user.findUnique({
+      where: { id: targetUserId }
+    });
+    if (user && user.email && result.type === "withdrawal") {
+      try {
+        const { sendWithdrawalApprovedEmail } = require("@/lib/email");
+        await sendWithdrawalApprovedEmail(user.email, user.name || user.username, amountVal, withdrawal!.id);
+      } catch (emailErr) {
+        console.error("Failed to send approval email:", emailErr);
+      }
+    }
 
     return success({
       message: `${result.type === "deposit" ? "Deposit" : "Withdrawal"} request approved successfully.`,

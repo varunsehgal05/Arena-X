@@ -139,6 +139,14 @@ const ChatViolationSchema = new mongoose.Schema({
   isBannedAtThisStep: { type: Boolean, default: false }
 }, { timestamps: true });
 
+const BanAppealSchema = new mongoose.Schema({
+  user:       { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  reason:     { type: String, required: true },
+  status:     { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+  adminNotes: String,
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+}, { timestamps: true });
+
 module.exports = {
   WalletTransaction:  mongoose.model('WalletTransaction', WalletTransactionSchema),
   Scrim:              mongoose.model('Scrim', ScrimSchema),
@@ -150,6 +158,7 @@ module.exports = {
   VideoPost:          mongoose.model('VideoPost', VideoPostSchema),
   CommentaryBooking:  mongoose.model('CommentaryBooking', CommentaryBookingSchema),
   ChatViolation:      mongoose.model('ChatViolation', ChatViolationSchema),
+  BanAppeal:          mongoose.model('BanAppeal', BanAppealSchema),
   GroupChat:          require('./GroupChat'),
 };
 
