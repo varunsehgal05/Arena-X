@@ -60,30 +60,5 @@
       "updatedAt": "2026-07-04T00:29:13.084Z"
     }
   ],
-  "refreshTokens": [
-    {
-      "id": "zvct5zbev",
-      "userId": "6ptb2madp",
-      "tokenHash": "3f2e62d17f3a288dcf974439bd524eee209ce0088f0a8f7d1e2eca4e9356be2e",
-      "expiresAt": "2026-07-11T00:29:13.188Z",
-      "createdAt": "2026-07-04T00:29:13.188Z",
-      "updatedAt": "2026-07-04T00:29:13.188Z"
-    },
-    {
-      "id": "em16hn67l",
-      "userId": "6ptb2madp",
-      "tokenHash": "7105504747dff8e29af3c76c473d9a09e0f01d51e5b59ae5ee3d09927134c431",
-      "expiresAt": "2026-07-11T00:30:32.339Z",
-      "createdAt": "2026-07-04T00:30:32.340Z",
-      "updatedAt": "2026-07-04T00:30:32.340Z"
-    },
-    {
-      "id": "reto08sns",
-      "userId": "6ptb2madp",
-      "tokenHash": "40e759413f35815f4982fc09b376f496f229a35ceea6ada58014ece27e6eaef5",
-      "expiresAt": "2026-07-11T00:34:51.721Z",
-      "createdAt": "2026-07-04T00:34:51.721Z",
-      "updatedAt": "2026-07-04T00:34:51.721Z"
-    }
-  ]
+  "refreshTokens": []
 }

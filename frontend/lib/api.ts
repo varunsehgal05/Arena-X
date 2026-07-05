@@ -127,7 +127,9 @@ export const api = {
     },
 
     forgotPassword: async (params: string | { email: string; method?: string; channel?: string }) => {
-      const body = typeof params === "string" ? { email: params } : params;
+      const body = typeof params === "string"
+        ? { identifier: params }
+        : { identifier: params.email, method: params.method, channel: params.channel };
       return apiFetch<any>("/auth/forgot-password", {
         method: "POST",
         body: JSON.stringify(body),
@@ -149,9 +151,10 @@ export const api = {
     },
 
     resetPassword: async (data: { email: string; code: string; newPassword: string }) => {
+      const { email, ...rest } = data;
       const result = await apiFetch<any>("/auth/reset-password", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({ identifier: email, ...rest }),
       });
       if (result.token && typeof window !== "undefined") {
         localStorage.setItem("token", result.token);

@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
+import mongoose from "mongoose";
 
 const realPrisma = new PrismaClient({
   log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
@@ -19,7 +20,40 @@ if (useMock) {
 
 const mockFilePath = path.join(process.cwd(), "prisma", "local-mock-db.json");
 
-function loadMockDb(): Record<string, any> {
+let mockDbModel: any = null;
+
+async function getMockDbModel() {
+  if (mockDbModel) return mockDbModel;
+  const mongoUri = process.env.MONGO_URI;
+  if (!mongoUri) return null;
+
+  try {
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(mongoUri);
+    }
+    const schema = new mongoose.Schema({
+      key: { type: String, required: true, unique: true },
+      data: { type: mongoose.Schema.Types.Mixed, default: {} }
+    }, { timestamps: true });
+    mockDbModel = mongoose.models.PrismaMockDb || mongoose.model("PrismaMockDb", schema);
+    return mockDbModel;
+  } catch (err) {
+    console.error("Failed to connect to MongoDB for mock db:", err);
+    return null;
+  }
+}
+
+async function loadMockDb(): Promise<Record<string, any>> {
+  try {
+    const Model = await getMockDbModel();
+    if (Model) {
+      const doc = await Model.findOne({ key: "arena_x_mock_db" });
+      if (doc) return doc.data || {};
+    }
+  } catch (err) {
+    console.error("Failed to load mock db from MongoDB:", err);
+  }
+
   if (!fs.existsSync(mockFilePath)) {
     const dir = path.dirname(mockFilePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -33,11 +67,24 @@ function loadMockDb(): Record<string, any> {
   }
 }
 
-function saveMockDb(db: any) {
+async function saveMockDb(db: any) {
+  try {
+    const Model = await getMockDbModel();
+    if (Model) {
+      await Model.findOneAndUpdate(
+        { key: "arena_x_mock_db" },
+        { data: db },
+        { upsert: true, new: true }
+      );
+    }
+  } catch (err) {
+    console.error("Failed to save mock db to MongoDB:", err);
+  }
+
   try {
     fs.writeFileSync(mockFilePath, JSON.stringify(db, null, 2), "utf8");
   } catch (err) {
-    console.error("Failed to save mock db:", err);
+    console.error("Failed to save mock db to local file:", err);
   }
 }
 
@@ -141,7 +188,7 @@ const createModelProxy = (modelName: string) => {
           }
         }
         
-        const db = loadMockDb();
+        const db = await loadMockDb();
         const pluralKey = `${modelName}s`;
         if (!db[pluralKey]) db[pluralKey] = [];
         const collection = db[pluralKey];
@@ -192,7 +239,7 @@ const createModelProxy = (modelName: string) => {
             updatedAt: new Date().toISOString(),
           };
           collection.push(newItem);
-          saveMockDb(db);
+          await saveMockDb(db);
           return parseDates(newItem);
         }
         
@@ -208,7 +255,7 @@ const createModelProxy = (modelName: string) => {
             updatedAt: new Date().toISOString(),
           };
           collection[itemIndex] = updatedItem;
-          saveMockDb(db);
+          await saveMockDb(db);
           return parseDates(updatedItem);
         }
 
@@ -219,7 +266,7 @@ const createModelProxy = (modelName: string) => {
             throw new Error(`Record not found for delete in model ${modelName}`);
           }
           const deleted = collection.splice(itemIndex, 1)[0];
-          saveMockDb(db);
+          await saveMockDb(db);
           return parseDates(deleted);
         }
         
@@ -227,7 +274,7 @@ const createModelProxy = (modelName: string) => {
           const initialLen = collection.length;
           db[pluralKey] = collection.filter((x: any) => !matchesQuery(x, params.where));
           const deletedCount = initialLen - db[pluralKey].length;
-          saveMockDb(db);
+          await saveMockDb(db);
           return { count: deletedCount };
         }
         
