@@ -2,6 +2,10 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
+// Validate environment variables before starting
+const { validateEnv } = require('./utils/envValidator');
+validateEnv();
+
 if (process.env.MOCK_DB === 'true') {
   const Module = require('module');
   const originalRequire = Module.prototype.require;
@@ -22,16 +26,44 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
+// Import middleware and utilities
+const requestIdMiddleware = require('./middleware/requestId');
+const { sanitizeBodyMiddleware } = require('./utils/sanitizer');
+const { createErrorResponse, logError } = require('./utils/errorHandler');
+
 const app = express();
 
 // ── Security & Middleware ──
-app.use(helmet());
+// Add request ID for tracing
+app.use(requestIdMiddleware);
+
+// Enhanced Helmet security headers
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+    },
+  },
+  hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  frameOptions: { action: 'DENY' },
+}));
+
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:3000',
   credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
 }));
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Sanitize all inputs
+app.use(sanitizeBodyMiddleware);
+
 if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
 
 // ── Health check ──
@@ -63,22 +95,32 @@ app.use('/api/clips',         require('./routes/clips'));
 
 // ── 404 handler ──
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });
+  res.status(404).json({ 
+    success: false, 
+    message: `Route ${req.originalUrl} not found`,
+    requestId: req.id,
+  });
 });
 
 // ── Global error handler ──
 app.use((err, req, res, next) => {
-  console.error('❌ Error:', err.message);
-  res.status(err.status || 500).json({ success: false, message: err.message || 'Server Error' });
+  logError(err, req, req.id);
+  
+  const isDev = process.env.NODE_ENV === 'development';
+  const errorResponse = createErrorResponse(err, isDev);
+  errorResponse.requestId = req.id;
+  
+  res.status(err.statusCode || 500).json(errorResponse);
 });
 
 // ── MongoDB + Start ──
 const PORT = process.env.PORT || 5000;
+let server;
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('✅ MongoDB connected');
-    app.listen(PORT, () => {
+    server = app.listen(PORT, () => {
       console.log(`🚀 ARENA X API running on http://localhost:${PORT}`);
       console.log(`   Health: http://localhost:${PORT}/api/health`);
     });
@@ -87,5 +129,27 @@ mongoose.connect(process.env.MONGO_URI)
     console.error('❌ MongoDB connection failed:', err.message);
     process.exit(1);
   });
+
+// ── Graceful Shutdown ──
+async function gracefulShutdown() {
+  console.log('\n📋 Graceful shutdown initiated...');
+  
+  if (server) {
+    server.close(async () => {
+      console.log('✅ Server closed');
+      try {
+        await mongoose.disconnect();
+        console.log('✅ MongoDB disconnected');
+        process.exit(0);
+      } catch (err) {
+        console.error('❌ Error during shutdown:', err);
+        process.exit(1);
+      }
+    });
+  }
+}
+
+process.on('SIGTERM', gracefulShutdown);
+process.on('SIGINT', gracefulShutdown);
 
 module.exports = app;

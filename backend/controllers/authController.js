@@ -2,20 +2,28 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
 const { sendMockEmail, sendMockSMS } = require('../utils/notifications');
+const otpManager = require('../utils/otpManager');
+const rateLimiter = require('../utils/rateLimiter');
+const { AppError } = require('../utils/errorHandler');
 
 const signToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
 
-// In-memory registration OTP store
-const registrationOTPs = new Map();
-const registrationMobileOTPs = new Map();
-
 // POST /api/auth/register/send-mobile-otp
-exports.sendRegistrationMobileOTP = async (req, res) => {
+exports.sendRegistrationMobileOTP = async (req, res, next) => {
   try {
     const { phone, username, channel } = req.body;
     if (!phone || !username) {
       return res.status(400).json({ success: false, message: 'Provide phone and username' });
+    }
+
+    // Rate limit: 3 OTP requests per 15 minutes per phone
+    const isLimited = await rateLimiter.isLimited(phone, 'otp_mobile', 3, 900);
+    if (isLimited) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many OTP requests. Please try again later.',
+      });
     }
 
     // Check if user already exists
@@ -25,12 +33,8 @@ exports.sendRegistrationMobileOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
 
-    // Generate secure 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 1000000).toString();
-    registrationMobileOTPs.set(phone, {
-      code: otpCode,
-      expires: Date.now() + 10 * 60 * 1000 // 10 minutes expiry
-    });
+    // Generate and store OTP in Redis with 10-minute expiry
+    const otpCode = await otpManager.generateAndStore(phone, 'registration_mobile', 600);
 
     // Send OTP to phone
     const { sendTwilioMessage } = require('../utils/twilio');
@@ -41,19 +45,27 @@ exports.sendRegistrationMobileOTP = async (req, res) => {
     res.status(200).json({
       success: true,
       message: `Verification code sent to your phone via ${isWhatsApp ? 'WhatsApp' : 'SMS'}.`,
-      otpCode
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    next(err);
   }
 };
 
 // POST /api/auth/register/send-otp
-exports.sendRegistrationOTP = async (req, res) => {
+exports.sendRegistrationOTP = async (req, res, next) => {
   try {
     const { email, username } = req.body;
     if (!email || !username) {
       return res.status(400).json({ success: false, message: 'Provide email and username' });
+    }
+
+    // Rate limit: 3 OTP requests per 15 minutes per email
+    const isLimited = await rateLimiter.isLimited(email.toLowerCase(), 'otp_email', 3, 900);
+    if (isLimited) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many OTP requests. Please try again later.',
+      });
     }
 
     // Check if user already exists
@@ -63,12 +75,8 @@ exports.sendRegistrationOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
 
-    // Generate secure 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 1000000).toString();
-    registrationOTPs.set(email.toLowerCase(), {
-      code: otpCode,
-      expires: Date.now() + 10 * 60 * 1000 // 10 minutes expiry
-    });
+    // Generate and store OTP in Redis with 10-minute expiry
+    const otpCode = await otpManager.generateAndStore(email.toLowerCase(), 'registration_email', 600);
 
     // Send OTP to email
     await sendMockEmail(
@@ -82,16 +90,25 @@ exports.sendRegistrationOTP = async (req, res) => {
       message: 'Verification code sent to your email.'
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    next(err);
   }
 };
 
 // POST /api/auth/register
-exports.register = async (req, res) => {
+exports.register = async (req, res, next) => {
   try {
     const { name, username, email, phone, password, code, mobileCode } = req.body;
     if (!name || !username || !password || (!email && !phone)) {
       return res.status(400).json({ success: false, message: 'Provide name, username, password, and email or phone' });
+    }
+
+    // Rate limit: 5 register attempts per 15 minutes per IP
+    const isLimited = await rateLimiter.isLimited(req.ip || req.connection.remoteAddress, 'register', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many registration attempts. Please try again later.',
+      });
     }
 
     // Enforce OTP code check for phone registration (which is compulsory) unless in test environment
@@ -99,12 +116,10 @@ exports.register = async (req, res) => {
       if (!mobileCode) {
         return res.status(400).json({ success: false, message: 'Mobile verification OTP code is required' });
       }
-      const stored = registrationMobileOTPs.get(phone);
-      if (!stored || stored.code !== mobileCode.trim() || stored.expires < Date.now()) {
+      const isValidOTP = await otpManager.verify(phone, mobileCode, 'registration_mobile');
+      if (!isValidOTP) {
         return res.status(400).json({ success: false, message: 'Invalid or expired mobile verification code' });
       }
-      // Clean up the used OTP
-      registrationMobileOTPs.delete(phone);
     }
 
     const queryConditions = [{ username: username.toLowerCase() }];
@@ -142,15 +157,24 @@ exports.register = async (req, res) => {
 
     res.status(201).json({ success: true, token, user: { id: user._id, name: user.name, username: user.username, tag: user.tag, role: user.role } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    next(err);
   }
 };
 
 // POST /api/auth/login
-exports.login = async (req, res) => {
+exports.login = async (req, res, next) => {
   try {
     const { identifier, password } = req.body; // identifier = email or phone or username
     if (!identifier || !password) return res.status(400).json({ success: false, message: 'Provide identifier and password' });
+
+    // Rate limit: 5 login attempts per 15 minutes per identifier
+    const isLimited = await rateLimiter.isLimited(identifier.toLowerCase(), 'login', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many login attempts. Account temporarily locked. Please try again later.',
+      });
+    }
 
     const user = await User.findOne({
       $or: [{ email: identifier.toLowerCase() }, { phone: identifier }, { username: identifier.toLowerCase() }]

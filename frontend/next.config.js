@@ -7,11 +7,9 @@ const nextConfig = {
       { protocol: 'https', hostname: 'ui-avatars.com' },
     ],
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // TypeScript: enforce strict checking during builds
   typescript: {
-    ignoreBuildErrors: true,
+    tsconfigPath: './tsconfig.json',
   },
   async rewrites() {
     return [
