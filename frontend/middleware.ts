@@ -33,10 +33,19 @@ const PROTECTED_ROUTES = [
   "/admin",
 ];
 
-const ALLOWED_ORIGINS = [
+// Build allowed origins dynamically from env
+const ALLOWED_ORIGINS: string[] = [
   "http://localhost:3000",
   "https://localhost:3000",
 ];
+// Add production frontend URL(s) from env
+if (process.env.NEXT_PUBLIC_SITE_URL) {
+  ALLOWED_ORIGINS.push(process.env.NEXT_PUBLIC_SITE_URL);
+}
+// Add any Vercel preview URLs
+if (process.env.VERCEL_URL) {
+  ALLOWED_ORIGINS.push(`https://${process.env.VERCEL_URL}`);
+}
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

@@ -8,7 +8,7 @@ const assert = require('assert');
 
 process.env.PORT = '5002';
 process.env.MOCK_DB = 'true';
-process.env.JWT_SECRET = 'testsecret';
+process.env.JWT_SECRET = 'testsecret_longer_key_for_jwt_32char';
 process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://mock';
 process.env.CLIENT_URL = 'http://localhost:3000';

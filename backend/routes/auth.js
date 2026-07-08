@@ -3,6 +3,7 @@ const router = express.Router();
 const { 
   register, 
   login, 
+  logout,
   getMe, 
   forgotPassword, 
   resetPassword, 
@@ -19,6 +20,7 @@ router.post('/register/send-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
 router.post('/login', login);
 router.post('/verify-2fa', verify2FA);
+router.post('/logout', protect, logout);
 router.get('/me', protect, getMe);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
@@ -35,6 +37,13 @@ router.post('/appeal', async (req, res, next) => {
     const { username, password, reason } = req.body;
     if (!username || !password || !reason) {
       return res.status(400).json({ success: false, message: 'Username, password, and appeal reason are required.' });
+    }
+
+    const rateLimiter = require('../utils/rateLimiter');
+    // Rate limit: 5 appeal attempts per 15 minutes per username
+    const isLimited = await rateLimiter.isLimited(username.toLowerCase(), 'appeal', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many appeal attempts. Please try again later.' });
     }
 
     // 1. Authenticate user from Mongoose first (robust for both offline mock and live mode)

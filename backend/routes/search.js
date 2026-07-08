@@ -4,11 +4,23 @@ const User = require('../models/User');
 const Clan = require('../models/Clan');
 const Tournament = require('../models/Tournament');
 
+const { z } = require('zod');
+
+const searchSchema = z.object({
+  q: z.string().max(100, "Search query is too long").default(''),
+  type: z.enum(['all', 'clan', 'people', 'pro', 'creator']).default('all'),
+  limit: z.preprocess((val) => Number(val) || 30, z.number().int().min(1).max(50).default(30))
+});
+
 // GET /api/search?q=&type=all|clan|people|pro|creator
 router.get('/', async (req, res) => {
   try {
-    const { q = '', type = 'all', limit = 30 } = req.query;
-    const rawQuery = String(q).trim();
+    const validated = searchSchema.safeParse(req.query);
+    if (!validated.success) {
+      return res.status(400).json({ success: false, message: 'Invalid query parameters', errors: validated.error.errors });
+    }
+    const { q, type, limit } = validated.data;
+    const rawQuery = q.trim();
     const results = [];
 
     if (!rawQuery) {
@@ -19,7 +31,7 @@ router.get('/', async (req, res) => {
     const cleanQuery = rawQuery.startsWith('@') ? rawQuery.slice(1) : rawQuery;
     const escapedQuery = cleanQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
     const regex = { $regex: escapedQuery, $options: 'i' };
-    const max = Math.min(Number(limit) || 30, 50);
+    const max = limit;
 
     if (type === 'all' || type === 'clan') {
       const clans = await Clan.find({

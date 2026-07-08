@@ -454,7 +454,17 @@ export default function TournamentDetailPage() {
           </motion.div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
+        <style>{`
+          .tourney-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+          .tourney-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+          .tourney-players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+          @media (max-width: 768px) {
+            .tourney-grid { grid-template-columns: 1fr !important; }
+            .tourney-details-grid { grid-template-columns: 1fr !important; }
+            .tourney-players-grid { grid-template-columns: 1fr !important; }
+          }
+        `}</style>
+        <div className="tourney-grid">
           {/* Main Content */}
           <div>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
@@ -625,7 +635,7 @@ export default function TournamentDetailPage() {
             {(isLive || isOpen) && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{ padding: 24, marginBottom: 20 }}>
                 <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>REGISTERED PLAYERS (CLICK PLAYER FOR DETAILS)</div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
+                <div className="tourney-players-grid">
                   {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
                     <div 
                       key={player._id || player.id} 
@@ -660,7 +670,7 @@ export default function TournamentDetailPage() {
             {/* Details tabs */}
             <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 14 }}>TOURNAMENT DETAILS</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="tourney-details-grid">
                 {[
                   { icon: MapPin, label: "Map(s)", value: tournament.map },
                   { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },

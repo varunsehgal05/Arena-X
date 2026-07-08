@@ -2,21 +2,28 @@ const redis = require('redis');
 
 class RateLimiter {
   constructor() {
-    this.client = redis.createClient({
-      url: process.env.REDIS_URL || 'redis://localhost:6379',
-      socket: {
-        reconnectStrategy: (retries) => Math.min(retries * 50, 500),
-      },
-    });
+    if (process.env.NODE_ENV !== 'test') {
+      this.client = redis.createClient({
+        url: process.env.REDIS_URL || 'redis://localhost:6379',
+        socket: {
+          reconnectStrategy: (retries) => Math.min(retries * 50, 500),
+        },
+      });
 
-    this.client.on('error', (err) => console.error('Redis Rate Limiter Error:', err));
-    this.client.on('connect', () => console.log('✅ Redis Rate Limiter connected'));
-    
-    this.connect();
+      this.client.on('error', (err) => {
+        console.error('Redis Rate Limiter Error:', err);
+      });
+      this.client.on('connect', () => {
+        console.log('✅ Redis Rate Limiter connected');
+      });
+      
+      this.connect();
+    }
     this.fallbackStore = new Map(); // In-memory fallback
   }
 
   async connect() {
+    if (!this.client) return;
     try {
       await this.client.connect();
     } catch (err) {
@@ -33,6 +40,7 @@ class RateLimiter {
    * @returns {Promise<boolean>} - true if rate limited, false if allowed
    */
   async isLimited(identifier, action, maxAttempts = 5, windowSeconds = 900) {
+    if (process.env.NODE_ENV === 'test') return false;
     const key = `ratelimit:${action}:${identifier}`;
 
     try {

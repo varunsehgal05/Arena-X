@@ -71,15 +71,31 @@ router.get('/', protect, async (req, res, next) => {
       .populate({
         path: 'teamA',
         select: 'name logo tag wins losses leader',
-        populate: { path: 'leader', select: 'name username avatar' },
+        populate: { path: 'leader', select: 'name username avatar banned' },
       })
-      .populate('teamB', 'name logo tag wins losses')
+      .populate({
+        path: 'teamB',
+        select: 'name logo tag wins losses leader',
+        populate: { path: 'leader', select: 'name username avatar banned' },
+      })
       .sort('-createdAt');
+
+    // Filter out scrims with deleted/banned users/leaders or deleted clans
+    const filteredScrims = scrims.filter(scrim => {
+      if (!scrim.teamA || !scrim.teamA.leader) return false;
+      if (scrim.teamA.leader.banned) return false;
+      
+      if (scrim.status !== 'pending') {
+        if (!scrim.teamB || !scrim.teamB.leader) return false;
+        if (scrim.teamB.leader.banned) return false;
+      }
+      return true;
+    });
 
     res.json({
       success: true,
-      count: scrims.length,
-      data: scrims,
+      count: filteredScrims.length,
+      data: filteredScrims,
     });
   } catch (err) {
     next(err);

@@ -29,7 +29,24 @@ router.post('/', protect, async (req, res, next) => {
       });
     }
 
-    if (recipientId && channel !== 'clan') {
+    const activeChannel = channel || 'dm';
+    if (activeChannel === 'clan') {
+      if (!clanId) {
+        return res.status(400).json({ success: false, message: 'clanId is required for clan channel' });
+      }
+      const Clan = require('../models/Clan');
+      const clanInstance = await Clan.findById(clanId);
+      if (!clanInstance) {
+        return res.status(404).json({ success: false, message: 'Clan not found' });
+      }
+      const memberIds = (clanInstance.members || []).map(m => m.toString());
+      if (!memberIds.includes(req.user._id.toString())) {
+        return res.status(403).json({ success: false, message: 'You are not a member of this clan' });
+      }
+    } else {
+      if (!recipientId) {
+        return res.status(400).json({ success: false, message: 'recipientId is required for direct messages' });
+      }
       const me = await User.findById(req.user._id).select('blockedUsers');
       const them = await User.findById(recipientId).select('blockedUsers');
       if (!them) {
@@ -80,6 +97,11 @@ router.post('/', protect, async (req, res, next) => {
 router.get('/dm/:recipientId', protect, async (req, res, next) => {
   try {
     const { recipientId } = req.params;
+
+    const them = await User.findById(recipientId);
+    if (!them) {
+      return res.status(404).json({ success: false, message: 'Recipient not found' });
+    }
 
     const messages = await Message.find({
       $or: [

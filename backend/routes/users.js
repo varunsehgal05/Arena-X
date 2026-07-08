@@ -131,6 +131,35 @@ router.patch('/me', protect, async (req, res) => {
   }
 });
 
+// PATCH /api/users/:id — update user profile (with ownership check)
+router.patch('/:id', protect, async (req, res) => {
+  try {
+    const isOwner = req.user.id.toString() === req.params.id.toString();
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this profile' });
+    }
+
+    const allowed = ['name', 'bio', 'avatar', 'region', 'playstyle', 'socials', 'status', 'email', 'phone', 'twoFactorEnabled', 'pushToken'];
+    const updates = {};
+    allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+
+    const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true });
+    if (user) {
+      if (user.toObject) {
+        const userObj = user.toObject();
+        delete userObj.password;
+        return res.json({ success: true, data: userObj });
+      } else {
+        user.password = undefined;
+      }
+    }
+    res.json({ success: true, data: user });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // POST /api/users/:id/follow
 router.post('/:id/follow', protect, async (req, res) => {
   try {
@@ -257,12 +286,14 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
     if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ success: false, message: 'Invalid withdrawal amount' });
 
     if (process.env.NODE_ENV === 'test') {
-      const user = await User.findById(req.user.id);
-      if (user.walletBalance < parsedAmount) {
+      const user = await User.findOneAndUpdate(
+        { _id: req.user.id, walletBalance: { $gte: parsedAmount } },
+        { $inc: { walletBalance: -parsedAmount } },
+        { new: true, runValidators: true }
+      );
+      if (!user) {
         return res.status(400).json({ success: false, message: 'Insufficient funds' });
       }
-      user.walletBalance -= parsedAmount;
-      await user.save();
       const tx = await WalletTransaction.create({
         user: user._id,
         type: 'debit',
@@ -279,18 +310,20 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
 
     if (parsedAmount < 50) return res.status(400).json({ success: false, message: 'Minimum withdrawal is ₹50' });
 
-    const user = await User.findById(req.user.id);
-    if (user.walletBalance < parsedAmount) {
-      return res.status(400).json({ success: false, message: 'Insufficient funds' });
-    }
-
     // Need either bank details or UPI ID
     if (!upiId && (!bankName || !accountNumber || !ifscCode || !accountHolder)) {
       return res.status(400).json({ success: false, message: 'Please provide bank account details or UPI ID for withdrawal' });
     }
 
-    // Hold the amount (deduct from available balance)
-    user.walletBalance -= parsedAmount;
+    // Hold the amount (deduct from available balance atomically)
+    const user = await User.findOneAndUpdate(
+      { _id: req.user.id, walletBalance: { $gte: parsedAmount } },
+      { $inc: { walletBalance: -parsedAmount } },
+      { new: true, runValidators: true }
+    );
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Insufficient funds' });
+    }
     // Save bank details to user profile
     if (bankName || accountNumber || ifscCode || accountHolder || upiId) {
       user.bankDetails = {
@@ -789,9 +822,17 @@ router.post('/admin/creators/:userId/reject', protect, authorize('admin', 'sub_a
 });
 
 // GET /api/users/:id
-router.get('/:id', async (req, res) => {
+router.get('/:id', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.params.id).populate('clan', 'name tag logo').select('-password');
+    const isOwner = req.user.id.toString() === req.params.id.toString();
+    const isAdmin = req.user.role === 'admin' || req.user.role === 'sub_admin';
+
+    let selectFields = 'name username tag avatar level rank role bio playstyle socials creatorStatus isCreator games';
+    if (isOwner || isAdmin) {
+      selectFields = '-password';
+    }
+
+    const user = await User.findById(req.params.id).populate('clan', 'name tag logo').select(selectFields);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     res.json({ success: true, data: user });
   } catch (err) {

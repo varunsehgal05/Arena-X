@@ -217,7 +217,8 @@ router.delete('/:id', protect, async (req, res) => {
     if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
 
     // Verify current user is the leader
-    if (clan.leader.toString() !== req.user.id) {
+    const requesterId = (req.user._id || req.user.id).toString();
+    if (clan.leader.toString() !== requesterId) {
       return res.status(403).json({ success: false, message: 'Not authorized: Only the clan leader can disband the clan' });
     }
 
@@ -372,6 +373,36 @@ router.post('/:id/revoke-vice', protect, async (req, res) => {
       .populate('lineups.players', 'name username avatar codm.rank stats');
 
     res.json({ success: true, message: 'Vice-leader status revoked successfully', data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// DELETE /api/clans/:id — Delete/Disband a clan (Leader or Admin only)
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Invalid Clan ID or Clan not found' });
+    }
+
+    const clan = await Clan.findById(req.params.id);
+    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+
+    // Enforce leader or admin roles check
+    const isLeader = clan.leader.toString() === req.user.id;
+    const isAdmin = ['admin', 'sub_admin'].includes(req.user.role);
+
+    if (!isLeader && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Not authorized to disband/delete this clan. Only the clan leader or admins can delete clans.' });
+    }
+
+    // Clear clan reference for all members
+    await User.updateMany({ clan: clan._id }, { clan: null, role: 'player' });
+
+    // Delete the clan document
+    await Clan.findByIdAndDelete(clan._id);
+
+    res.json({ success: true, message: 'Clan has been successfully deleted/disbanded' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

@@ -9,6 +9,12 @@ exports.protect = async (req, res, next) => {
   }
   if (!token) return res.status(401).json({ success: false, message: 'Not authorized' });
   try {
+    const tokenBlacklist = require('../utils/tokenBlacklist');
+    const isBlacklisted = await tokenBlacklist.isBlacklisted(token);
+    if (isBlacklisted) {
+      return res.status(401).json({ success: false, message: 'Token is no longer valid' });
+    }
+
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.id || decoded.userId;
 

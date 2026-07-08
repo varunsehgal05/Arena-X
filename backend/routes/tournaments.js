@@ -16,9 +16,9 @@ const {
   rejectCommentaryBooking
 } = require('../controllers/tournamentController');
 
-router.get('/', getTournaments);
+router.get('/', protect, getTournaments);
 router.get('/creator/my-bookings', protect, getMyCommentaryBookings);
-router.get('/:id', getTournament);
+router.get('/:id', protect, getTournament);
 router.post('/', protect, authorize('host', 'admin'), createTournament);
 router.post('/:id/join', protect, joinTournament);
 router.post('/:id/leave', protect, leaveTournament);

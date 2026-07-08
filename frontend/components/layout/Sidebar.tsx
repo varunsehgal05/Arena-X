@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
+import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
 
 const NAV_SECTIONS = [
@@ -77,7 +78,7 @@ export default function Sidebar() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/auth/me`, {
+    fetch(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then(r => r.json())

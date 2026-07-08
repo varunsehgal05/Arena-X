@@ -26,7 +26,7 @@ async function sendMockEmail(to, subject, body) {
   console.log(`Body: ${body}`);
   console.log(`==================================================\n`);
 
-  if (transporter) {
+  if (transporter && process.env.NODE_ENV !== 'test') {
     try {
       const info = await transporter.sendMail({
         from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,

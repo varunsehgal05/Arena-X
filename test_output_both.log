@@ -1,0 +1,2556 @@
+﻿
+> arena-x-backend@1.0.0 test
+> node tests/integration.js
+
+Γùç injected env (19) from .env // tip: Γîÿ suppress logs { quiet: true }
+Γùç injected env (1) from ..\.env // tip: Γùê encrypted .env [www.dotenvx.com]
+Γ£à Environment variables validated successfully
+====================================================
+Γ£à OFFLINE MOCK MODE: Connected to local JSON file db
+====================================================
+Γ£à MongoDB connected
+≡ƒÜÇ ARENA X API running on http://localhost:5001
+   Health: http://localhost:5001/api/health
+node.exe : Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Redis Rate Limi...ECONNREFUSED]: :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: usera_1783394409527_o78vt@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi UserA User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919927_o78vt
+Message: Hi UserA User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: userb_1783394409654_tfabf@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi UserB User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919954_tfabf
+Message: Hi UserB User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: userc_1783394409755_uv3qr@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi UserC User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919955_uv3qr
+Message: Hi UserC User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: admin_1783394409869_k2lzn@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi Admin User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919969_k2lzn
+Message: Hi Admin User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: admin_1783394409869_k2lzn@test.arenax.gg
+Subject: Security Alert: New Login Detected
+Body: Hello Admin User,
+
+A new login was detected on your account from Mumbai, India. Device: Chrome / Linux.
+
+If this was not you, please secure your account.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC001 Deposit $10 for User A
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC002 Deposit $50 for User B
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC003 Deposit $100 for User C
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC004 Deposit boundary $0.01
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC005 Deposit large $1000000
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC006 Deposit $0 fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC007 Deposit negative fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC008 Sequential deposits cumulative
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC009 Deposits independent per user
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC010 Deposit invalid nested object fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC011 Deposit NaN string fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC012 Deposit null amount fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC013 Withdraw $5 User A
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC014 Withdraw $20 User B
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC015 Withdraw boundary $0.01
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC016 Withdraw $0 fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC017 Withdraw negative fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC018 Sequential withdrawals
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC019 Withdraw A does not affect B
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC020 Insufficient funds fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC021 Withdraw invalid object fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC022 Withdraw NaN fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC023 Withdraw null fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC024 Withdraw exact balance to zero allowed
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC025 Transaction log after deposit
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC026 Deposit log type credit
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC027 Transaction log after withdraw
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC028 Withdraw log type debit
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC029 Transaction list contains all logs
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC030 Transaction list sorted/limit
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC031 Transaction references stored for tournaments
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC032 History preserved across transactions
+Γ£à TC033 Users cannot modify transaction records
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC034 Failed deposit creates no extra balance
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC035 Failed withdraw no balance change
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC036 Join free tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC037 Join paid tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC038 Wallet deducted by entry fee
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC039 Join fails insufficient balance
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC040 Multiple users join same tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC041 Join non-existent tournament 404
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC042 Join live tournament fails
+Γ£à TC043 Join updates teams array
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC044 Join full tournament fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC045 Join debit logged with reference
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC046 Duplicate join fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC047 Entry fee logged as debit
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC048 Leave tournament when registered
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC049 Leave free tournament no refund needed
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC050 Leave paid tournament refunds fee
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC051 Refund creates credit transaction
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC052 Leave live tournament fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC053 Leave non-existent tournament 404
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC054 Leave when not registered fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC055 Leave removes user from teams
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC056 Join leave rejoin balance check
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC057 Refund log has correct reference
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC058 Repeated leave fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC059 Admin deletes tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC060 Delete empty tournament succeeds
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC061 Delete refunds all players
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC062 Refund logs for deleted tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC063 Non-admin cannot delete tournament
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC064 Delete non-existent tournament 404
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC065 Delete free tournament no wallet tx
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC066 Balances updated synchronously on delete
+Γ£à TC067 Deleted tournament returns 404
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC068 All refund logs present
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC069 Admin delete endpoint authorized only
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: member1_1783394412073_li3jp@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi Member1 User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919973_li3jp
+Message: Hi Member1 User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC070 Member leaves clan
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC071 Leader blocked from leaving multi-member clan
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC072 Single member leader leaving disbands clan
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC073 Leaving sets clan reference null
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC074 Leader role reverts to player after disband
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC075 User not in clan cannot leave
+Γ£à TC076 Member leave updates members list
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC077 Leave non-existent clan fails
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: memberk_1783394412333_o2wup@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi MemberK User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919933_o2wup
+Message: Hi MemberK User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC078 Kicked member leave redundancy fails
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: disbandl_1783394412473_51tlr@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi DisbandL User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919973_51tlr
+Message: Hi DisbandL User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC079 Disbanded clan not accessible
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC080 Rejoin after leave succeeds
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: xferlead_1783394412621_zkn8p@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi XferLead User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919921_zkn8p
+Message: Hi XferLead User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: xfermem_1783394412724_veo2i@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi XferMem User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919924_veo2i
+Message: Hi XferMem User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC081 Transfer leadership succeeds
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC082 New leader role clan_leader
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC083 Old leader role player
+Γ£à TC084 Clan leader field updated
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC085 Transfer to non-member fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC086 Non-leader transfer fails 403
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC087 Transfer to self fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC088 Transfer to non-existent user fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC089 Transfer invalid ID format fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC090 Transfer to banned user fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC091 Transfer in non-existent clan fails
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+(node:12796) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative 
+instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Γ£à TC092 Send direct message
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC093 Retrieve DM history
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: chatnew_1783394413037_g3n8s@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi ChatNew User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919937_g3n8s
+Message: Hi ChatNew User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC094 First contact creates request channel
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: msgunread_1783394413134_tzh5b@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi MsgUnread User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919934_tzh5b
+Message: Hi MsgUnread User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: msgunread_1783394413134_tzh5b@test.arenax.gg
+Subject: Security Alert: New Login Detected
+Body: Hello MsgUnread User,
+
+A new login was detected on your account from Mumbai, India. Device: Chrome / Linux.
+
+If this was not you, please secure your account.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC095 Message unread before accept
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: acceptme_1783394413324_xhhqt@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi AcceptMe User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919924_xhhqt
+Message: Hi AcceptMe User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC096 Accept chat request
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: accepted_1783394413448_w036g@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi Accepted User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919948_w036g
+Message: Hi Accepted User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC097 Accept sets isAccepted true
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: hideme_1783394413563_hcyel@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi HideMe User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919963_hcyel
+Message: Hi HideMe User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC098 Hide chat request
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: ignored_1783394413665_x7xz4@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi Ignored User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919965_x7xz4
+Message: Hi Ignored User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC099 Hide sets isIgnored true
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: senderx_1783394413780_uq21l@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi SenderX User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919980_uq21l
+Message: Hi SenderX User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+≡ƒôº [SMTP EMAIL SENT] MessageId: <6daca728-db16-c864-0e4d-c4b985049adf@gmail.com>
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC100 Messages not read before accept
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: readonaccept_1783394413878_apruw@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi ReadOnAccept User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919978_apruw
+Message: Hi ReadOnAccept User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC101 Messages marked read on accept
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC102 Blocked user cannot send messages
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+≡ƒôº [SMTP EMAIL SENT] MessageId: <542fab73-e640-8603-da44-135775d83473@gmail.com>
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC103 Blocked recipient rejects sender
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Γ£à TC104 Messages persist across sessions
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: baduser_1783394414058_buo0h@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi BadUser User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919958_buo0h
+Message: Hi BadUser User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Γ£à TC105 Profanity block & warning increment
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: spammer_1783394414166_8r2n2@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi Spammer User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919966_8r2n2
+Message: Hi Spammer User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+≡ƒôº [SMTP EMAIL SENT] MessageId: <86d082cf-0553-111f-fcca-c70f59881a1f@gmail.com>
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Failed to update PostgreSQL ban/sessions: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:66:7)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+Γ£à TC106 Repeated warnings lead to user ban
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: imageposter_1783394414350_4n21c@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi ImagePoster User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919950_4n21c
+Message: Hi ImagePoster User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Γ£à TC107 Image link block & warning increment
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: concfp1_1783394414441_1rn1o@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi ConcFP1 User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919941_1rn1o
+Message: Hi ConcFP1 User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: concfp2_1783394414513_haahh@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi ConcFP2 User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919913_haahh
+Message: Hi ConcFP2 User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: concfp2_1783394414513_haahh@test.arenax.gg
+Subject: Password Reset OTP Code
+Body: Your password reset code is 842082. It is valid for 15 minutes.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: concfp1_1783394414441_1rn1o@test.arenax.gg
+Subject: Password Reset OTP Code
+Body: Your password reset code is 271694. It is valid for 15 minutes.
+==================================================
+
+Γ£à TC108 Concurrent forget password requests
+≡ƒôº [SMTP EMAIL SENT] MessageId: <3f8c0184-edee-eadc-48b9-e5515ee7a18f@gmail.com>
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <eb131258-39d2-f579-fd98-46e44462661e@gmail.com>
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <e205d9a6-ef74-aebd-f0aa-dfa7021b25ea@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <5d88bd4a-0a75-cb8f-d1bd-d3b4ad19df5b@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <37e2af82-1126-d855-54dd-6277b5fccd96@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <8f604745-24ff-cf75-74e8-ba7fd97ef02e@gmail.com>
+Γ¥î [SMTP EMAIL FAILED] Error: Data command failed: 421-4.3.0 Temporary System Problem. Try again later. For more 
+information, go to
+421 4.3.0  https://support.google.com/a/answer/3221692 5a478bee46e88-31174a89a89sm3041835eec.20 - gsmtp
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <76330475-3bc3-bf8b-4787-f3105a826108@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <07360af0-0236-2d83-bc78-76baa2bd8f25@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <abc6d240-ddfb-f182-ad67-1ba8f02e38fa@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <10029125-d2e8-df2d-5880-1d1ea42d0664@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <685854cd-6f63-e548-6499-dff7bf0dc7ba@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <e16da9c6-4d02-eb36-40d9-4a23bcf025b0@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <71143ed5-0c41-edef-6211-20c5c8839ecb@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <40c9614f-5b78-8baf-41bd-bba64d2f80c1@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <2c869870-5987-1b4b-0508-76d2e8e6b7eb@gmail.com>
+≡ƒôº [SMTP EMAIL SENT] MessageId: <6a76d22a-74b3-2cc0-09ff-981da1135a85@gmail.com>
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+≡ƒôº [SMTP EMAIL SENT] MessageId: <73c28048-6077-5ae6-5956-c3d36edf083e@gmail.com>
+
+Γ¥î [2026-07-07T03:20:19.613Z] Error (ID: req_1783394414595_7f400882)
+   Method: POST /api/auth/register/send-mobile-otp
+   Status: 500
+   Message: Cannot read properties of undefined (reading 'set')
+   User-Agent: node
+   Stack: TypeError: Cannot read properties of undefined (reading 'set')
+    at OTPManager.generateAndStore (C:\Users\Varun\Downloads\Arena-X\backend\utils\otpManager.js:37:26)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at listOnTimeout (node:internal/timers:567:9)
+    at process.processTimers (node:internal/timers:541:7)
+    at async exports.sendRegistrationMobileOTP 
+(C:\Users\Varun\Downloads\Arena-X\backend\controllers\authController.js:37:21)
+  
+
+Γ¥î [2026-07-07T03:20:19.617Z] Error (ID: req_1783394414596_21b4b273)
+   Method: POST /api/auth/register/send-mobile-otp
+   Status: 500
+   Message: Cannot read properties of undefined (reading 'set')
+   User-Agent: node
+   Stack: TypeError: Cannot read properties of undefined (reading 'set')
+    at OTPManager.generateAndStore (C:\Users\Varun\Downloads\Arena-X\backend\utils\otpManager.js:37:26)
+    at async exports.sendRegistrationMobileOTP 
+(C:\Users\Varun\Downloads\Arena-X\backend\controllers\authController.js:37:21)
+  
+Γ¥î TC109 Concurrent registration mobile OTP generation: Expected values to be strictly equal:
+
+500 !== 200
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: appealinguser_1783394419622_llw8i@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi AppealingUser User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919922_llw8i
+Message: Hi AppealingUser User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+Failed to save violation to PostgreSQL: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:44:5)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Failed to update PostgreSQL ban/sessions: AggregateError [ECONNREFUSED]: 
+    at C:\Users\Varun\Downloads\Arena-X\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async moderateMessage (C:\Users\Varun\Downloads\Arena-X\backend\utils\moderator.js:66:7)
+    at async C:\Users\Varun\Downloads\Arena-X\backend\routes\messages.js:19:24 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5432
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5432
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5432
+    }
+  ]
+}
+Moderator email API dispatch failed: [TypeError: fetch failed] {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1194:18)
+      at afterConnectMultiple (node:net:1784:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+PostgreSQL ban appeal insert skipped/failed: 
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL user reinstatement failed: 
+PostgreSQL ban appeal status update failed: 
+≡ƒôº [SMTP EMAIL SENT] MessageId: <a1c0607c-fe35-e389-5da7-70d91c7557f0@gmail.com>
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: appealinguser_1783394419622_llw8i@test.arenax.gg
+Subject: Security Alert: New Login Detected
+Body: Hello AppealingUser User,
+
+A new login was detected on your account from Mumbai, India. Device: Chrome / Linux.
+
+If this was not you, please secure your account.
+==================================================
+
+Γ£à TC110 Ban appeal submission and resolution
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: lobbyhost_1783394420166_9a9dg@test.arenax.gg
+Subject: Welcome to ARENA X!
+Body: Hi LobbyHost User,
+
+Thank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!
+==================================================
+
+
+==================================================
+≡ƒô▒ [MOCK SMS / WHATSAPP]
+To: +919966_9a9dg
+Message: Hi LobbyHost User, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.
+==================================================
+
+
+==================================================
+≡ƒô⌐ [MOCK EMAIL]
+To: lobbyhost_1783394420166_9a9dg@test.arenax.gg
+Subject: Security Alert: New Login Detected
+Body: Hello LobbyHost User,
+
+A new login was detected on your account from Mumbai, India. Device: Chrome / Linux.
+
+If this was not you, please secure your account.
+==================================================
+
+Redis OTP Manager Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+Redis Rate Limiter Error: AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 6379
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:6379
+        at createConnectionError (node:net:1747:14)
+        at afterConnectMultiple (node:net:1777:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 6379
+    }
+  ]
+}
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL lobby update failed: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+PostgreSQL query failed. Falling back to MongoDB for auth state: 
+[LOBBY ACCESS] Tournament 94f3f8f69e9aee804a23e87b ("Cyber Lobby Battle") room details fetched using valid token.
+Γ£à TC111 Secure tournament lobby details set and fetch
+
+ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+Results: 110 passed, 1 failed (111 total)
+ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+

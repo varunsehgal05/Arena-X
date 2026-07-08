@@ -288,6 +288,12 @@ exports.verify2FA = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User ID and verification code are required' });
     }
 
+    // Rate limit: 5 OTP verification attempts per 15 minutes per userId
+    const isLimited = await rateLimiter.isLimited(userId.toString(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -398,6 +404,13 @@ exports.resetPassword = async (req, res) => {
     if (!email || !code || !newPassword) {
       return res.status(400).json({ success: false, message: 'Provide email/phone, reset code, and new password' });
     }
+
+    // Rate limit: 5 OTP verification attempts per 15 minutes per email/identifier
+    const isLimited = await rateLimiter.isLimited(email.toLowerCase(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
     if (newPassword.length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
     }
@@ -495,6 +508,12 @@ exports.verifyProfileEmailOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide the verification code' });
     }
 
+    // Rate limit: 5 OTP verification attempts per 15 minutes per user
+    const isLimited = await rateLimiter.isLimited(req.user.id.toString(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
     const user = await User.findById(req.user.id);
     if (!user.emailVerifyCode || user.emailVerifyCode !== code.trim() || user.emailVerifyExpire < Date.now()) {
       return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
@@ -518,6 +537,28 @@ exports.verifyProfileEmailOTP = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/auth/logout
+exports.logout = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer')) {
+      return res.status(400).json({ success: false, message: 'No token provided' });
+    }
+    const token = authHeader.split(' ')[1];
+
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.decode(token);
+    const ttl = decoded && decoded.exp ? decoded.exp - Math.floor(Date.now() / 1000) : 604800;
+
+    const tokenBlacklist = require('../utils/tokenBlacklist');
+    await tokenBlacklist.blacklist(token, ttl > 0 ? ttl : 604800);
+
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
   }
 };
 

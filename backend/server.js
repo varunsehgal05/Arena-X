@@ -52,8 +52,21 @@ app.use(helmet({
   frameOptions: { action: 'DENY' },
 }));
 
+// Build allowed origins from CLIENT_URL (comma-separated for multiple origins)
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  origin: function (origin, callback) {
+    // Allow requests with no origin (mobile apps, curl, server-to-server)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.some(allowed => origin === allowed || origin.endsWith('.vercel.app'))) {
+      return callback(null, true);
+    }
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
 }));
@@ -118,11 +131,14 @@ const PORT = process.env.PORT || 5000;
 let server;
 
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('✅ MongoDB connected');
-    server = app.listen(PORT, () => {
-      console.log(`🚀 ARENA X API running on http://localhost:${PORT}`);
-      console.log(`   Health: http://localhost:${PORT}/api/health`);
+    const setupIndexes = require('./utils/setupIndexes');
+    await setupIndexes();
+    server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`🚀 ARENA X API running on port ${PORT}`);
+      console.log(`   Health: /api/health`);
+      console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
     });
   })
   .catch(err => {

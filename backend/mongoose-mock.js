@@ -30,7 +30,12 @@ ObjectId.isValid = function(id) {
   return /^[0-9a-fA-F]{24}$/.test(id.toString());
 };
 
+let inMemoryDb = null;
+
 function loadDb() {
+  if (process.env.NODE_ENV === 'test' && inMemoryDb) {
+    return inMemoryDb;
+  }
   if (!fs.existsSync(dbPath)) {
     const defaultDb = {
       users: [],
@@ -47,10 +52,17 @@ function loadDb() {
       paymentrequests: []
     };
     fs.writeFileSync(dbPath, JSON.stringify(defaultDb, null, 2), 'utf8');
+    if (process.env.NODE_ENV === 'test') {
+      inMemoryDb = defaultDb;
+    }
     return defaultDb;
   }
   try {
-    return JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+    const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+    if (process.env.NODE_ENV === 'test') {
+      inMemoryDb = db;
+    }
+    return db;
   } catch (e) {
     console.error("Failed to read mock-db.json, recreating standard db", e);
     return {};
@@ -58,6 +70,12 @@ function loadDb() {
 }
 
 function saveDb(db) {
+  if (process.env.NODE_ENV === 'test') {
+    inMemoryDb = db;
+    // Asynchronous write in background to not block test execution loop
+    fs.writeFile(dbPath, JSON.stringify(db, null, 2), 'utf8', () => {});
+    return;
+  }
   try {
     fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
   } catch (e) {

@@ -5,10 +5,10 @@ const crypto = require('crypto');
 const UserSchema = new mongoose.Schema({
   _id:        { type: String }, // shared String CUID/UUID from PostgreSQL
   name:       { type: String, required: true, trim: true },
-  username:   { type: String, required: true, unique: true, trim: true, lowercase: true },
-  tag:        { type: String, unique: true },          // e.g. #A52F8D - auto-generated
-  email:      { type: String, unique: true, sparse: true, lowercase: true },
-  phone:      { type: String, unique: true, sparse: true },
+  username:   { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
+  tag:        { type: String, unique: true, index: true },          // e.g. #A52F8D - auto-generated
+  email:      { type: String, unique: true, sparse: true, lowercase: true, index: true },
+  phone:      { type: String, unique: true, sparse: true, index: true },
   password:   { type: String, required: true, select: false },
 
   role: {
@@ -68,7 +68,7 @@ const UserSchema = new mongoose.Schema({
     warnings: { type: Number, default: 0 }
   },
 
-  walletBalance: { type: Number, default: 0 },
+  walletBalance: { type: Number, default: 0, min: [0, 'Wallet balance cannot be negative'] },
   bankDetails: {
     bankName:      String,
     accountNumber: String,

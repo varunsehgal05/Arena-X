@@ -5,6 +5,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import Link from "next/link";
+import OTPInput from "@/components/OTPInput";
 
 const floatingIcons = [
   { icon: Trophy, x: "8%", y: "15%", delay: 0, size: 28, color: "rgba(188,19,254,0.15)" },
@@ -71,7 +72,8 @@ export default function AuthPage() {
         setError(data.message || "Invalid credentials. Try again.");
       }
     } catch (err: any) {
-      setError(err?.message || "Server error. Please check if the backend is running.");
+      const msg = err?.response?.data?.message || err?.message || "Server error. Please check if the backend is running.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -96,7 +98,8 @@ export default function AuthPage() {
         setError(data.message || "Invalid or expired verification code.");
       }
     } catch (err: any) {
-      setError(err?.message || "Verification failed.");
+      const msg = err?.response?.data?.message || err?.message || "Verification failed.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -160,7 +163,8 @@ export default function AuthPage() {
         }
       }
     } catch (err: any) {
-      setError(err?.message || "Server error. Please check if the backend is running.");
+      const msg = err?.response?.data?.message || err?.message || "Server error. Please check if the backend is running.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -342,9 +346,10 @@ export default function AuthPage() {
               <AnimatePresence>
                 {error && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginBottom: 16 }}
+                    initial={{ opacity: 0, height: 0, marginBottom: 0, x: 0 }}
+                    animate={{ opacity: 1, height: "auto", marginBottom: 16, x: [0, -6, 6, -4, 4, 0] }}
                     exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                    transition={{ x: { duration: 0.4, ease: "easeOut" } }}
                     style={{
                       background: "rgba(255, 68, 68, 0.1)", border: "1px solid rgba(255, 68, 68, 0.3)",
                       borderRadius: 8, padding: "10px 14px", overflow: "hidden",
@@ -377,24 +382,20 @@ export default function AuthPage() {
                     {require2FA ? (
                       <>
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                          <label style={labelStyle}>2-STEP VERIFICATION CODE</label>
-                          <input
+                          <OTPInput
+                            label="2-STEP VERIFICATION CODE"
                             value={twoFactorCode}
-                            onChange={e => setTwoFactorCode(e.target.value)}
-                            placeholder="Enter 6-digit code"
-                            style={inputStyle}
-                            onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; }}
-                            onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}
-                            onKeyDown={e => e.key === "Enter" && handleVerify2FA()}
+                            onChange={setTwoFactorCode}
+                            autoFocus
                           />
                         </motion.div>
                         <motion.button
                           whileHover={{ scale: 1.02, boxShadow: "0 0 32px rgba(188,19,254,0.5)" }}
                           whileTap={{ scale: 0.98 }}
                           onClick={handleVerify2FA}
-                          disabled={loading}
+                          disabled={loading || twoFactorCode.length < 6}
                           className="btn-primary"
-                          style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: loading ? 0.7 : 1, padding: "14px 0" }}
+                          style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: (loading || twoFactorCode.length < 6) ? 0.7 : 1, padding: "14px 0" }}
                         >
                           Verify Code & Login
                         </motion.button>
@@ -611,15 +612,11 @@ export default function AuthPage() {
                         )}
 
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                          <label style={labelStyle}>MOBILE ({otpChannel.toUpperCase()}) VERIFICATION OTP CODE</label>
-                          <input
+                          <OTPInput
+                            label={`MOBILE (${otpChannel.toUpperCase()}) VERIFICATION OTP CODE`}
                             value={mobileOtpCode}
-                            onChange={e => setMobileOtpCode(e.target.value)}
-                            placeholder="Enter 6-digit verification code"
-                            style={inputStyle}
-                            onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; }}
-                            onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}
-                            onKeyDown={e => e.key === "Enter" && handleRegister()}
+                            onChange={setMobileOtpCode}
+                            autoFocus
                           />
                         </motion.div>
 

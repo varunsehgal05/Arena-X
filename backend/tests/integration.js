@@ -8,7 +8,7 @@ const assert = require('assert');
 
 process.env.PORT = '5001';
 process.env.MOCK_DB = 'true';
-process.env.JWT_SECRET = 'testsecret';
+process.env.JWT_SECRET = 'testsecret_longer_key_for_jwt_32char';
 process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://mock';
 process.env.CLIENT_URL = 'http://localhost:3000';
@@ -382,7 +382,7 @@ async function main() {
     assert.strictEqual(status, 400);
   });
   await run(nextId() + ' Join updates teams array', async () => {
-    const { json } = await req('GET', `/tournaments/${paidT._id}`);
+    const { json } = await req('GET', `/tournaments/${paidT._id}`, { token: tokenA });
     assert.ok(json.data.teams.length >= 2);
   });
   await run(nextId() + ' Join full tournament fails', async () => {
@@ -446,7 +446,7 @@ async function main() {
   await run(nextId() + ' Leave removes user from teams', async () => {
     await req('POST', `/tournaments/${paidT._id}/join`, { token: tokenA });
     await req('POST', `/tournaments/${paidT._id}/leave`, { token: tokenA });
-    const { json } = await req('GET', `/tournaments/${paidT._id}`);
+    const { json } = await req('GET', `/tournaments/${paidT._id}`, { token: tokenA });
     const inTeams = json.data.teams.some((team) => team.players.some((p) => String(p) === String(userA.user.id)));
     assert.strictEqual(inTeams, false);
   });
@@ -593,7 +593,7 @@ async function main() {
     assert.strictEqual(afterBalance, beforeBalance);
   });
   await run(nextId() + ' Deleted tournament returns 404', async () => {
-    const { status } = await req('GET', `/tournaments/${delT._id}`);
+    const { status } = await req('GET', `/tournaments/${delT._id}`, { token: tokenA });
     assert.strictEqual(status, 404);
   });
   await run(nextId() + ' All refund logs present', async () => {
@@ -1055,6 +1055,15 @@ async function main() {
     assert.strictEqual(getRes.status, 200);
     assert.strictEqual(getRes.json.roomId, 'CYBER-ROOM-99');
     assert.strictEqual(getRes.json.roomPassword, 'DECRYPT-ME-123');
+  });
+
+  await run(nextId() + ' Token blacklist on logout', async () => {
+    const logoutRes = await req('POST', '/auth/logout', { token: tokenA });
+    assert.strictEqual(logoutRes.status, 200);
+    assert.strictEqual(logoutRes.json.success, true);
+
+    const profileRes = await req('GET', '/auth/me', { token: tokenA });
+    assert.strictEqual(profileRes.status, 401);
   });
 
   console.log('\n────────────────────────────────');

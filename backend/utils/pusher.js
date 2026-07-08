@@ -20,7 +20,7 @@ if (
 
 module.exports = {
   trigger: async (channel, event, data) => {
-    if (pusher) {
+    if (pusher && process.env.NODE_ENV !== 'test') {
       try {
         await pusher.trigger(channel, event, data);
       } catch (err) {

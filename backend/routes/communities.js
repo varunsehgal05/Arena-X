@@ -66,21 +66,40 @@ router.post('/', protect, async (req, res, next) => {
 // @access  Private
 router.post('/:id/join', protect, async (req, res, next) => {
   try {
-    const community = await Community.findById(req.params.id);
-    if (!community) return res.status(404).json({ success: false, message: 'Community not found' });
+    const communityId = req.params.id;
+    const userId = req.user._id || req.user.id;
 
-    const userId = req.user._id?.toString() || req.user.id?.toString();
-    const memberIds = (community.members || []).map((m) => m.toString());
-    const isMember = memberIds.includes(userId);
-    if (isMember) {
-      community.members = memberIds.filter((m) => m !== userId);
-      await community.save();
+    // Check if community exists
+    const exists = await Community.exists({ _id: communityId });
+    if (!exists) return res.status(404).json({ success: false, message: 'Community not found' });
+
+    // Try to remove user from members (leave) if they are currently in the list
+    const leaveResult = await Community.updateOne(
+      { _id: communityId, members: userId },
+      { $pull: { members: userId } }
+    );
+
+    if (leaveResult.modifiedCount > 0) {
       return res.json({ success: true, message: 'Left community' });
     }
 
-    community.members.push(userId);
-    await community.save();
-    res.json({ success: true, message: 'Joined community!' });
+    // Otherwise, add user to members (join) using $addToSet (prevents duplicates under race conditions)
+    const joinResult = await Community.updateOne(
+      { _id: communityId, members: { $ne: userId } },
+      { $addToSet: { members: userId } }
+    );
+
+    if (joinResult.modifiedCount > 0) {
+      return res.json({ success: true, message: 'Joined community!' });
+    }
+
+    // Safe fallback check to verify current state if both updates returned 0 modified count
+    const updatedCommunity = await Community.findById(communityId);
+    const isMemberNow = (updatedCommunity.members || []).map(m => m.toString()).includes(userId.toString());
+    res.json({
+      success: true,
+      message: isMemberNow ? 'Joined community!' : 'Left community'
+    });
   } catch (err) {
     next(err);
   }
@@ -91,14 +110,24 @@ router.post('/:id/join', protect, async (req, res, next) => {
 // @access  Public
 router.get('/:id/posts', async (req, res, next) => {
   try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const skip = (page - 1) * limit;
+
     const posts = await CommunityPost.find({ community: req.params.id })
       .populate('author', 'name tag avatar')
       .sort('-createdAt')
-      .limit(50);
+      .skip(skip)
+      .limit(limit);
+
+    const total = await CommunityPost.countDocuments({ community: req.params.id });
 
     res.json({
       success: true,
       count: posts.length,
+      total,
+      page,
+      pages: Math.ceil(total / limit),
       data: posts.map((p) => formatPost(p)),
     });
   } catch (err) {
@@ -117,10 +146,13 @@ router.post('/:id/posts', protect, async (req, res, next) => {
     const community = await Community.findById(req.params.id);
     if (!community) return res.status(404).json({ success: false, message: 'Community not found' });
 
+    const { sanitizeInput } = require('../utils/sanitizer');
+    const sanitizedText = sanitizeInput(text);
+
     const post = await CommunityPost.create({
       community: req.params.id,
       author: req.user._id,
-      text,
+      text: sanitizedText,
     });
 
     const populated = await CommunityPost.findById(post._id)

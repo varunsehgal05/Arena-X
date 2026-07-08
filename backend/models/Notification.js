@@ -14,6 +14,24 @@ const NotificationSchema = new mongoose.Schema({
   meta: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true });
 
+// Fallback message field to body for backward compatibility
+NotificationSchema.pre('validate', function(next) {
+  if (this.message && !this.body) {
+    this.body = this.message;
+  }
+  next();
+});
+
+// Real-time notification trigger via Pusher
+NotificationSchema.post('save', async function(doc) {
+  try {
+    const pusher = require('../utils/pusher');
+    await pusher.trigger(`private-user-${doc.user.toString()}`, 'notification', doc);
+  } catch (err) {
+    console.error('Failed to trigger Pusher notification event:', err);
+  }
+});
+
 // Auto-delete notifications older than 30 days
 NotificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
 

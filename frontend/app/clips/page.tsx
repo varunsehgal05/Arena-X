@@ -8,6 +8,7 @@ import {
   Loader2, AlertCircle
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { API_BASE } from "@/lib/config";
 
 interface Comment {
   _id: string;
@@ -131,7 +132,7 @@ export default function ClipsPage() {
   const fetchClips = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips`);
+      const res = await fetch(`${API_BASE}/clips`);
       const data = await res.json();
       if (data.success) {
         setClips(data.data);
@@ -157,7 +158,7 @@ export default function ClipsPage() {
       setSubmitting(true);
       setError("");
       const token = localStorage.getItem("token");
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips`, {
+      const res = await fetch(`${API_BASE}/clips`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -187,7 +188,7 @@ export default function ClipsPage() {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips/${clipId}/like`, {
+      const res = await fetch(`${API_BASE}/clips/${clipId}/like`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -205,7 +206,7 @@ export default function ClipsPage() {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips/${clipId}/dislike`, {
+      const res = await fetch(`${API_BASE}/clips/${clipId}/dislike`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -225,7 +226,7 @@ export default function ClipsPage() {
     try {
       setReporting(true);
       const token = localStorage.getItem("token");
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips/${reportingClipId}/report`, {
+      const res = await fetch(`${API_BASE}/clips/${reportingClipId}/report`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -253,7 +254,7 @@ export default function ClipsPage() {
 
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/clips/${clipId}`, {
+      const res = await fetch(`${API_BASE}/clips/${clipId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
       });

@@ -5,6 +5,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
+import { API_BASE } from "@/lib/config";
 import { 
   Edit2, Link2, Video, Globe, Plus, Trash2, X, Gamepad2, 
   ShieldCheck, Upload, AlertCircle, RefreshCw, MessageSquare, Camera, Crop
@@ -91,6 +92,8 @@ export default function ProfilePage() {
   });
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // Image cropper modal states
   const [cropModalOpen, setCropModalOpen] = useState(false);
@@ -310,19 +313,56 @@ export default function ProfilePage() {
     setEditError("");
     setEditLoading(true);
 
-    try {
-      const updated = await api.users.updateMe(editForm);
-      setUser((prev: any) => ({
-        ...prev,
-        ...updated,
-        socials: { ...prev.socials, ...(updated.socials || {}) },
-      }));
-      localStorage.setItem("user", JSON.stringify(updated));
-      setEditModalOpen(false);
-    } catch (err: any) {
-      setEditError(err.message || "Failed to update profile");
-    } finally {
-      setEditLoading(false);
+    // Show upload progress if avatar changed
+    const hasNewAvatar = editForm.avatar !== user.avatar && editForm.avatar?.startsWith("data:");
+    if (hasNewAvatar) {
+      setAvatarUploading(true);
+      setUploadProgress(0);
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          if (prev >= 90) { clearInterval(progressInterval); return 90; }
+          return prev + Math.random() * 15;
+        });
+      }, 200);
+      try {
+        const updated = await api.users.updateMe(editForm);
+        clearInterval(progressInterval);
+        setUploadProgress(100);
+        setTimeout(() => {
+          setUser((prev: any) => ({
+            ...prev,
+            ...updated,
+            socials: { ...prev.socials, ...(updated.socials || {}) },
+          }));
+          localStorage.setItem("user", JSON.stringify(updated));
+          setAvatarUploading(false);
+          setUploadProgress(0);
+          setEditModalOpen(false);
+          setEditLoading(false);
+        }, 400);
+      } catch (err: any) {
+        clearInterval(progressInterval);
+        setAvatarUploading(false);
+        setUploadProgress(0);
+        setEditError(err.message || "Failed to update profile");
+        setEditLoading(false);
+      }
+    } else {
+      try {
+        const updated = await api.users.updateMe(editForm);
+        setUser((prev: any) => ({
+          ...prev,
+          ...updated,
+          socials: { ...prev.socials, ...(updated.socials || {}) },
+        }));
+        localStorage.setItem("user", JSON.stringify(updated));
+        setEditModalOpen(false);
+      } catch (err: any) {
+        setEditError(err.message || "Failed to update profile");
+      } finally {
+        setEditLoading(false);
+      }
     }
   };
 
@@ -385,7 +425,7 @@ export default function ProfilePage() {
 
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:5000/api/users/me", {
+      await fetch(`${API_BASE}/users/me`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -422,7 +462,7 @@ export default function ProfilePage() {
 
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:5000/api/users/me", {
+      await fetch(`${API_BASE}/users/me`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -452,7 +492,7 @@ export default function ProfilePage() {
 
     try {
       const token = localStorage.getItem("token");
-      let url = "/api/users/game-profile/verify-api";
+      let url = "/users/game-profile/verify-api";
       let body: any = { 
         game: form.game, 
         ign: form.ign, 
@@ -463,7 +503,7 @@ export default function ProfilePage() {
         kd: form.kd
       };
 
-      const res = await fetch(`http://localhost:5000${url}`, {
+      const res = await fetch(`${API_BASE}${url}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -501,7 +541,7 @@ export default function ProfilePage() {
   const removeGame = async (id: string, gameName: string) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:5000/api/users/game-profile/${encodeURIComponent(gameName)}`, {
+      const res = await fetch(`${API_BASE}/users/game-profile/${encodeURIComponent(gameName)}`, {
         method: "DELETE",
         headers: {
           "Authorization": token ? `Bearer ${token}` : "",
@@ -559,9 +599,25 @@ export default function ProfilePage() {
                   src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
                   alt={user.name}
                   onClick={() => setPfpActionModalOpen(true)}
-                  style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: "pointer" }}
+                  style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
                   className="avatar-ring-purple"
                 />
+                {avatarUploading && (
+                  <div style={{
+                    position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+                    alignItems: "center", justifyContent: "center", borderRadius: "50%",
+                    background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)",
+                  }}>
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                      style={{ width: 24, height: 24, border: "3px solid rgba(188,19,254,0.3)", borderTopColor: "var(--purple)", borderRadius: "50%", marginBottom: 4 }}
+                    />
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.55rem", color: "var(--cyan)", fontWeight: 700 }}>
+                      {Math.round(uploadProgress)}%
+                    </span>
+                  </div>
+                )}
                 
                 {/* Status Dot Badge */}
                 <span

@@ -10,9 +10,14 @@ class OTPManager {
       },
     });
 
-    this.client.on('error', (err) => console.error('Redis OTP Manager Error:', err));
-    this.client.on('connect', () => console.log('✅ Redis OTP Manager connected'));
+    this.client.on('error', (err) => {
+      if (process.env.NODE_ENV !== 'test') console.error('Redis OTP Manager Error:', err);
+    });
+    this.client.on('connect', () => {
+      if (process.env.NODE_ENV !== 'test') console.log('✅ Redis OTP Manager connected');
+    });
     
+    this.fallbackStore = new Map();
     this.connect();
   }
 
@@ -20,7 +25,7 @@ class OTPManager {
     try {
       await this.client.connect();
     } catch (err) {
-      console.error('Failed to connect to Redis:', err);
+      if (process.env.NODE_ENV !== 'test') console.error('Failed to connect to Redis:', err);
       // Fallback to in-memory (dev mode)
       this.fallbackStore = new Map();
     }

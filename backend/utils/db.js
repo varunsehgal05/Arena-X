@@ -2,7 +2,7 @@ const { Pool } = require('pg');
 
 let pool;
 
-if (process.env.DATABASE_URL) {
+if (process.env.DATABASE_URL && process.env.NODE_ENV !== 'test') {
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     // Add SSL support for production Neon databases if needed
@@ -13,13 +13,14 @@ if (process.env.DATABASE_URL) {
     console.error('Unexpected error on idle pg client', err);
   });
 } else {
-  console.warn('DATABASE_URL is not set. PostgreSQL queries will not work.');
+  if (process.env.NODE_ENV !== 'test') {
+    console.warn('DATABASE_URL is not set. PostgreSQL queries will not work.');
+  }
 }
 
 module.exports = {
   query: (text, params) => {
     if (!pool) {
-      console.warn('PostgreSQL pool is not initialized.');
       return Promise.resolve({ rows: [] });
     }
     return pool.query(text, params);

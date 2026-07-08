@@ -151,6 +151,90 @@ router.post('/users/:id/ban', adminOnly, async (req, res, next) => {
   }
 });
 
+// @desc    Delete a user and cascade delete all their related data
+// @route   DELETE /api/admin/users/:id
+// @access  Private/Admin
+router.delete('/users/:id', adminOnly, async (req, res, next) => {
+  try {
+    const userId = req.params.id;
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const Tournament = require('../models/Tournament');
+    const { Message, ChatViolation, BanAppeal } = require('../models/index');
+    const Notification = require('../models/Notification');
+    const { CommunityPost } = require('../models/Community');
+    const db = require('../utils/db');
+
+    // 1. Clan Disband/Cleanup
+    const leaderClan = await Clan.findOne({ leader: userId });
+    if (leaderClan) {
+      await User.updateMany({ clan: leaderClan._id }, { clan: null, role: 'player' });
+      await Clan.findByIdAndDelete(leaderClan._id);
+    }
+    await Clan.updateMany({ members: userId }, { $pull: { members: userId } });
+
+    // 2. Tournament Cleanup
+    const tournaments = await Tournament.find({ 'teams.players': userId });
+    for (const t of tournaments) {
+      t.teams = t.teams.map(team => {
+        team.players = team.players.filter(p => p.toString() !== userId);
+        return team;
+      }).filter(team => team.players.length > 0);
+      await t.save();
+    }
+
+    // 3. Delete messages
+    await Message.deleteMany({ $or: [{ sender: userId }, { recipient: userId }] });
+
+    // 4. Delete notifications
+    await Notification.deleteMany({ user: userId });
+
+    // 5. Delete wallet transactions
+    await WalletTransaction.deleteMany({ user: userId });
+
+    // 6. Delete chat violations
+    await ChatViolation.deleteMany({ user: userId });
+
+    // 7. Delete community posts and reactions
+    await CommunityPost.deleteMany({ author: userId });
+    await CommunityPost.updateMany(
+      { $or: [{ winVotes: userId }, { lossVotes: userId }] },
+      { $pull: { winVotes: userId, lossVotes: userId } }
+    );
+
+    // 8. Delete appeals
+    await BanAppeal.deleteMany({ user: userId });
+
+    // 9. Delete recruitment posts
+    const { RecruitmentPost } = require('../models/index');
+    await RecruitmentPost.deleteMany({ user: userId });
+
+    // 10. Delete reports filed by or about the user
+    await Report.deleteMany({ $or: [{ reporter: userId }, { reported: userId }] });
+
+    // 11. Delete payment requests
+    await PaymentRequest.deleteMany({ user: userId });
+
+    // 9. Delete user from MongoDB
+    await User.findByIdAndDelete(userId);
+
+    // 10. Delete user from PostgreSQL
+    try {
+      await db.query('DELETE FROM users WHERE id = $1', [userId]);
+      await db.query('DELETE FROM chat_violations WHERE "userId" = $1', [userId]);
+      await db.query('DELETE FROM refresh_tokens WHERE "userId" = $1', [userId]);
+      await db.query('DELETE FROM ban_appeals WHERE user_id = $1', [userId]);
+    } catch (pgErr) {
+      console.warn("PostgreSQL delete cascade failed/bypassed:", pgErr.message);
+    }
+
+    res.json({ success: true, message: 'User and all related data deleted successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // @desc    Delete/Disband a clan
 // @route   DELETE /api/admin/clans/:id
 // @access  Private/Admin

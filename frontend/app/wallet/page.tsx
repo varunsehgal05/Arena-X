@@ -7,6 +7,8 @@ import { useLiveData } from "@/lib/useLiveData";
 import { api } from "@/lib/api";
 import { useState, useRef, useMemo } from "react";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import WalletCard from "@/components/WalletCard";
+import TransactionList from "@/components/TransactionList";
 
 const PRESET_AMOUNTS = [50, 100, 200, 500, 1000, 2000];
 
@@ -196,35 +198,12 @@ export default function WalletPage() {
         </motion.div>
 
         {/* Balance card */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }} whileHover={{ y: -4 }}>
-          <div className="glass gradient-border" style={{ padding: "36px 40px", marginBottom: 24, position: "relative", overflow: "hidden" }}>
-            <div className="bg-radial-purple" style={{ position: "absolute", inset: 0 }} />
-            <div style={{ position: "relative", zIndex: 1, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-              <div>
-                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.1em", marginBottom: 8 }}>AVAILABLE BALANCE</div>
-                <div style={{ fontFamily: "var(--font-headline)", fontSize: "3rem", fontWeight: 800, color: "#fff", marginBottom: 20 }}>{formatINR(balance)}</div>
-                <div style={{ display: "flex", gap: 12 }}>
-                  <button className="btn-primary btn-sm" onClick={() => { resetModal(); setModal("deposit"); }}><Plus size={14} /> Add Money</button>
-                  <button className="btn-ghost btn-sm" onClick={() => { resetModal(); setModal("withdraw"); }}><ArrowUp size={14} /> Withdraw</button>
-                </div>
-              </div>
-              <div style={{ width: 140, height: 60, display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={balanceHistory}>
-                    <defs>
-                      <linearGradient id="balanceGlow" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--cyan)" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="var(--cyan)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <Area type="monotone" dataKey="val" stroke="var(--cyan)" strokeWidth={1.5} fillOpacity={1} fill="url(#balanceGlow)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.55rem", color: "var(--outline)", letterSpacing: "0.05em", marginTop: 4 }}>BALANCE TRAJECTORY</div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
+        <WalletCard
+          balance={balance}
+          balanceHistory={balanceHistory}
+          onDepositClick={() => { resetModal(); setModal("deposit"); }}
+          onWithdrawClick={() => { resetModal(); setModal("withdraw"); }}
+        />
 
         {/* Stats */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 28 }}>
@@ -236,7 +215,7 @@ export default function WalletPage() {
             <motion.div key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 + 0.2 }} whileHover={{ y: -3 }} className="glass" style={{ padding: 18 }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
                 <s.icon size={14} color={s.color} />
-                <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", letterSpacing: "0.08em" }}>{s.label.toUpperCase()}</span>
+                <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em" }}>{s.label.toUpperCase()}</span>
               </div>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "1.2rem", fontWeight: 700, color: s.color }}>{s.value}</div>
             </motion.div>
@@ -278,47 +257,12 @@ export default function WalletPage() {
         )}
 
         {/* Transactions */}
-        <div>
-          <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 16 }}>Transaction History</h2>
-          <div className="glass" style={{ overflow: "hidden" }}>
-            {loading && <div style={{ padding: 20, color: "var(--outline)", textAlign: "center" }}>Loading wallet...</div>}
-            {error && <div style={{ padding: 20, color: "#f87171", textAlign: "center" }}>{error}</div>}
-            {!loading && !error && transactions.length === 0 && <div style={{ padding: 20, color: "var(--outline)", textAlign: "center" }}>No transactions yet</div>}
-             {transactions.map((tx: any, i: number) => (
-              <motion.div key={tx.id || tx._id || i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i * 0.05 + 0.3, 0.6) }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 20px", borderBottom: i < transactions.length - 1 ? "1px solid rgba(80,66,84,0.2)" : "none" }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: tx.type === "credit" ? "rgba(74,222,128,0.1)" : "rgba(248,113,113,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {tx.type === "credit" ? <ArrowDown size={16} color="#4ade80" /> : <ArrowUp size={16} color="#f87171" />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 500, fontSize: "0.875rem", marginBottom: 2 }}>{tx.description}</div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{tx.createdAt ? new Date(tx.createdAt).toLocaleDateString("en-IN") : "—"}</div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <button
-                    onClick={() => downloadReceipt(tx)}
-                    className="btn-ghost"
-                    style={{
-                      padding: "4px 8px",
-                      fontSize: "0.7rem",
-                      fontFamily: "var(--font-data)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 4,
-                      height: "auto",
-                      border: "1px solid rgba(255,255,255,0.06)",
-                      color: "var(--outline)",
-                    }}
-                  >
-                    <Download size={10} /> PDF
-                  </button>
-                  <div style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "1rem", color: tx.type === "credit" ? "#4ade80" : "#f87171", minWidth: 60, textAlign: "right" }}>
-                    {tx.type === "credit" ? "+" : "-"}{formatINR(tx.amount)}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
+        <TransactionList
+          transactions={transactions}
+          loading={loading}
+          error={error || undefined}
+          onDownloadReceipt={downloadReceipt}
+        />
       </div>
 
       {/* ===== DEPOSIT MODAL ===== */}

@@ -89,9 +89,68 @@ export default function CommunityDetailPage() {
   };
 
   if (communityLoading || !community) {
+    const skeletonPulse: React.CSSProperties = {
+      background: "linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%)",
+      backgroundSize: "200% 100%",
+      animation: "shimmer 1.5s infinite",
+      borderRadius: 8,
+    };
     return (
       <AppLayout>
-        <div style={{ padding: 80, textAlign: "center", color: "var(--outline)" }}>Loading community...</div>
+        <style>{`@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
+        <div style={{ maxWidth: 900 }}>
+          {/* Breadcrumb skeleton */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+            <div style={{ ...skeletonPulse, width: 100, height: 14 }} />
+            <div style={{ ...skeletonPulse, width: 12, height: 14 }} />
+            <div style={{ ...skeletonPulse, width: 140, height: 14 }} />
+          </div>
+          {/* Header card skeleton */}
+          <div className="glass" style={{ padding: "28px 32px", marginBottom: 24 }}>
+            <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 16 }}>
+              <div style={{ ...skeletonPulse, width: 64, height: 64, borderRadius: 14, flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ ...skeletonPulse, width: "60%", height: 22, marginBottom: 10 }} />
+                <div style={{ display: "flex", gap: 10 }}>
+                  <div style={{ ...skeletonPulse, width: 70, height: 18, borderRadius: 12 }} />
+                  <div style={{ ...skeletonPulse, width: 100, height: 18 }} />
+                </div>
+              </div>
+              <div style={{ ...skeletonPulse, width: 120, height: 34, borderRadius: 8 }} />
+            </div>
+            <div style={{ ...skeletonPulse, width: "90%", height: 14, marginBottom: 8 }} />
+            <div style={{ ...skeletonPulse, width: "70%", height: 14 }} />
+          </div>
+          {/* Compose bar skeleton */}
+          <div className="glass" style={{ padding: "16px 20px", marginBottom: 20 }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <div style={{ ...skeletonPulse, width: 36, height: 36, borderRadius: "50%", flexShrink: 0 }} />
+              <div style={{ ...skeletonPulse, flex: 1, height: 38, borderRadius: 8 }} />
+              <div style={{ ...skeletonPulse, width: 40, height: 34, borderRadius: 8 }} />
+            </div>
+          </div>
+          {/* Post card skeletons */}
+          {[0, 1, 2].map(i => (
+            <div key={i} className="glass" style={{ padding: "18px 22px", marginBottom: 14 }}>
+              <div style={{ display: "flex", gap: 12 }}>
+                <div style={{ ...skeletonPulse, width: 38, height: 38, borderRadius: "50%", flexShrink: 0 }} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                    <div style={{ ...skeletonPulse, width: 120, height: 14 }} />
+                    <div style={{ ...skeletonPulse, width: 80, height: 12 }} />
+                  </div>
+                  <div style={{ ...skeletonPulse, width: "95%", height: 14, marginBottom: 6 }} />
+                  <div style={{ ...skeletonPulse, width: "60%", height: 14, marginBottom: 14 }} />
+                  <div style={{ display: "flex", gap: 12 }}>
+                    <div style={{ ...skeletonPulse, width: 100, height: 28, borderRadius: 6 }} />
+                    <div style={{ ...skeletonPulse, width: 100, height: 28, borderRadius: 6 }} />
+                    <div style={{ ...skeletonPulse, width: 80, height: 28, borderRadius: 6, marginLeft: "auto" }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </AppLayout>
     );
   }

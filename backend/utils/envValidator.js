@@ -29,10 +29,16 @@ function validateEnv() {
     console.log('✅ Environment variables validated successfully');
     return env;
   } catch (err) {
-    console.error('❌ Environment Validation Error:');
-    err.errors.forEach((error) => {
-      console.error(`  - ${error.path.join('.')}: ${error.message}`);
-    });
+    console.error('❌ Environment Validation Error:', err.message);
+    if (err.errors) {
+      err.errors.forEach((error) => {
+        console.error(`  - ${error.path.join('.')}: ${error.message}`);
+      });
+    } else if (err.issues) {
+      err.issues.forEach((error) => {
+        console.error(`  - ${error.path.join('.')}: ${error.message}`);
+      });
+    }
     process.exit(1);
   }
 }

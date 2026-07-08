@@ -12,6 +12,7 @@ exports.getTournaments = async (req, res) => {
     if (region) query.region = region;
 
     const tournaments = await Tournament.find(query)
+      .select('-roomId -roomPassword')
       .populate('host', 'name username avatar verified')
       .sort({ featured: -1, startsAt: 1 })
       .limit(limit * 1).skip((page - 1) * limit);
@@ -27,6 +28,7 @@ exports.getTournaments = async (req, res) => {
 exports.getTournament = async (req, res) => {
   try {
     const t = await Tournament.findById(req.params.id)
+      .select('-roomId -roomPassword')
       .populate('host', 'name username avatar verified')
       .populate('subAdmins', 'name username')
       .populate('teams.players', 'name username avatar codm.rank');
@@ -69,10 +71,16 @@ exports.joinTournament = async (req, res) => {
     }
     if (user.walletBalance < t.entryFee) return res.status(400).json({ success: false, message: 'Insufficient wallet balance' });
 
-    // Deduct entry fee
+    // Deduct entry fee atomically
     if (t.entryFee > 0) {
-      user.walletBalance -= t.entryFee;
-      await user.save();
+      const updatedUser = await User.findOneAndUpdate(
+        { _id: req.user.id, walletBalance: { $gte: t.entryFee } },
+        { $inc: { walletBalance: -t.entryFee } },
+        { new: true, runValidators: true }
+      );
+      if (!updatedUser) {
+        return res.status(400).json({ success: false, message: 'Insufficient wallet balance' });
+      }
       await WalletTransaction.create({
         user: user._id, type: 'debit', amount: t.entryFee,
         description: `Tournament Entry — ${t.title}`, reference: t._id.toString(),
@@ -110,8 +118,38 @@ exports.sendRoomCode = async (req, res) => {
 // PATCH /api/tournaments/:id — update (host/admin only)
 exports.updateTournament = async (req, res) => {
   try {
-    const t = await Tournament.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!t) return res.status(404).json({ success: false, message: 'Not found' });
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+
+    // Verify ownership/role
+    const isHost = t.host.toString() === req.user.id;
+    const isAdmin = req.user.role === 'admin' || req.user.role === 'sub_admin';
+    if (!isHost && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this tournament' });
+    }
+
+    // Require 2FA verification if updating tournament status to completed and host/admin has 2FA enabled
+    if (req.body.status === 'completed') {
+      if (req.user.twoFactorEnabled) {
+        const { twoFactorCode } = req.body;
+        if (!twoFactorCode) {
+          return res.status(400).json({ success: false, require2FA: true, message: '2FA verification code is required to complete the tournament' });
+        }
+        if (req.user.twoFactorCode !== twoFactorCode || req.user.twoFactorExpire < Date.now()) {
+          return res.status(400).json({ success: false, message: 'Invalid or expired 2FA code' });
+        }
+        // Clear code after use
+        req.user.twoFactorCode = undefined;
+        req.user.twoFactorExpire = undefined;
+        await req.user.save();
+      }
+    }
+
+    // Safe updates filtering
+    const allowed = ['title', 'description', 'game', 'status', 'startsAt', 'endsAt', 'prizePool', 'maxTeams', 'mode', 'region'];
+    allowed.forEach(k => { if (req.body[k] !== undefined) t[k] = req.body[k]; });
+
+    await t.save();
     res.json({ success: true, data: t });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -73,7 +73,7 @@ async function moderateMessage(userId, content) {
     }
 
     // Trigger Pusher force-logout push event
-    pusher.trigger(`user-${userId}`, 'force-logout', {
+    pusher.trigger(`private-user-${userId}`, 'force-logout', {
       reason: bannedReason
     });
   }
