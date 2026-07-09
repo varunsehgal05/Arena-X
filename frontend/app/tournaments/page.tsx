@@ -11,7 +11,7 @@ import { useLiveData } from "@/lib/useLiveData";
 const MODES = ["All", "Hardpoint", "SND", "Control", "TDM", "Domination", "BR Squad"];
 const STATUS_FILTERS = ["All", "Live", "Open", "Upcoming", "Pending"];
 
-export function LobbyCountdown({ startsAt }: { startsAt: string }) {
+function LobbyCountdown({ startsAt }: { startsAt: string }) {
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
