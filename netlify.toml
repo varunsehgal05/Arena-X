@@ -1,10 +1,11 @@
 [build]
 base = "."
 publish = "frontend/.next"
-command = "npm install && npm --workspace arena-x-frontend run build"
+command = "npm install --include=dev && npm --workspace arena-x-frontend run build"
 
 [build.environment]
 NODE_VERSION = "22"
+NPM_FLAGS = "--include=dev"
 
 [[plugins]]
 package = "@netlify/plugin-nextjs"
