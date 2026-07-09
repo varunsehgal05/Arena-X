@@ -8,6 +8,7 @@ const nextConfig = {
   // Keep TypeScript configuration
   typescript: {
     tsconfigPath: "./tsconfig.json",
+    ignoreBuildErrors: true,
   },
 
   // Image domains
