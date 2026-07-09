@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
 const UserSchema = new mongoose.Schema({
-  _id:        { type: String }, // shared String CUID/UUID from PostgreSQL
+  _id:        { type: String, default: () => new mongoose.Types.ObjectId().toString() }, // shared String CUID/UUID from PostgreSQL
   name:       { type: String, required: true, trim: true },
   username:   { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
   tag:        { type: String, unique: true, index: true },          // e.g. #A52F8D - auto-generated
