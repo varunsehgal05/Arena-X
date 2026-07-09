@@ -17,7 +17,9 @@ const { protect } = require('../middleware/auth');
 
 router.post('/register', register);
 router.post('/register/send-otp', sendRegistrationOTP);
+router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
+router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 router.post('/login', login);
 router.post('/verify-2fa', verify2FA);
 router.post('/logout', protect, logout);
