@@ -10,7 +10,7 @@ import { Trophy, Users, Clock, MessageSquare, Shield, ChevronRight, Zap, MapPin,
 import { useState, useEffect, useMemo } from "react";
 import { getUserId } from "@/lib/utils";
 
-export function LobbyCountdown({ startsAt }: { startsAt: string }) {
+function LobbyCountdown({ startsAt }: { startsAt: string }) {
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
