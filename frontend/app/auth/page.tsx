@@ -65,6 +65,7 @@ export default function AuthPage() {
         setSuccess(data.message || "2-Step verification code sent to your email/phone!");
       } else if (data.success && data.token) {
         localStorage.setItem("token", data.token);
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         localStorage.setItem("user", JSON.stringify(data.user));
         setSuccess("Login successful! Redirecting...");
         setTimeout(() => router.push("/dashboard"), 800);
@@ -91,6 +92,7 @@ export default function AuthPage() {
       const data = await api.auth.verify2FA(userId2FA, twoFactorCode.trim());
       if (data.success && data.token) {
         localStorage.setItem("token", data.token);
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         localStorage.setItem("user", JSON.stringify(data.user));
         setSuccess("Verification successful! Redirecting...");
         setTimeout(() => router.push("/dashboard"), 800);
@@ -155,6 +157,7 @@ export default function AuthPage() {
         });
         if (data.success && data.token) {
           localStorage.setItem("token", data.token);
+          document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
           localStorage.setItem("user", JSON.stringify(data.user));
           setSuccess("Account created! Redirecting...");
           setTimeout(() => router.push("/dashboard"), 800);

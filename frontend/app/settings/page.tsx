@@ -161,8 +161,9 @@ export default function SettingsPage() {
 
   const handleSignOut = () => {
     localStorage.removeItem("token");
+    document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     localStorage.removeItem("user");
-    window.location.href = "/auth/login";
+    window.location.href = "/auth";
   };
 
   if (loading) {

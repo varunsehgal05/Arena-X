@@ -56,6 +56,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
       }
       if (typeof window !== "undefined") {
         localStorage.removeItem("token");
+        document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       }
     }
 
@@ -95,6 +96,7 @@ export const api = {
       });
       if (data.token && typeof window !== "undefined") {
         localStorage.setItem("token", data.token);
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       }
       return data;
@@ -107,6 +109,7 @@ export const api = {
       });
       if (data.token && typeof window !== "undefined") {
         localStorage.setItem("token", data.token);
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       }
       return data;
@@ -158,6 +161,7 @@ export const api = {
       });
       if (result.token && typeof window !== "undefined") {
         localStorage.setItem("token", result.token);
+        document.cookie = `access_token=${result.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         if (result.user) localStorage.setItem("user", JSON.stringify(result.user));
       }
       return result;
@@ -170,6 +174,7 @@ export const api = {
       });
       if (result.token && typeof window !== "undefined") {
         localStorage.setItem("token", result.token);
+        document.cookie = `access_token=${result.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
         if (result.user) localStorage.setItem("user", JSON.stringify(result.user));
       }
       return result;
