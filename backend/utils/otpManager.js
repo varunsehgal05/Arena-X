@@ -3,31 +3,36 @@ const crypto = require('crypto');
 
 class OTPManager {
   constructor() {
-    this.client = redis.createClient({
-      url: process.env.REDIS_URL || 'redis://localhost:6379',
-      socket: {
-        reconnectStrategy: (retries) => Math.min(retries * 50, 500),
-      },
-    });
-
-    this.client.on('error', (err) => {
-      if (process.env.NODE_ENV !== 'test') console.error('Redis OTP Manager Error:', err);
-    });
-    this.client.on('connect', () => {
-      if (process.env.NODE_ENV !== 'test') console.log('✅ Redis OTP Manager connected');
-    });
-    
     this.fallbackStore = new Map();
-    this.connect();
+    
+    if (process.env.REDIS_URL) {
+      this.client = redis.createClient({
+        url: process.env.REDIS_URL,
+        socket: {
+          reconnectStrategy: (retries) => Math.min(retries * 50, 500),
+        },
+      });
+
+      this.client.on('error', (err) => {
+        if (process.env.NODE_ENV !== 'test') console.error('Redis OTP Manager Error:', err);
+      });
+      this.client.on('connect', () => {
+        if (process.env.NODE_ENV !== 'test') console.log('✅ Redis OTP Manager connected');
+      });
+      this.connect();
+    } else {
+      if (process.env.NODE_ENV !== 'test') {
+        console.log('ℹ️ REDIS_URL not configured. OTP Manager running with in-memory fallback.');
+      }
+    }
   }
 
   async connect() {
+    if (!this.client) return;
     try {
       await this.client.connect();
     } catch (err) {
       if (process.env.NODE_ENV !== 'test') console.error('Failed to connect to Redis:', err);
-      // Fallback to in-memory (dev mode)
-      this.fallbackStore = new Map();
     }
   }
 
@@ -36,9 +41,12 @@ class OTPManager {
     const key = `otp:${type}:${identifier}`;
 
     try {
-      await this.client.setEx(key, ttlSeconds, otpCode);
+      if (this.client && this.client.isOpen) {
+        await this.client.setEx(key, ttlSeconds, otpCode);
+      } else {
+        this.fallbackStore.set(key, { code: otpCode, expires: Date.now() + ttlSeconds * 1000 });
+      }
     } catch (err) {
-      // Fallback to in-memory
       this.fallbackStore.set(key, { code: otpCode, expires: Date.now() + ttlSeconds * 1000 });
     }
 
@@ -49,16 +57,26 @@ class OTPManager {
     const key = `otp:${type}:${identifier}`;
 
     try {
-      const storedCode = await this.client.get(key);
-      if (!storedCode) return false;
-      
-      const isValid = storedCode === code.trim();
-      if (isValid) {
-        await this.client.del(key); // Delete after verification
+      if (this.client && this.client.isOpen) {
+        const storedCode = await this.client.get(key);
+        if (!storedCode) return false;
+        
+        const isValid = storedCode === code.trim();
+        if (isValid) {
+          await this.client.del(key);
+        }
+        return isValid;
+      } else {
+        const stored = this.fallbackStore.get(key);
+        if (!stored) return false;
+        
+        const isValid = stored.code === code.trim() && stored.expires > Date.now();
+        if (isValid) {
+          this.fallbackStore.delete(key);
+        }
+        return isValid;
       }
-      return isValid;
     } catch (err) {
-      // Fallback to in-memory
       const stored = this.fallbackStore.get(key);
       if (!stored) return false;
       
@@ -73,14 +91,18 @@ class OTPManager {
   async invalidate(identifier, type = 'registration') {
     const key = `otp:${type}:${identifier}`;
     try {
-      await this.client.del(key);
+      if (this.client && this.client.isOpen) {
+        await this.client.del(key);
+      } else {
+        this.fallbackStore.delete(key);
+      }
     } catch (err) {
       this.fallbackStore.delete(key);
     }
   }
 
   async disconnect() {
-    if (this.client) {
+    if (this.client && this.client.isOpen) {
       await this.client.quit();
     }
   }

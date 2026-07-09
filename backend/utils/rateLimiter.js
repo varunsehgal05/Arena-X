@@ -2,9 +2,10 @@ const redis = require('redis');
 
 class RateLimiter {
   constructor() {
-    if (process.env.NODE_ENV !== 'test') {
+    this.fallbackStore = new Map(); // In-memory fallback
+    if (process.env.NODE_ENV !== 'test' && process.env.REDIS_URL) {
       this.client = redis.createClient({
-        url: process.env.REDIS_URL || 'redis://localhost:6379',
+        url: process.env.REDIS_URL,
         socket: {
           reconnectStrategy: (retries) => Math.min(retries * 50, 500),
         },
@@ -18,8 +19,11 @@ class RateLimiter {
       });
       
       this.connect();
+    } else {
+      if (process.env.NODE_ENV !== 'test') {
+        console.log('ℹ️ REDIS_URL not configured. Rate Limiter running with in-memory fallback.');
+      }
     }
-    this.fallbackStore = new Map(); // In-memory fallback
   }
 
   async connect() {
@@ -44,14 +48,17 @@ class RateLimiter {
     const key = `ratelimit:${action}:${identifier}`;
 
     try {
-      const current = await this.client.incr(key);
-      
-      if (current === 1) {
-        // First attempt in this window
-        await this.client.expire(key, windowSeconds);
-      }
+      if (this.client && this.client.isOpen) {
+        const current = await this.client.incr(key);
+        
+        if (current === 1) {
+          // First attempt in this window
+          await this.client.expire(key, windowSeconds);
+        }
 
-      return current > maxAttempts;
+        return current > maxAttempts;
+      }
+      throw new Error('Redis client not connected');
     } catch (err) {
       // Fallback to in-memory
       const current = (this.fallbackStore.get(key)?.count || 0) + 1;

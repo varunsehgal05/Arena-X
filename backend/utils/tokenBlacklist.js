@@ -2,22 +2,28 @@ const redis = require('redis');
 
 class TokenBlacklist {
   constructor() {
-    this.client = redis.createClient({
-      url: process.env.REDIS_URL || 'redis://localhost:6379',
-      socket: {
-        reconnectStrategy: (retries) => Math.min(retries * 50, 500),
-      },
-    });
-    this.client.on('error', (err) => {
-      // Quietly log to console rather than crashing the process
-      if (process.env.NODE_ENV !== 'test') console.warn('Redis Blacklist Warning:', err.message);
-    });
-
     this.fallbackStore = new Set();
-    this.connect();
+    
+    if (process.env.REDIS_URL) {
+      this.client = redis.createClient({
+        url: process.env.REDIS_URL,
+        socket: {
+          reconnectStrategy: (retries) => Math.min(retries * 50, 500),
+        },
+      });
+      this.client.on('error', (err) => {
+        if (process.env.NODE_ENV !== 'test') console.warn('Redis Blacklist Warning:', err.message);
+      });
+      this.connect();
+    } else {
+      if (process.env.NODE_ENV !== 'test') {
+        console.log('ℹ️ REDIS_URL not configured. Token Blacklist running with in-memory fallback.');
+      }
+    }
   }
 
   async connect() {
+    if (!this.client) return;
     try {
       await this.client.connect();
     } catch (err) {
@@ -28,7 +34,7 @@ class TokenBlacklist {
   async blacklist(token, ttlSeconds = 604800) { // Default 7 days
     const key = `blacklist:${token}`;
     try {
-      if (this.client.isOpen) {
+      if (this.client && this.client.isOpen) {
         await this.client.setEx(key, Math.max(Math.ceil(ttlSeconds), 1), 'true');
       } else {
         this.fallbackStore.add(token);
@@ -47,7 +53,7 @@ class TokenBlacklist {
   async isBlacklisted(token) {
     const key = `blacklist:${token}`;
     try {
-      if (this.client.isOpen) {
+      if (this.client && this.client.isOpen) {
         const val = await this.client.get(key);
         return val === 'true';
       } else {
