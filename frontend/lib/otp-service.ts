@@ -6,6 +6,8 @@
 import { prisma } from "./prisma";
 import { sendOtpEmail } from "./email";
 import crypto from "crypto";
+import https from "https";
+import querystring from "querystring";
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
@@ -35,6 +37,188 @@ export function hashOtpCode(code: string): string {
 
 export function generate6DigitCode(): string {
   return crypto.randomInt(100000, 1000000).toString();
+}
+
+// ─── TWILIO API HELPERS ──────────────────────────────────────
+
+function sendTwilioSMS(to: string, body: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID || "ACd32c84a0e16003dc9887c2f8d053908c";
+    const authToken = process.env.TWILIO_AUTH_TOKEN || "750e9a0cb339bed4e360c12797839d80";
+    const fromPhone = process.env.TWILIO_PHONE_NUMBER || "+18155243884";
+
+    let formattedTo = to.trim();
+    if (!formattedTo.startsWith("+")) {
+      formattedTo = "+91" + formattedTo;
+    }
+
+    const postData = querystring.stringify({
+      To: formattedTo,
+      From: fromPhone,
+      Body: body
+    });
+
+    const authHeader = "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64");
+
+    const options = {
+      hostname: "api.twilio.com",
+      port: 443,
+      path: `/2010-04-01/Accounts/${accountSid}/Messages.json`,
+      method: "POST",
+      headers: {
+        "Authorization": authHeader,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let responseBody = "";
+      res.on("data", (chunk) => { responseBody += chunk; });
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(responseBody);
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            console.log(`[Twilio SMS] Message sent successfully to ${formattedTo}. SID: ${parsed.sid}`);
+            resolve(true);
+          } else {
+            console.error(`[Twilio SMS] Error response from Twilio:`, parsed.message || responseBody);
+            resolve(false);
+          }
+        } catch (err) {
+          console.error(`[Twilio SMS] Failed to parse response:`, err);
+          resolve(false);
+        }
+      });
+    });
+
+    req.on("error", (err) => {
+      console.error("[Twilio SMS] Network error:", err);
+      resolve(false);
+    });
+
+    req.write(postData);
+    req.end();
+  });
+}
+
+function sendTwilioVerification(to: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID || "ACd32c84a0e16003dc9887c2f8d053908c";
+    const authToken = process.env.TWILIO_AUTH_TOKEN || "750e9a0cb339bed4e360c12797839d80";
+    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID || "VA79a742dac39a018b80cb7fd8119c3686";
+
+    let formattedTo = to.trim();
+    if (!formattedTo.startsWith("+")) {
+      formattedTo = "+91" + formattedTo;
+    }
+
+    const postData = querystring.stringify({
+      To: formattedTo,
+      Channel: "sms"
+    });
+
+    const authHeader = "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64");
+
+    const options = {
+      hostname: "verify.twilio.com",
+      port: 443,
+      path: `/v2/Services/${serviceSid}/Verifications`,
+      method: "POST",
+      headers: {
+        "Authorization": authHeader,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let responseBody = "";
+      res.on("data", (chunk) => { responseBody += chunk; });
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(responseBody);
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            console.log(`[Twilio Verify] Verification token sent successfully to ${formattedTo}.`);
+            resolve(true);
+          } else {
+            console.error(`[Twilio Verify] Error response:`, parsed.message || responseBody);
+            resolve(false);
+          }
+        } catch (err) {
+          console.error(`[Twilio Verify] Failed to parse response:`, err);
+          resolve(false);
+        }
+      });
+    });
+
+    req.on("error", (err) => {
+      console.error("[Twilio Verify] Network error:", err);
+      resolve(false);
+    });
+
+    req.write(postData);
+    req.end();
+  });
+}
+
+function checkTwilioVerification(to: string, code: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID || "ACd32c84a0e16003dc9887c2f8d053908c";
+    const authToken = process.env.TWILIO_AUTH_TOKEN || "750e9a0cb339bed4e360c12797839d80";
+    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID || "VA79a742dac39a018b80cb7fd8119c3686";
+
+    let formattedTo = to.trim();
+    if (!formattedTo.startsWith("+")) {
+      formattedTo = "+91" + formattedTo;
+    }
+
+    const postData = querystring.stringify({
+      To: formattedTo,
+      Code: code
+    });
+
+    const authHeader = "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64");
+
+    const options = {
+      hostname: "verify.twilio.com",
+      port: 443,
+      path: `/v2/Services/${serviceSid}/VerificationCheck`,
+      method: "POST",
+      headers: {
+        "Authorization": authHeader,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let responseBody = "";
+      res.on("data", (chunk) => { responseBody += chunk; });
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(responseBody);
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(parsed.status === "approved");
+          } else {
+            console.error(`[Twilio Verify Check] Error response:`, parsed.message || responseBody);
+            resolve(false);
+          }
+        } catch (err) {
+          console.error(`[Twilio Verify Check] Failed to parse response:`, err);
+          resolve(false);
+        }
+      });
+    });
+
+    req.on("error", (err) => {
+      console.error("[Twilio Verify Check] Network error:", err);
+      resolve(false);
+    });
+
+    req.write(postData);
+    req.end();
+  });
 }
 
 // ─── CREATE & SEND OTP ───────────────────────────────────────
@@ -130,13 +314,19 @@ export async function createAndSendOtp(
       console.error("Failed to send email OTP:", err);
     }
   } else {
-    // Send SMS/WhatsApp OTP via Meta Cloud API / MSG91 / Twilio
+    // Send SMS/WhatsApp OTP via Twilio
     console.log(`[MOBILE OTP] To: ${target} | Code: ${code}`);
     try {
-      if (process.env.META_CLOUD_API_TOKEN) {
-        // Send WhatsApp using Meta API
-      } else if (process.env.TWILIO_AUTH_TOKEN) {
-        // Fallback to Twilio
+      const hasTwilioVerify = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VERIFY_SERVICE_SID);
+      const hasTwilioSMS = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
+
+      if (hasTwilioVerify) {
+        await sendTwilioVerification(target);
+      } else if (hasTwilioSMS) {
+        const body = `Your ARENA X verification code is: ${code}. Valid for 5 minutes.`;
+        await sendTwilioSMS(target, body);
+      } else {
+        console.warn("⚠️ [Twilio] Credentials missing. Mocking success.");
       }
     } catch (err) {
       console.error("Failed to send mobile OTP:", err);
@@ -158,6 +348,18 @@ export async function verifyOtpCode(
   type: "REGISTER_PHONE" | "REGISTER_EMAIL" | "LOGIN_2FA" | "FORGOT_PASSWORD" | "VERIFY_EMAIL" | "VERIFY_PHONE" | "WITHDRAW_CONFIRM",
   userInput: string
 ): Promise<{ success: boolean; message: string }> {
+  const isEmail = target.includes("@");
+  const hasTwilioVerify = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VERIFY_SERVICE_SID);
+
+  if (!isEmail && hasTwilioVerify) {
+    const verified = await checkTwilioVerification(target, userInput);
+    if (verified) {
+      return { success: true, message: "OTP verified successfully." };
+    } else {
+      return { success: false, message: "Invalid verification code." };
+    }
+  }
+
   const now = new Date();
   const userHash = hashOtpCode(userInput);
 
