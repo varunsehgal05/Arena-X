@@ -17,12 +17,13 @@ export async function POST(req: NextRequest) {
 
     const { identifier, method } = validationResult.data;
 
+    const phoneVariants = identifier.includes("@") ? [] : [identifier, `+91${identifier}`, identifier.replace(/^\+91/, ""), `+${identifier.replace(/\D/g, "")}`, identifier.replace(/\D/g, "")].filter(Boolean);
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { username: identifier.toLowerCase() },
           { email: identifier.toLowerCase() },
-          { phone: identifier },
+          ...phoneVariants.map(p => ({ phone: p })),
         ],
       },
     });

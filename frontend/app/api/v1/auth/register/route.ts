@@ -26,11 +26,12 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Validate unique username, email, phone
+    const phoneVariants = phone ? [phone, `+91${phone}`, phone.replace(/^\+91/, ""), `+${phone.replace(/\D/g, "")}`, phone.replace(/\D/g, "")].filter(Boolean) : [];
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
           { username: username.toLowerCase() },
-          { phone },
+          ...phoneVariants.map(p => ({ phone: p })),
           ...(email ? [{ email: email.toLowerCase() }] : []),
         ],
       },
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       if (existingUser.username === username.toLowerCase()) {
         return error("Username is already taken.");
       }
-      if (existingUser.phone === phone) {
+      if (existingUser.phone && phoneVariants.includes(existingUser.phone)) {
         return error("Phone number is already registered.");
       }
       if (email && existingUser.email === email.toLowerCase()) {
