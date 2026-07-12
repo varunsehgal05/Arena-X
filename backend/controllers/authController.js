@@ -10,6 +10,19 @@ const { AppError } = require('../utils/errorHandler');
 const signToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
 
+const normalizePhone = (phone) => {
+  if (!phone) return [];
+  const digitsOnly = phone.replace(/\D/g, '');
+  if (digitsOnly.length === 10) {
+    return [digitsOnly, `+91${digitsOnly}`, `91${digitsOnly}`];
+  }
+  if (digitsOnly.length === 12 && digitsOnly.startsWith('91')) {
+    const tenDigits = digitsOnly.slice(2);
+    return [tenDigits, `+91${tenDigits}`, digitsOnly];
+  }
+  return [phone, `+${digitsOnly}`, digitsOnly];
+};
+
 // POST /api/auth/register/send-mobile-otp
 // NOTE: Now sends OTP to EMAIL (not phone) via the hosted otp-service.
 // The route name is kept for backward compatibility with the frontend.
@@ -34,7 +47,7 @@ exports.sendRegistrationMobileOTP = async (req, res, next) => {
 
       // Check if user already exists
       const queryConditions = [{ username: username.toLowerCase() }, { email: targetEmail.toLowerCase() }];
-      if (phone) queryConditions.push({ phone });
+      if (phone) queryConditions.push({ phone: { $in: normalizePhone(phone) } });
       const existing = await User.findOne({ $or: queryConditions });
       if (existing) {
         return res.status(400).json({ success: false, message: 'User already exists' });
@@ -60,7 +73,7 @@ exports.sendRegistrationMobileOTP = async (req, res, next) => {
         message: 'Too many OTP requests. Please try again later.',
       });
     }
-    const existing = await User.findOne({ $or: [{ username: username.toLowerCase() }, { phone }] });
+    const existing = await User.findOne({ $or: [{ username: username.toLowerCase() }, { phone: { $in: normalizePhone(phone) } }] });
     if (existing) {
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
@@ -398,7 +411,7 @@ exports.forgotPassword = async (req, res) => {
     const isEmailFormat = email.includes('@');
     const query = isEmailFormat 
       ? { email: email.toLowerCase() } 
-      : { $or: [{ phone: email }, { username: email.toLowerCase() }] };
+      : { $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] };
 
     const user = await User.findOne(query);
     if (!user) {
@@ -477,11 +490,11 @@ exports.resetPassword = async (req, res) => {
     if (isEmail) {
       query = { email: email.toLowerCase() };
     } else {
-      const matchedUser = await User.findOne({ $or: [{ phone: email }, { username: email.toLowerCase() }] });
+      const matchedUser = await User.findOne({ $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] });
       if (matchedUser) {
         query = { _id: matchedUser._id };
       } else {
-        query = { phone: email };
+        query = { phone: { $in: normalizePhone(email) } };
       }
     }
 
