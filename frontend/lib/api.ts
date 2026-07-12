@@ -122,10 +122,10 @@ export const api = {
       });
     },
 
-    sendRegisterMobileOtp: async (phone: string, username: string, channel: string) => {
+    sendRegisterMobileOtp: async (phone: string, username: string, channel: string, email?: string) => {
       return apiFetch<any>("/auth/register/send-phone-otp", {
         method: "POST",
-        body: JSON.stringify({ phone, username, channel }),
+        body: JSON.stringify({ phone, username, channel, email }),
       });
     },
 

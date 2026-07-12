@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const User = require('../models/User');
 const { sendMockEmail, sendMockSMS } = require('../utils/notifications');
 const otpManager = require('../utils/otpManager');
+const otpService = require('../utils/otpService');
 const rateLimiter = require('../utils/rateLimiter');
 const { AppError } = require('../utils/errorHandler');
 
@@ -10,14 +11,48 @@ const signToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
 
 // POST /api/auth/register/send-mobile-otp
+// NOTE: Now sends OTP to EMAIL (not phone) via the hosted otp-service.
+// The route name is kept for backward compatibility with the frontend.
 exports.sendRegistrationMobileOTP = async (req, res, next) => {
   try {
-    const { phone, username, channel } = req.body;
-    if (!phone || !username) {
-      return res.status(400).json({ success: false, message: 'Provide phone and username' });
+    const { phone, username, email, channel } = req.body;
+    const targetEmail = email || '';
+    if (!username || (!targetEmail && !phone)) {
+      return res.status(400).json({ success: false, message: 'Provide username and email' });
     }
 
-    // Rate limit: 3 OTP requests per 15 minutes per phone
+    // If email is provided, use otp-service (email-based)
+    if (targetEmail) {
+      // Rate limit: 3 OTP requests per 15 minutes per email
+      const isLimited = await rateLimiter.isLimited(targetEmail.toLowerCase(), 'otp_mobile', 3, 900);
+      if (isLimited) {
+        return res.status(429).json({
+          success: false,
+          message: 'Too many OTP requests. Please try again later.',
+        });
+      }
+
+      // Check if user already exists
+      const queryConditions = [{ username: username.toLowerCase() }, { email: targetEmail.toLowerCase() }];
+      if (phone) queryConditions.push({ phone });
+      const existing = await User.findOne({ $or: queryConditions });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'User already exists' });
+      }
+
+      // Send OTP via hosted otp-service
+      const result = await otpService.generateOtp(
+        targetEmail,
+        'ARENA X — Registration Verification Code'
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Verification code sent to your email.',
+      });
+    }
+
+    // Legacy phone-only fallback (uses internal OTP + Twilio mock)
     const isLimited = await rateLimiter.isLimited(phone, 'otp_mobile', 3, 900);
     if (isLimited) {
       return res.status(429).json({
@@ -25,26 +60,23 @@ exports.sendRegistrationMobileOTP = async (req, res, next) => {
         message: 'Too many OTP requests. Please try again later.',
       });
     }
-
-    // Check if user already exists
-    const queryConditions = [{ username: username.toLowerCase() }, { phone }];
-    const existing = await User.findOne({ $or: queryConditions });
+    const existing = await User.findOne({ $or: [{ username: username.toLowerCase() }, { phone }] });
     if (existing) {
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
-
-    // Generate and store OTP in Redis with 10-minute expiry
-    const otpCode = await otpManager.generateAndStore(phone, 'registration_mobile', 600);
-
-    // Send OTP to phone
-    const { sendTwilioMessage } = require('../utils/twilio');
-    const isWhatsApp = channel === 'whatsapp';
-    const body = `Your ARENA X registration OTP code is: ${otpCode}. Valid for 10 minutes.`;
-    await sendTwilioMessage(phone, body, isWhatsApp);
+    if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+      const { sendVerificationToken } = require('../utils/twilio');
+      await sendVerificationToken(phone);
+    } else {
+      const otpCode = await otpManager.generateAndStore(phone, 'registration_mobile', 600);
+      const { sendTwilioMessage } = require('../utils/twilio');
+      const body = `Your ARENA X registration OTP code is: ${otpCode}. Valid for 10 minutes.`;
+      await sendTwilioMessage(phone, body, false);
+    }
 
     res.status(200).json({
       success: true,
-      message: `Verification code sent to your phone via ${isWhatsApp ? 'WhatsApp' : 'SMS'}.`,
+      message: `Verification code sent to your phone via SMS.`,
     });
   } catch (err) {
     next(err);
@@ -75,14 +107,10 @@ exports.sendRegistrationOTP = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
 
-    // Generate and store OTP in Redis with 10-minute expiry
-    const otpCode = await otpManager.generateAndStore(email.toLowerCase(), 'registration_email', 600);
-
-    // Send OTP to email
-    await sendMockEmail(
+    // Send OTP via hosted otp-service (generates + emails in one call)
+    await otpService.generateOtp(
       email.toLowerCase(),
-      'ARENA X: Confirm Your Email Registration',
-      `Your email verification OTP code is ${otpCode}. Use this to complete your registration on ARENA X.`
+      'ARENA X — Email Registration Verification Code'
     );
 
     res.status(200).json({
@@ -111,14 +139,31 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    // Enforce OTP code check for phone registration (which is compulsory) unless in test environment
-    if (phone && process.env.NODE_ENV !== 'test') {
+    // Enforce OTP code check for registration unless in test environment
+    if (process.env.NODE_ENV !== 'test') {
       if (!mobileCode) {
-        return res.status(400).json({ success: false, message: 'Mobile verification OTP code is required' });
+        return res.status(400).json({ success: false, message: 'Verification OTP code is required' });
       }
-      const isValidOTP = await otpManager.verify(phone, mobileCode, 'registration_mobile');
-      if (!isValidOTP) {
-        return res.status(400).json({ success: false, message: 'Invalid or expired mobile verification code' });
+      // Try email-based verification via otp-service first (primary flow)
+      if (email) {
+        const isValidOTP = await otpService.verifyOtp(email.toLowerCase(), mobileCode);
+        if (!isValidOTP) {
+          return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+        }
+      } else if (phone) {
+        let isValidOTP = false;
+        if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+          const { checkVerificationToken } = require('../utils/twilio');
+          isValidOTP = await checkVerificationToken(phone, mobileCode);
+        } else {
+          isValidOTP = await otpManager.verify(phone, mobileCode, 'registration_mobile');
+          if (isValidOTP) {
+            await otpManager.invalidate(phone, 'registration_mobile');
+          }
+        }
+        if (!isValidOTP) {
+          return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+        }
       }
     }
 
@@ -135,8 +180,8 @@ exports.register = async (req, res, next) => {
       email,
       phone,
       password,
-      isPhoneVerified: true,
-      isEmailVerified: false
+      isPhoneVerified: !!phone,
+      isEmailVerified: !!email
     });
     const token = signToken(user._id);
 
@@ -363,7 +408,7 @@ exports.forgotPassword = async (req, res) => {
     const resetCode = user.getResetPasswordToken();
     await user.save({ validateBeforeSave: false });
 
-    const useMobile = method === 'phone' || method === 'sms' || method === 'whatsapp';
+    const useMobile = method === 'phone' || method === 'sms';
 
     if (useMobile) {
       if (!user.phone) {
@@ -371,19 +416,27 @@ exports.forgotPassword = async (req, res) => {
       }
       // Send OTP to phone via Twilio
       const { sendTwilioMessage } = require('../utils/twilio');
-      const isWhatsApp = channel === 'whatsapp' || method === 'whatsapp';
       const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
-      await sendTwilioMessage(user.phone, body, isWhatsApp);
+      await sendTwilioMessage(user.phone, body, false);
     } else {
-      // Default to Email
+      // Default to Email — use otp-service for delivery
       if (!user.email) {
         return res.status(400).json({ success: false, message: 'No email address is registered for this account.' });
       }
-      sendMockEmail(
-        user.email,
-        'Password Reset OTP Code',
-        `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
-      );
+      // Use otp-service to deliver the reset code email
+      try {
+        await otpService.generateOtp(
+          user.email,
+          'ARENA X — Password Reset Code'
+        );
+      } catch (serviceErr) {
+        // Fallback to internal SMTP
+        sendMockEmail(
+          user.email,
+          'Password Reset OTP Code',
+          `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
+        );
+      }
     }
 
     res.json({
@@ -466,13 +519,6 @@ exports.sendProfileEmailOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide or configure an email address' });
     }
 
-    // Generate secure 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 1000000).toString();
-
-    // Store code on user model
-    user.emailVerifyCode = otpCode;
-    user.emailVerifyExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
-
     // Update email field if they passed a new one
     if (req.body.email) {
       const existing = await User.findOne({ email: req.body.email.toLowerCase(), _id: { $ne: user._id } });
@@ -480,15 +526,13 @@ exports.sendProfileEmailOTP = async (req, res) => {
         return res.status(400).json({ success: false, message: 'Email address already registered' });
       }
       user.email = req.body.email.toLowerCase();
+      await user.save();
     }
-    await user.save();
 
-    // Send OTP to email
-    const { sendMockEmail } = require('../utils/notifications');
-    await sendMockEmail(
+    // Send OTP via hosted otp-service
+    await otpService.generateOtp(
       email,
-      'ARENA X: Verify Your Email Address',
-      `Your email verification OTP code is ${otpCode}. Use this to complete your email verification on ARENA X.`
+      'ARENA X — Verify Your Email Address'
     );
 
     res.status(200).json({
@@ -515,7 +559,13 @@ exports.verifyProfileEmailOTP = async (req, res) => {
     }
 
     const user = await User.findById(req.user.id);
-    if (!user.emailVerifyCode || user.emailVerifyCode !== code.trim() || user.emailVerifyExpire < Date.now()) {
+    if (!user.email) {
+      return res.status(400).json({ success: false, message: 'No email address on file to verify' });
+    }
+
+    // Verify via otp-service
+    const isValid = await otpService.verifyOtp(user.email, code.trim());
+    if (!isValid) {
       return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
     }
 

@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { Zap, Mail, KeyRound, ArrowLeft, ShieldCheck, Eye, EyeOff, Phone, MessageSquare } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
@@ -24,6 +24,15 @@ export default function ForgotPasswordPage() {
   const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
   const newPassRef = useRef<HTMLInputElement>(null);
   const confirmPassRef = useRef<HTMLInputElement>(null);
+
+  // Auto-focus first input when entering code step
+  useEffect(() => {
+    if (step === "code") {
+      setTimeout(() => {
+        codeRefs.current[0]?.focus();
+      }, 100);
+    }
+  }, [step]);
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
@@ -312,37 +321,7 @@ export default function ForgotPasswordPage() {
                   </div>
                 </div>
 
-                {resetMethod === "phone" && (
-                  <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                      MOBILE CHANNEL
-                    </label>
-                    <div style={{ display: "flex", gap: 10 }}>
-                      {(["sms", "whatsapp"] as const).map(ch => (
-                        <button
-                          key={ch}
-                          type="button"
-                          onClick={() => setResetChannel(ch)}
-                          style={{
-                            flex: 1,
-                            padding: "10px 0",
-                            background: resetChannel === ch ? "rgba(0,238,252,0.15)" : "rgba(255,255,255,0.04)",
-                            color: resetChannel === ch ? "var(--cyan-glow)" : "var(--outline)",
-                            border: `1px solid ${resetChannel === ch ? "var(--cyan)" : "rgba(255,255,255,0.08)"}`,
-                            borderRadius: 8,
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            fontFamily: "var(--font-headline)",
-                            cursor: "pointer",
-                            textTransform: "uppercase"
-                          }}
-                        >
-                          {ch}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
+
 
                 <button
                   onClick={handleSendCode}

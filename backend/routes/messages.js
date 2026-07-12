@@ -48,9 +48,12 @@ router.post('/', protect, async (req, res, next) => {
         return res.status(400).json({ success: false, message: 'recipientId is required for direct messages' });
       }
       const me = await User.findById(req.user._id).select('blockedUsers');
-      const them = await User.findById(recipientId).select('blockedUsers');
+      const them = await User.findById(recipientId).select('blockedUsers banned');
       if (!them) {
         return res.status(404).json({ success: false, message: 'Recipient not found' });
+      }
+      if (them.banned) {
+        return res.status(400).json({ success: false, message: 'Cannot send messages to this user' });
       }
       
       const meBlocked = me.blockedUsers?.map(id => id.toString()) || [];

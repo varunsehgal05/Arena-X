@@ -140,6 +140,25 @@ router.post('/users/:id/ban', adminOnly, async (req, res, next) => {
     user.banned = banned;
     if (banned) {
       user.bannedReason = reason || 'Banned by administrator';
+
+      // Cascade: remove from clan if member (not leader — leader clans stay intact)
+      if (user.clan) {
+        await Clan.updateMany({ members: user._id }, { $pull: { members: user._id, viceLeaders: user._id } });
+        user.clan = null;
+        if (user.role === 'clan_leader') user.role = 'player';
+      }
+
+      // Cascade: remove from other users' followers/following lists
+      await User.updateMany(
+        { $or: [{ followers: user._id }, { following: user._id }] },
+        { $pull: { followers: user._id, following: user._id } }
+      );
+
+      // Force logout via Pusher
+      const pusher = require('../utils/pusher');
+      await pusher.trigger(`private-user-${user._id}`, 'force-logout', {
+        reason: `Banned: ${user.bannedReason}`
+      });
     } else {
       user.bannedReason = undefined;
     }

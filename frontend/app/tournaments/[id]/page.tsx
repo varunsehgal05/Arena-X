@@ -142,6 +142,171 @@ export default function TournamentDetailPage() {
   const [publicMessages, setPublicMessages] = useState<any[]>([]);
   const [privateMessages, setPrivateMessages] = useState<any[]>([]);
 
+  const [activeTab, setActiveTab] = useState<"overview" | "teams" | "bracket" | "rules">("overview");
+
+  const bracketData = useMemo(() => {
+    if (!rawTournament) return [];
+    
+    // If the database returns matches, let's group and return them by round
+    if (rawTournament.matches && rawTournament.matches.length > 0) {
+      const roundsMap: Record<number, any[]> = {};
+      rawTournament.matches.forEach((m: any) => {
+        if (!roundsMap[m.round]) roundsMap[m.round] = [];
+        roundsMap[m.round].push(m);
+      });
+      // Sort matches inside each round by id or date to ensure stability
+      Object.keys(roundsMap).forEach((r: any) => {
+        roundsMap[r].sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)));
+      });
+      return Object.keys(roundsMap).sort((a, b) => Number(a) - Number(b)).map(r => ({
+        roundNum: Number(r),
+        title: Number(r) === 3 ? "Semifinals" : Number(r) === 4 ? "Finals" : `Round ${r}`,
+        matches: roundsMap[Number(r)]
+      }));
+    }
+
+    // Otherwise, generate/simulate a deterministic bracket tree from registered teams
+    const teams = rawTournament.teams || [];
+    const maxTeams = rawTournament.maxTeams || 8;
+    const numRounds = Math.ceil(Math.log2(maxTeams)); // e.g. 8 teams -> 3 rounds
+    
+    const rounds: any[] = [];
+    
+    // Helper to get name & avatar for a team index in the registered list
+    const getTeamInfo = (idx: number) => {
+      if (idx < teams.length) {
+        const teamObj = teams[idx];
+        const player = teamObj.players?.[0] || {};
+        const teamName = teamObj.team?.name || player.name || `Team ${idx + 1}`;
+        const avatar = teamObj.team?.logo || player.avatar || "";
+        return { id: String(teamObj._id || teamObj.id || idx), name: teamName, avatar };
+      }
+      return null;
+    };
+
+    // Generate Round 1 matches
+    const round1Matches: any[] = [];
+    const numRound1Matches = maxTeams / 2;
+    for (let i = 0; i < numRound1Matches; i++) {
+      const team1 = getTeamInfo(i * 2);
+      const team2 = getTeamInfo(i * 2 + 1);
+      
+      let score1: number | null = null;
+      let score2: number | null = null;
+      let winnerId: string | null = null;
+      
+      if (team1 && team2) {
+        const seed = (team1.name.length + team2.name.length) % 2;
+        if (rawTournament.status === "completed" || rawTournament.status === "live") {
+          score1 = seed === 0 ? 2 : 1;
+          score2 = seed === 0 ? 1 : 2;
+          winnerId = score1 > score2 ? team1.id : team2.id;
+        }
+      } else if (team1 && !team2) {
+        if (rawTournament.status === "completed" || rawTournament.status === "live") {
+          score1 = 2;
+          score2 = 0;
+          winnerId = team1.id;
+        }
+      }
+
+      round1Matches.push({
+        id: `r1-m${i}`,
+        team1,
+        team2,
+        scoreTeam1: score1,
+        scoreTeam2: score2,
+        winnerId,
+        round: 1,
+      });
+    }
+    
+    let titleRound1 = "Round 1";
+    if (numRounds === 3) titleRound1 = "Quarterfinals";
+    else if (numRounds === 2) titleRound1 = "Semifinals";
+    else if (numRounds === 1) titleRound1 = "Finals";
+
+    rounds.push({
+      roundNum: 1,
+      title: titleRound1,
+      matches: round1Matches
+    });
+
+    // Generate subsequent rounds
+    let prevRoundMatches = round1Matches;
+    for (let r = 2; r <= numRounds; r++) {
+      const currentRoundMatches: any[] = [];
+      const numMatches = prevRoundMatches.length / 2;
+      for (let i = 0; i < numMatches; i++) {
+        const mLeft = prevRoundMatches[i * 2];
+        const mRight = prevRoundMatches[i * 2 + 1];
+
+        const getWinnerTeam = (m: any) => {
+          if (m.winnerId) {
+            return m.team1?.id === m.winnerId ? m.team1 : m.team2;
+          }
+          return null;
+        };
+
+        const team1 = getWinnerTeam(mLeft);
+        const team2 = getWinnerTeam(mRight);
+
+        let score1: number | null = null;
+        let score2: number | null = null;
+        let winnerId: string | null = null;
+
+        if (team1 && team2) {
+          const seed = (team1.name.length + team2.name.length + r) % 2;
+          if (rawTournament.status === "completed") {
+            const isWinner = (tId: string) => {
+              const teamObj = teams.find((tObj: any) => String(tObj._id || tObj.id) === tId);
+              return teamObj?.result === "win";
+            };
+            
+            if (isWinner(team1.id)) {
+              score1 = 2; score2 = 1; winnerId = team1.id;
+            } else if (isWinner(team2.id)) {
+              score1 = 1; score2 = 2; winnerId = team2.id;
+            } else {
+              score1 = seed === 0 ? 2 : 1;
+              score2 = seed === 0 ? 1 : 2;
+              winnerId = score1 > score2 ? team1.id : team2.id;
+            }
+          } else if (rawTournament.status === "live") {
+            score1 = seed === 0 ? 2 : 1;
+            score2 = seed === 0 ? 1 : 2;
+            winnerId = score1 > score2 ? team1.id : team2.id;
+          }
+        }
+
+        currentRoundMatches.push({
+          id: `r${r}-m${i}`,
+          team1,
+          team2,
+          scoreTeam1: score1,
+          scoreTeam2: score2,
+          winnerId,
+          round: r
+        });
+      }
+      
+      let title = `Round ${r}`;
+      if (r === numRounds) title = "Finals";
+      else if (r === numRounds - 1) title = "Semifinals";
+      else if (r === numRounds - 2) title = "Quarterfinals";
+      
+      rounds.push({
+        roundNum: r,
+        title,
+        matches: currentRoundMatches
+      });
+      prevRoundMatches = currentRoundMatches;
+    }
+
+    return rounds;
+  }, [rawTournament]);
+
+
   const isUserRegistered = (teams: any[]) => {
     if (rawTournament?.joined) return true;
     const uid = currentUser?._id || currentUser?.id;
@@ -499,212 +664,432 @@ export default function TournamentDetailPage() {
               </div>
             </motion.div>
 
-            {/* Live Streaming Section */}
-            {isLive && (
-              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass gradient-border" style={{ padding: 24, marginBottom: 20, borderColor: "rgba(0,238,252,0.3)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span className="dot-live" style={{ width: 8, height: 8 }} />
-                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", letterSpacing: "0.08em" }}>LIVE STREAM PLAYBACK</span>
-                  </div>
-                  <button 
-                    onClick={() => setShowWatchHere(!showWatchHere)}
-                    className="btn-primary btn-sm" 
-                    style={{ background: showWatchHere ? "var(--purple)" : "var(--cyan)", color: showWatchHere ? "#fff" : "#000", fontSize: "0.75rem", padding: "6px 12px" }}
-                  >
-                    <Tv size={12} style={{ marginRight: 4 }} /> {showWatchHere ? "Hide Stream" : "Watch Here"}
-                  </button>
-                </div>
+            {/* Tabs Navigation Bar */}
+            <div style={{ display: "flex", gap: 10, borderBottom: "1px solid rgba(255,255,255,0.08)", marginBottom: 20, overflowX: "auto", scrollbarWidth: "none" }}>
+              {["overview", "teams", "bracket", "rules"].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab as any)}
+                  style={{
+                    padding: "10px 16px",
+                    background: "none",
+                    border: "none",
+                    color: activeTab === tab ? "var(--cyan-glow)" : "var(--outline)",
+                    borderBottom: activeTab === tab ? "2.5px solid var(--cyan)" : "2.5px solid transparent",
+                    fontFamily: "var(--font-data)",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    transition: "all 0.2s",
+                    whiteSpace: "nowrap",
+                    letterSpacing: "0.08em"
+                  }}
+                >
+                  {tab.toUpperCase()}
+                </button>
+              ))}
+            </div>
 
-                {showWatchHere ? (
-                  <div style={{ position: "relative", paddingBottom: "56.25%", height: 0, borderRadius: 8, overflow: "hidden", background: "#000", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <iframe
-                      src="https://www.youtube.com/embed/yF-4HwepRgo"
-                      frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen={true}
-                      style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
-                    />
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                    <p style={{ fontSize: "0.85rem", color: "var(--on-surface-variant)", margin: 0 }}>
-                      Watch the match action live on the official YouTube Esports channel!
-                    </p>
-                    <a 
-                      href="https://youtube.com/c/CODMobileEsports" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="btn-ghost btn-sm"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.75rem" }}
-                    >
-                      YouTube Live <ExternalLink size={12} />
-                    </a>
-                  </div>
-                )}
-              </motion.div>
-            )}
+            <AnimatePresence mode="wait">
+              {activeTab === "overview" && (
+                <motion.div key="overview" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+                  {/* Live Streaming Section */}
+                  {isLive && (
+                    <div className="glass gradient-border" style={{ padding: 24, marginBottom: 20, borderColor: "rgba(0,238,252,0.3)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span className="dot-live" style={{ width: 8, height: 8 }} />
+                          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", letterSpacing: "0.08em" }}>LIVE STREAM PLAYBACK</span>
+                        </div>
+                        <button 
+                          onClick={() => setShowWatchHere(!showWatchHere)}
+                          className="btn-primary btn-sm" 
+                          style={{ background: showWatchHere ? "var(--purple)" : "var(--cyan)", color: showWatchHere ? "#fff" : "#000", fontSize: "0.75rem", padding: "6px 12px" }}
+                        >
+                          <Tv size={12} style={{ marginRight: 4 }} /> {showWatchHere ? "Hide Stream" : "Watch Here"}
+                        </button>
+                      </div>
 
-            {/* Commentary & Casting Section */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{ padding: 24, marginBottom: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em" }}>OFFICIAL COMMENTARY & CASTING</div>
-                  <p style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", margin: "4px 0 0 0" }}>Book official content creators to cast matches live.</p>
-                </div>
-                {isHost && (
-                  <button 
-                    onClick={() => {
-                      fetchCreatorsForBooking();
-                      setShowBookingModal(true);
-                    }}
-                    className="btn-primary btn-sm"
-                    style={{ fontSize: "0.75rem", padding: "6px 12px" }}
-                  >
-                    <Tv size={12} style={{ marginRight: 4 }} /> Book Creator
-                  </button>
-                )}
-              </div>
-
-              {commentaryBookings.length === 0 ? (
-                <div style={{ padding: "16px 20px", background: "rgba(255,255,255,0.01)", border: "1px solid rgba(255,255,255,0.03)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
-                  No commentators booked yet.
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  {commentaryBookings.map((b: any) => {
-                    const isMyBooking = user && b.creator && String(b.creator._id || b.creator.id) === String(userId);
-                    return (
-                      <div key={b._id || b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
-                        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                          <img 
-                            src={b.creator?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
-                            alt={b.creator?.name} 
-                            style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)" }} 
+                      {showWatchHere ? (
+                        <div style={{ position: "relative", paddingBottom: "56.25%", height: 0, borderRadius: 8, overflow: "hidden", background: "#000", border: "1px solid rgba(255,255,255,0.1)" }}>
+                          <iframe
+                            src="https://www.youtube.com/embed/yF-4HwepRgo"
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen={true}
+                            style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
                           />
-                          <div>
-                            <div style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-                              {b.creator?.name}
-                              <span style={{ fontSize: "0.7rem", color: "var(--outline)", fontWeight: 400 }}>@{b.creator?.username}</span>
-                            </div>
-                            <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 2 }}>
-                              Platform: <span style={{ color: "var(--cyan)" }}>{b.creator?.creatorPlatformInfo?.platformName || 'YouTube'}</span> · Subs: {b.creator?.creatorPlatformInfo?.subscribers?.toLocaleString() || '0'}
-                            </div>
-                            {b.notes && (
-                              <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 4, fontStyle: "italic" }}>
-                                "{b.notes}"
+                        </div>
+                      ) : (
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                          <p style={{ fontSize: "0.85rem", color: "var(--on-surface-variant)", margin: 0 }}>
+                            Watch the match action live on the official YouTube Esports channel!
+                          </p>
+                          <a 
+                            href="https://youtube.com/c/CODMobileEsports" 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="btn-ghost btn-sm"
+                            style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.75rem" }}
+                          >
+                            YouTube Live <ExternalLink size={12} />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Commentary & Casting Section */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                      <div>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em" }}>OFFICIAL COMMENTARY & CASTING</div>
+                        <p style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", margin: "4px 0 0 0" }}>Book official content creators to cast matches live.</p>
+                      </div>
+                      {isHost && (
+                        <button 
+                          onClick={() => {
+                            fetchCreatorsForBooking();
+                            setShowBookingModal(true);
+                          }}
+                          className="btn-primary btn-sm"
+                          style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                        >
+                          <Tv size={12} style={{ marginRight: 4 }} /> Book Creator
+                        </button>
+                      )}
+                    </div>
+
+                    {commentaryBookings.length === 0 ? (
+                      <div style={{ padding: "16px 20px", background: "rgba(255,255,255,0.01)", border: "1px solid rgba(255,255,255,0.03)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
+                        No commentators booked yet.
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        {commentaryBookings.map((b: any) => {
+                          const isMyBooking = user && b.creator && String(b.creator._id || b.creator.id) === String(userId);
+                          return (
+                            <div key={b._id || b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                                <img 
+                                  src={b.creator?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
+                                  alt={b.creator?.name} 
+                                  style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)" }} 
+                                />
+                                <div>
+                                  <div style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                                    {b.creator?.name}
+                                    <span style={{ fontSize: "0.7rem", color: "var(--outline)", fontWeight: 400 }}>@{b.creator?.username}</span>
+                                  </div>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 2 }}>
+                                    Platform: <span style={{ color: "var(--cyan)" }}>{b.creator?.creatorPlatformInfo?.platformName || 'YouTube'}</span> · Subs: {b.creator?.creatorPlatformInfo?.subscribers?.toLocaleString() || '0'}
+                                  </div>
+                                  {b.notes && (
+                                    <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 4, fontStyle: "italic" }}>
+                                      "{b.notes}"
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            )}
+
+                              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                                <span className={`badge-${b.status === 'accepted' ? 'green' : b.status === 'rejected' ? 'red' : 'amber'}`}>
+                                  {b.status.toUpperCase()}
+                                </span>
+                                <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--cyan-glow)" }}>
+                                  {b.bookingFee > 0 ? formatINR(b.bookingFee) : 'FREE'}
+                                </span>
+                                {isMyBooking && b.status === 'pending' && (
+                                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                                    <button 
+                                      onClick={() => handleAcceptBooking(b._id || b.id)}
+                                      className="btn-primary btn-sm" 
+                                      style={{ padding: "4px 8px", fontSize: "0.7rem" }}
+                                    >
+                                      Accept
+                                    </button>
+                                    <button 
+                                      onClick={() => handleRejectBooking(b._id || b.id)}
+                                      className="btn-ghost btn-sm" 
+                                      style={{ padding: "4px 8px", fontSize: "0.7rem", color: "#ef4444", borderColor: "#ef4444" }}
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Details summary */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 14 }}>TOURNAMENT DETAILS</div>
+                    <div className="tourney-details-grid">
+                      {[
+                        { icon: MapPin, label: "Map(s)", value: tournament.map },
+                        { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
+                        { icon: Users, label: "Registered", value: `${tournament.registeredTeams} / ${tournament.maxTeams} teams` },
+                        { icon: Shield, label: "Host", value: tournament.host.name },
+                      ].map(d => (
+                        <div key={d.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                          <d.icon size={14} color="var(--outline)" style={{ marginTop: 2 }} />
+                          <div>
+                            <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)" }}>{d.label.toUpperCase()}</div>
+                            <div style={{ fontSize: "0.875rem", color: "var(--on-surface)" }}>{d.value}</div>
                           </div>
                         </div>
-
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                          <span className={`badge-${b.status === 'accepted' ? 'green' : b.status === 'rejected' ? 'red' : 'amber'}`}>
-                            {b.status.toUpperCase()}
-                          </span>
-                          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--cyan-glow)" }}>
-                            {b.bookingFee > 0 ? formatINR(b.bookingFee) : 'FREE'}
-                          </span>
-                          {isMyBooking && b.status === 'pending' && (
-                            <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                              <button 
-                                onClick={() => handleAcceptBooking(b._id || b.id)}
-                                className="btn-primary btn-sm" 
-                                style={{ padding: "4px 8px", fontSize: "0.7rem" }}
-                              >
-                                Accept
-                              </button>
-                              <button 
-                                onClick={() => handleRejectBooking(b._id || b.id)}
-                                className="btn-ghost btn-sm" 
-                                style={{ padding: "4px 8px", fontSize: "0.7rem", color: "#ef4444", borderColor: "#ef4444" }}
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </motion.div>
-
-            {/* Registered Players List */}
-            {(isLive || isOpen) && (
-              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass" style={{ padding: 24, marginBottom: 20 }}>
-                <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>REGISTERED PLAYERS (CLICK PLAYER FOR DETAILS)</div>
-                <div className="tourney-players-grid">
-                  {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
-                    <div 
-                      key={player._id || player.id} 
-                      onClick={() => setSelectedPlayerProfile(player)}
-                      style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: 10, 
-                        padding: "10px 12px", 
-                        borderRadius: 8, 
-                        background: "rgba(255,255,255,0.03)", 
-                        border: "1px solid rgba(255,255,255,0.05)",
-                        cursor: "pointer",
-                        transition: "all 0.2s"
-                      }}
-                      className="glass-hover"
-                    >
-                      <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
-                      <div>
-                        <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
-                          {player.name}
-                          {player.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
-                        </div>
-                        <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>KD: {player.kd} · {player.rank}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* Details tabs */}
-            <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
-              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 14 }}>TOURNAMENT DETAILS</div>
-              <div className="tourney-details-grid">
-                {[
-                  { icon: MapPin, label: "Map(s)", value: tournament.map },
-                  { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
-                  { icon: Users, label: "Registered", value: `${tournament.registeredTeams} / ${tournament.maxTeams} teams` },
-                  { icon: Shield, label: "Host", value: tournament.host.name },
-                ].map(d => (
-                  <div key={d.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                    <d.icon size={14} color="var(--outline)" style={{ marginTop: 2 }} />
-                    <div>
-                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)" }}>{d.label.toUpperCase()}</div>
-                      <div style={{ fontSize: "0.875rem", color: "var(--on-surface)" }}>{d.value}</div>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
-              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 12 }}>RULES</div>
-              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.7 }}>{tournament.rules}</p>
-            </div>
+                  {/* Room code note */}
+                  <div className="glass" style={{ padding: 20, borderColor: "rgba(0,238,252,0.2)" }}>
+                    <div style={{ display: "flex", gap: 10 }}>
+                      <MessageSquare size={16} color="var(--cyan)" />
+                      <div>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", marginBottom: 4 }}>ROOM CODE DELIVERY</div>
+                        <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", margin: 0, lineHeight: 1.6 }}>
+                          Room ID and Password will be sent via DM exactly 30 minutes before match start. Check your messages.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
 
-            {/* Room code note */}
-            <div className="glass" style={{ padding: 20, borderColor: "rgba(0,238,252,0.2)" }}>
-              <div style={{ display: "flex", gap: 10 }}>
-                <MessageSquare size={16} color="var(--cyan)" />
-                <div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", marginBottom: 4 }}>ROOM CODE DELIVERY</div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", margin: 0, lineHeight: 1.6 }}>
-                    Room ID and Password will be sent via DM exactly 30 minutes before match start. Check your messages.
-                  </p>
-                </div>
-              </div>
-            </div>
+              {activeTab === "teams" && (
+                <motion.div key="teams" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+                  {/* Registered Players List */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>REGISTERED PLAYERS (CLICK PLAYER FOR DETAILS)</div>
+                    {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).length === 0 ? (
+                      <div style={{ padding: "20px", background: "rgba(255,255,255,0.01)", border: "1px solid rgba(255,255,255,0.03)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
+                        No players registered yet. Be the first to join!
+                      </div>
+                    ) : (
+                      <div className="tourney-players-grid">
+                        {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
+                          <div 
+                            key={player._id || player.id} 
+                            onClick={() => setSelectedPlayerProfile(player)}
+                            style={{ 
+                              display: "flex", 
+                              alignItems: "center", 
+                              gap: 10, 
+                              padding: "10px 12px", 
+                              borderRadius: 8, 
+                              background: "rgba(255,255,255,0.03)", 
+                              border: "1px solid rgba(255,255,255,0.05)",
+                              cursor: "pointer",
+                              transition: "all 0.2s"
+                            }}
+                            className="glass-hover"
+                          >
+                            <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
+                            <div>
+                              <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
+                                {player.name}
+                                {player.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
+                              </div>
+                              <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>KD: {player.kd} · {player.rank}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === "bracket" && (
+                <motion.div key="bracket" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+                  {/* Bracket View */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT MATCH BRACKET</div>
+                    
+                    {(rawTournament?.teams || []).length === 0 ? (
+                      <div style={{ padding: "30px", background: "rgba(255,255,255,0.01)", border: "1px dashed rgba(255,255,255,0.06)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
+                        No teams registered. Bracket pairings will be generated once teams join.
+                      </div>
+                    ) : (
+                      <div 
+                        className="bracket-scroll-container" 
+                        style={{ 
+                          display: "flex", 
+                          gap: 32, 
+                          overflowX: "auto", 
+                          padding: "16px 8px", 
+                          WebkitOverflowScrolling: "touch",
+                          scrollbarWidth: "thin",
+                          scrollbarColor: "var(--purple) transparent",
+                          width: "100%"
+                        }}
+                      >
+                        {bracketData.map((round: any) => (
+                          <div 
+                            key={round.roundNum} 
+                            style={{ 
+                              display: "flex", 
+                              flexDirection: "column", 
+                              minWidth: 240, 
+                              flexShrink: 0,
+                              gap: 20
+                            }}
+                          >
+                            {/* Round Title */}
+                            <div style={{ 
+                              textAlign: "center", 
+                              fontFamily: "var(--font-data)", 
+                              fontSize: "0.75rem", 
+                              color: "var(--cyan-glow)", 
+                              letterSpacing: "0.1em",
+                              borderBottom: "1px solid rgba(0,238,252,0.2)",
+                              paddingBottom: 8,
+                              marginBottom: 10
+                            }}>
+                              {round.title.toUpperCase()}
+                            </div>
+
+                            {/* Round Matches List */}
+                            <div style={{ 
+                              display: "flex", 
+                              flexDirection: "column", 
+                              gap: 24, 
+                              flexGrow: 1, 
+                              justifyContent: "space-around" 
+                            }}>
+                              {round.matches.map((match: any) => {
+                                const isTBD = !match.team1 && !match.team2;
+                                const isTeam1Winner = match.winnerId && match.team1 && match.team1.id === match.winnerId;
+                                const isTeam2Winner = match.winnerId && match.team2 && match.team2.id === match.winnerId;
+                                const isTeam1Loser = match.winnerId && match.team1 && match.team1.id !== match.winnerId;
+                                const isTeam2Loser = match.winnerId && match.team2 && match.team2.id !== match.winnerId;
+
+                                return (
+                                  <div 
+                                    key={match.id}
+                                    className="glass"
+                                    style={{
+                                      padding: 14,
+                                      borderRadius: 10,
+                                      border: isTBD 
+                                        ? "1px dashed rgba(255,255,255,0.06)" 
+                                        : (match.winnerId ? "1px solid rgba(188,19,254,0.15)" : "1px solid rgba(255,255,255,0.08)"),
+                                      background: isTBD ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.02)",
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      gap: 10,
+                                      boxShadow: match.winnerId ? "0 0 16px rgba(188,19,254,0.05)" : "none",
+                                      transition: "transform 0.2s, border-color 0.2s",
+                                    }}
+                                  >
+                                    {/* Team 1 Row */}
+                                    <div style={{ 
+                                      display: "flex", 
+                                      justifyContent: "space-between", 
+                                      alignItems: "center",
+                                      opacity: isTeam1Loser ? 0.4 : 1 
+                                    }}>
+                                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                        <img 
+                                          src={match.team1?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(match.team1?.name || '?')}&background=00eefc&color=000`} 
+                                          alt="" 
+                                          style={{ 
+                                            width: 22, 
+                                            height: 22, 
+                                            borderRadius: "50%", 
+                                            border: isTeam1Winner ? "1.5px solid var(--cyan)" : "1px solid rgba(255,255,255,0.15)" 
+                                          }} 
+                                        />
+                                        <span style={{ 
+                                          fontSize: "0.8rem", 
+                                          fontWeight: isTeam1Winner ? 700 : 500,
+                                          color: isTeam1Winner ? "var(--cyan-glow)" : "var(--on-surface)"
+                                        }}>
+                                          {match.team1 ? match.team1.name : "TBD"}
+                                        </span>
+                                      </div>
+                                      {match.scoreTeam1 !== null && (
+                                        <span style={{ 
+                                          fontFamily: "var(--font-data)", 
+                                          fontSize: "0.85rem", 
+                                          fontWeight: 700,
+                                          color: isTeam1Winner ? "var(--cyan-glow)" : "var(--outline)"
+                                        }}>
+                                          {match.scoreTeam1}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Match Divider Line */}
+                                    <div style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }} />
+
+                                    {/* Team 2 Row */}
+                                    <div style={{ 
+                                      display: "flex", 
+                                      justifyContent: "space-between", 
+                                      alignItems: "center",
+                                      opacity: isTeam2Loser ? 0.4 : 1 
+                                    }}>
+                                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                        <img 
+                                          src={match.team2?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(match.team2?.name || '?')}&background=bc13fe&color=fff`} 
+                                          alt="" 
+                                          style={{ 
+                                            width: 22, 
+                                            height: 22, 
+                                            borderRadius: "50%", 
+                                            border: isTeam2Winner ? "1.5px solid var(--purple)" : "1px solid rgba(255,255,255,0.15)" 
+                                          }} 
+                                        />
+                                        <span style={{ 
+                                          fontSize: "0.8rem", 
+                                          fontWeight: isTeam2Winner ? 700 : 500,
+                                          color: isTeam2Winner ? "var(--purple-glow)" : "var(--on-surface)"
+                                        }}>
+                                          {match.team2 ? match.team2.name : "TBD"}
+                                        </span>
+                                      </div>
+                                      {match.scoreTeam2 !== null && (
+                                        <span style={{ 
+                                          fontFamily: "var(--font-data)", 
+                                          fontSize: "0.85rem", 
+                                          fontWeight: 700,
+                                          color: isTeam2Winner ? "var(--purple-glow)" : "var(--outline)"
+                                        }}>
+                                          {match.scoreTeam2}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === "rules" && (
+                <motion.div key="rules" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+                  {/* Rules Card */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 12 }}>RULES & REGULATIONS</div>
+                    <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.7, margin: 0, whiteSpace: "pre-wrap" }}>
+                      {tournament.rules || "No specific rules provided for this tournament."}
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Sidebar */}

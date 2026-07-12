@@ -147,6 +147,18 @@ const BanAppealSchema = new mongoose.Schema({
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
+// ─── Database Indexes ───────────────────────────────────────────────
+// Message indexes for DM and clan chat queries
+MessageSchema.index({ sender: 1, recipient: 1, channel: 1 });
+MessageSchema.index({ clan: 1, channel: 1 });
+MessageSchema.index({ createdAt: -1 });
+
+// WalletTransaction index for user transaction history
+WalletTransactionSchema.index({ user: 1, createdAt: -1 });
+
+// Leaderboard index for monthly ranking queries
+LeaderboardSchema.index({ month: 1, points: -1 });
+
 module.exports = {
   WalletTransaction:  mongoose.model('WalletTransaction', WalletTransactionSchema),
   Scrim:              mongoose.model('Scrim', ScrimSchema),
@@ -161,4 +173,3 @@ module.exports = {
   BanAppeal:          mongoose.model('BanAppeal', BanAppealSchema),
   GroupChat:          require('./GroupChat'),
 };
-

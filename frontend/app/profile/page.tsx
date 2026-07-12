@@ -1014,6 +1014,18 @@ export default function ProfilePage() {
                   <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))} className="input-arena" style={{ padding: "10px 12px", height: 70, resize: "none" }} />
                 </div>
 
+                {avatarUploading && (
+                  <div style={{ marginTop: 4, marginBottom: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                      <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>UPLOADING AVATAR IMAGE</span>
+                      <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--cyan-glow)", fontWeight: 700 }}>{Math.round(uploadProgress)}%</span>
+                    </div>
+                    <div className="progress-cyber">
+                      <div className="progress-cyber-fill" style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                  </div>
+                )}
+
                 <button disabled={editLoading} type="submit" className="btn-primary" style={{ marginTop: 10, justifyContent: "center", display: "flex", alignItems: "center", gap: 8 }}>
                   {editLoading ? (
                     <>

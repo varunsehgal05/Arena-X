@@ -133,7 +133,7 @@ const UserSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
-// Hash password before save
+// Hash password before save & wallet safety clamp
 UserSchema.pre('save', async function() {
   if (this.isModified('password')) {
     const salt = await bcrypt.genSalt(10);
@@ -143,6 +143,10 @@ UserSchema.pre('save', async function() {
   if (!this.tag) {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     this.tag = '#' + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  }
+  // Defense-in-depth: clamp wallet balance to 0 if somehow negative
+  if (this.walletBalance < 0) {
+    this.walletBalance = 0;
   }
 });
 

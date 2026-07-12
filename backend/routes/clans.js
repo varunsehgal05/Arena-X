@@ -65,6 +65,7 @@ router.post('/:id/join', protect, async (req, res) => {
     }
     const clan = await Clan.findById(req.params.id);
     if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
+    if (req.user.banned) return res.status(403).json({ success: false, message: 'Banned users cannot join clans' });
     if (!clan.recruiting) return res.status(400).json({ success: false, message: 'Clan is not recruiting' });
     if (clan.members.length >= clan.maxMembers) return res.status(400).json({ success: false, message: 'Clan is full' });
     const memberIds = (clan.members || []).map((m) => m.toString());
@@ -207,32 +208,6 @@ router.post('/:id/kick/:userId', protect, async (req, res) => {
   }
 });
 
-// DELETE /api/clans/:id — disband clan
-router.delete('/:id', protect, async (req, res) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).json({ success: false, message: 'Clan not found' });
-    }
-    const clan = await Clan.findById(req.params.id);
-    if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
-
-    // Verify current user is the leader
-    const requesterId = (req.user._id || req.user.id).toString();
-    if (clan.leader.toString() !== requesterId) {
-      return res.status(403).json({ success: false, message: 'Not authorized: Only the clan leader can disband the clan' });
-    }
-
-    // Clear clan reference and role for all members
-    await User.updateMany({ clan: clan._id }, { clan: null, role: 'player' });
-
-    // Delete clan
-    await Clan.findByIdAndDelete(clan._id);
-
-    res.json({ success: true, message: 'Clan disbanded successfully' });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
 
 // POST /api/clans/:id/lineups — Create or update a lineup (Leader or Vice-Leader only)
 router.post('/:id/lineups', protect, async (req, res) => {

@@ -5,10 +5,12 @@ class TokenBlacklist {
     this.fallbackStore = new Set();
     
     if (process.env.REDIS_URL) {
+      const isSecure = process.env.REDIS_URL.startsWith('rediss://');
       this.client = redis.createClient({
         url: process.env.REDIS_URL,
         socket: {
           reconnectStrategy: (retries) => Math.min(retries * 50, 500),
+          ...(isSecure ? { tls: true, rejectUnauthorized: false } : {})
         },
       });
       this.client.on('error', (err) => {

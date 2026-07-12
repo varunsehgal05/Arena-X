@@ -28,13 +28,31 @@ export default function OTPInput({ length = 6, value, onChange, label, autoFocus
     }
   }, [autoFocus, focusInput]);
 
-  const handleChange = (index: number, char: string) => {
-    if (!/^\d?$/.test(char)) return; // only digits
+  const handleChange = (index: number, rawVal: string) => {
+    const digitsOnly = rawVal.replace(/\D/g, "");
+    if (!digitsOnly) {
+      const arr = digits.slice();
+      arr[index] = "";
+      onChange(arr.join("").replace(/[^\d]/g, "").slice(0, length));
+      return;
+    }
+
+    if (digitsOnly.length > 1) {
+      const arr = digits.slice();
+      for (let i = 0; i < digitsOnly.length && index + i < length; i++) {
+        arr[index + i] = digitsOnly[i];
+      }
+      const newVal = arr.join("").replace(/[^\d]/g, "").slice(0, length);
+      onChange(newVal);
+      focusInput(Math.min(index + digitsOnly.length, length - 1));
+      return;
+    }
+
     const arr = digits.slice();
-    arr[index] = char;
+    arr[index] = digitsOnly;
     const newVal = arr.join("").replace(/[^\d]/g, "").slice(0, length);
     onChange(newVal);
-    if (char && index < length - 1) {
+    if (index < length - 1) {
       focusInput(index + 1);
     }
   };

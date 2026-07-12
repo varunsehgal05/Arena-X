@@ -89,40 +89,62 @@ export default function CommunitiesPage() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {filtered.map((c, i) => (
-            <motion.div key={c.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
-              <Link href={`/communities/${c.id}`} style={{ textDecoration: "none" }}>
-                <div className="glass glass-hover" style={{ padding: 22 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
-                        <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{c.name}</h3>
-                        {c.verified && <span className="badge-cyan">✓ Verified</span>}
-                        <span className="badge-purple">{c.category}</span>
-                        <span className="badge-purple" style={{ borderColor: "var(--cyan)", color: "var(--cyan-glow)" }}>{c.game}</span>
-                      </div>
-                      <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 12 }}>{c.desc}</p>
-                      <div style={{ display: "flex", gap: 16 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                          <Users size={12} color="var(--outline)" />
-                          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.72rem", color: "var(--on-surface-variant)" }}>{c.members.toLocaleString()} members</span>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                          <MessageSquare size={12} color="var(--outline)" />
-                          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.72rem", color: "var(--on-surface-variant)" }}>{c.posts} posts</span>
-                        </div>
-                      </div>
+          {loading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="glass" style={{ padding: 22 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14 }}>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div className="skeleton" style={{ width: 150, height: 20 }} />
+                      <div className="skeleton" style={{ width: 60, height: 16, borderRadius: 99 }} />
+                      <div className="skeleton" style={{ width: 60, height: 16, borderRadius: 99 }} />
                     </div>
-                    <button className="btn-ghost btn-sm">Join</button>
+                    <div className="skeleton" style={{ width: "90%", height: 14 }} />
+                    <div className="skeleton" style={{ width: "60%", height: 14 }} />
+                    <div style={{ display: "flex", gap: 16, marginTop: 4 }}>
+                      <div className="skeleton" style={{ width: 80, height: 12 }} />
+                      <div className="skeleton" style={{ width: 60, height: 12 }} />
+                    </div>
                   </div>
+                  <div className="skeleton" style={{ width: 64, height: 32, borderRadius: 6 }} />
                 </div>
-              </Link>
-            </motion.div>
-          ))}
-          {filtered.length === 0 && (
+              </div>
+            ))
+          ) : filtered.length === 0 ? (
             <div style={{ padding: 40, textAlign: "center", color: "var(--outline)", fontSize: "0.9rem" }}>
               No communities found matching your filter criteria.
             </div>
+          ) : (
+            filtered.map((c, i) => (
+              <motion.div key={c.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
+                <Link href={`/communities/${c.id}`} style={{ textDecoration: "none" }}>
+                  <div className="glass glass-hover" style={{ padding: 22 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
+                          <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{c.name}</h3>
+                          {c.verified && <span className="badge-cyan">✓ Verified</span>}
+                          <span className="badge-purple">{c.category}</span>
+                          <span className="badge-purple" style={{ borderColor: "var(--cyan)", color: "var(--cyan-glow)" }}>{c.game}</span>
+                        </div>
+                        <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 12 }}>{c.desc}</p>
+                        <div style={{ display: "flex", gap: 16 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <Users size={12} color="var(--outline)" />
+                            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.72rem", color: "var(--on-surface-variant)" }}>{c.members.toLocaleString()} members</span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <MessageSquare size={12} color="var(--outline)" />
+                            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.72rem", color: "var(--on-surface-variant)" }}>{c.posts} posts</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button className="btn-ghost btn-sm">Join</button>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            ))
           )}
         </div>
       </div>

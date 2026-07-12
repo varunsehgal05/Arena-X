@@ -76,6 +76,127 @@ function sendTwilioMessage(to, body, isWhatsApp = false) {
   });
 }
 
+/**
+ * Sends a verification OTP via Twilio Verify API.
+ * @param {string} to - Destination phone number (e.g. +919876543210)
+ * @returns {Promise<object>}
+ */
+function sendVerificationToken(to) {
+  return new Promise((resolve, reject) => {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID;
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
+
+    if (!accountSid || !authToken || !serviceSid) {
+      console.log('--- [MOCK SMS VERIFY SERVICE - SEND] ---');
+      console.log(`To: ${to}`);
+      console.log('----------------------------------------');
+      return resolve({ status: 'pending', mock: true });
+    }
+
+    const postData = querystring.stringify({
+      To: to,
+      Channel: 'sms'
+    });
+
+    const authHeader = 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+
+    const options = {
+      hostname: 'verify.twilio.com',
+      port: 443,
+      path: `/v2/Services/${serviceSid}/Verifications`,
+      method: 'POST',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let responseBody = '';
+      res.on('data', (chunk) => { responseBody += chunk; });
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(responseBody);
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(parsed);
+          } else {
+            reject(new Error(parsed.message || `Twilio Verify HTTP Error ${res.statusCode}`));
+          }
+        } catch (err) {
+          reject(new Error(`Failed to parse Twilio Verify response: ${responseBody}`));
+        }
+      });
+    });
+
+    req.on('error', (err) => { reject(err); });
+    req.write(postData);
+    req.end();
+  });
+}
+
+/**
+ * Checks a verification OTP via Twilio Verify API.
+ * @param {string} to - Destination phone number (e.g. +919876543210)
+ * @param {string} code - The user entered OTP code
+ * @returns {Promise<boolean>}
+ */
+function checkVerificationToken(to, code) {
+  return new Promise((resolve, reject) => {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID;
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
+
+    if (!accountSid || !authToken || !serviceSid) {
+      console.log(`[MOCK VERIFY CHECK] Checking code ${code} for ${to}`);
+      return resolve(true); // Auto-approve in mock/test
+    }
+
+    const postData = querystring.stringify({
+      To: to,
+      Code: code
+    });
+
+    const authHeader = 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+
+    const options = {
+      hostname: 'verify.twilio.com',
+      port: 443,
+      path: `/v2/Services/${serviceSid}/VerificationCheck`,
+      method: 'POST',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let responseBody = '';
+      res.on('data', (chunk) => { responseBody += chunk; });
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(responseBody);
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(parsed.status === 'approved');
+          } else {
+            reject(new Error(parsed.message || `Twilio Verify Check HTTP Error ${res.statusCode}`));
+          }
+        } catch (err) {
+          reject(new Error(`Failed to parse Twilio Verify Check response: ${responseBody}`));
+        }
+      });
+    });
+
+    req.on('error', (err) => { reject(err); });
+    req.write(postData);
+    req.end();
+  });
+}
+
 module.exports = {
-  sendTwilioMessage
+  sendTwilioMessage,
+  sendVerificationToken,
+  checkVerificationToken
 };

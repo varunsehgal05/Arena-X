@@ -34,5 +34,7 @@ NotificationSchema.post('save', async function(doc) {
 
 // Auto-delete notifications older than 30 days
 NotificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
+// Compound index for querying unread notifications per user
+NotificationSchema.index({ user: 1, read: 1 });
 
 module.exports = mongoose.model('Notification', NotificationSchema);

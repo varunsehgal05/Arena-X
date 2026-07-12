@@ -50,4 +50,9 @@ TournamentSchema.virtual('registeredTeams').get(function() {
 
 TournamentSchema.set('toJSON', { virtuals: true });
 
+// Database indexes for common queries
+TournamentSchema.index({ status: 1, game: 1 });
+TournamentSchema.index({ startsAt: 1 });
+TournamentSchema.index({ host: 1 });
+
 module.exports = mongoose.model('Tournament', TournamentSchema);
