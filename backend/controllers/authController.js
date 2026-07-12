@@ -391,7 +391,8 @@ exports.getMe = async (req, res) => {
 // POST /api/auth/forgot-password
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email, method = 'email', channel = 'sms' } = req.body; // email can be email, username, or phone
+    const { email: rawEmail, identifier, method = 'email', channel = 'sms' } = req.body; // email can be email, username, or phone
+    const email = rawEmail || identifier;
     if (!email) return res.status(400).json({ success: false, message: 'Please provide your email, username, or phone number' });
 
     const isEmailFormat = email.includes('@');
@@ -453,7 +454,8 @@ exports.forgotPassword = async (req, res) => {
 // POST /api/auth/reset-password
 exports.resetPassword = async (req, res) => {
   try {
-    const { email, code, newPassword } = req.body; // email can be email or phone number
+    const { email: rawEmail, identifier, code, newPassword } = req.body; // email can be email or phone number
+    const email = rawEmail || identifier;
     if (!email || !code || !newPassword) {
       return res.status(400).json({ success: false, message: 'Provide email/phone, reset code, and new password' });
     }

@@ -42,17 +42,25 @@ const sendMobileOtpSchema = z.object({
 });
 
 const forgotPasswordSchema = z.object({
-  email: z.string().min(1, 'Please provide email, username, or phone'),
+  email: z.string().min(1).optional(),
+  identifier: z.string().min(1).optional(),
   method: z.enum(['email', 'phone', 'sms', 'whatsapp']).default('email'),
   channel: z.enum(['sms', 'whatsapp']).default('sms'),
+}).refine(data => data.email || data.identifier, {
+  message: 'Please provide email, username, or phone number',
+  path: ['email']
 });
 
 const resetPasswordSchema = z.object({
-  email: z.string().min(1, 'Please provide email or phone'),
+  email: z.string().min(1).optional(),
+  identifier: z.string().min(1).optional(),
   code: z.string().min(5, 'Invalid reset code'),
   newPassword: z.string()
     .min(6, 'Password must be at least 6 characters')
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'Password must contain uppercase, lowercase, and numbers'),
+}).refine(data => data.email || data.identifier, {
+  message: 'Please provide email or phone number',
+  path: ['email']
 });
 
 const sendProfileEmailOTPSchema = z.object({
