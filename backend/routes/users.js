@@ -789,8 +789,8 @@ router.post('/me/email/request-otp', protect, async (req, res) => {
     user.emailVerifyExpire = Date.now() + 5 * 60 * 1000; // 5 minutes
     await user.save();
 
-    const { sendMockEmail } = require('../utils/notifications');
-    sendMockEmail(email, 'ARENA X: Email Change OTP Verification', `Your OTP code to verify your email address change is: ${otpCode}. Valid for 5 minutes.`);
+    const { sendEmail } = require('../utils/notifications');
+    sendEmail(email, 'ARENA X: Email Change OTP Verification', `Your OTP code to verify your email address change is: ${otpCode}. Valid for 5 minutes.`);
 
     res.json({ success: true, message: 'OTP sent successfully', otpCode }); // Return otpCode for dev ease
   } catch (err) {

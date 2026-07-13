@@ -1,5 +1,5 @@
 const otpManager = require('./otpManager');
-const { sendMockEmail } = require('./notifications');
+const { sendEmail } = require('./notifications');
 
 /**
  * Generate an OTP and send it to the user's email via the internal SMTP / mock service.
@@ -18,7 +18,7 @@ async function generateOtp(email, subject, customCode = null) {
 
     // Fire-and-forget: send the email in the background so the API doesn't hang
     // if SMTP is slow or unreachable (e.g. Render free tier).
-    sendMockEmail(
+    sendEmail(
       email.toLowerCase(),
       subject || 'ARENA X — Your Verification Code',
       `Your ARENA X verification code is: ${otpCode}. Valid for 10 minutes.`

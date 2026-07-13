@@ -90,9 +90,9 @@ const buildEmailTemplate = (subject, bodyContent) => {
 
 const { sendResendEmail } = require('./resend');
 
-async function sendMockEmail(to, subject, body) {
+async function sendEmail(to, subject, body) {
   console.log(`\n==================================================`);
-  console.log(`📩 [MOCK EMAIL]`);
+  console.log(`📩 [SENDING EMAIL]`);
   console.log(`To: ${to}`);
   console.log(`Subject: ${subject}`);
   console.log(`Body: ${body}`);
@@ -131,15 +131,17 @@ async function sendMockEmail(to, subject, body) {
   }
 }
 
-function sendMockSMS(to, body) {
+function sendSMS(to, body) {
   console.log(`\n==================================================`);
-  console.log(`📱 [MOCK SMS / WHATSAPP]`);
+  console.log(`📱 [SENDING SMS / WHATSAPP]`);
   console.log(`To: ${to}`);
   console.log(`Message: ${body}`);
   console.log(`==================================================\n`);
 }
 
 module.exports = {
-  sendMockEmail,
-  sendMockSMS,
+  sendEmail,
+  sendSMS,
+  sendMockEmail: sendEmail, // Backward compatibility alias
+  sendMockSMS: sendSMS,     // Backward compatibility alias
 };

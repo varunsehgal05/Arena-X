@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
-const { sendMockEmail, sendMockSMS } = require('../utils/notifications');
+const { sendEmail, sendSMS } = require('../utils/notifications');
 const otpManager = require('../utils/otpManager');
 const otpService = require('../utils/otpService');
 const rateLimiter = require('../utils/rateLimiter');
@@ -250,14 +250,14 @@ exports.register = async (req, res, next) => {
 
     // Welcome alerts
     if (user.email) {
-      sendMockEmail(
+      sendEmail(
         user.email,
         'Welcome to ARENA X!',
         `Hi ${user.name},\n\nThank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!`
       );
     }
     if (user.phone) {
-      sendMockSMS(
+      sendSMS(
         user.phone,
         `Hi ${user.name}, welcome to ARENA X! Your registration is complete. Join tournaments and clans now.`
       );
@@ -362,7 +362,7 @@ exports.login = async (req, res, next) => {
       if (user.loginAttempts >= 3) {
         user.lockUntil = Date.now() + 15 * 60 * 1000; // 15 minutes lock
         if (user.email) {
-          sendMockEmail(
+          sendEmail(
             user.email,
             'Security Alert: Multiple Failed Login Attempts',
             `Hello ${user.name},\n\nWe detected 3+ failed login attempts on your account. The account has been locked for 15 minutes for your security.\n\nLocation: Mumbai, India.`
@@ -394,14 +394,14 @@ exports.login = async (req, res, next) => {
       await user.save();
 
       if (user.email) {
-        sendMockEmail(
+        sendEmail(
           user.email,
           'Your 2-Step Verification Code',
           `Hello ${user.name},\n\nYour 2-step verification code is: ${otpCode}. It is valid for 5 minutes.`
         );
       }
       if (user.phone) {
-        sendMockSMS(
+        sendSMS(
           user.phone,
           `ARENA X: Your 2-step verification code is ${otpCode}. Valid for 5 minutes.`
         );
@@ -422,7 +422,7 @@ exports.login = async (req, res, next) => {
 
     // Send location alert email
     if (user.email) {
-      sendMockEmail(
+      sendEmail(
         user.email,
         'Security Alert: New Login Detected',
         `Hello ${user.name},\n\nA new login was detected on your account from Mumbai, India. Device: Chrome / Linux.\n\nIf this was not you, please secure your account.`
@@ -479,7 +479,7 @@ exports.verify2FA = async (req, res) => {
 
     // Send location alert email
     if (user.email) {
-      sendMockEmail(
+      sendEmail(
         user.email,
         'Security Alert: New Login Detected',
         `Hello ${user.name},\n\nA new login was detected on your account after 2-Step verification from Mumbai, India. Device: Chrome / Linux.`
@@ -562,7 +562,7 @@ exports.forgotPassword = async (req, res) => {
         );
       } catch (serviceErr) {
         // Fallback to internal SMTP
-        sendMockEmail(
+        sendEmail(
           user.email,
           'Password Reset OTP Code',
           `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
