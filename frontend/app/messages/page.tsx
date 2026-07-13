@@ -134,7 +134,7 @@ export default function MessagesPage() {
     if (!token) return;
 
     import("socket.io-client").then(({ io }) => {
-      const serverUrl = process.env.NEXT_PUBLIC_CHAT_SERVER_URL || "http://localhost:4000";
+      const serverUrl = process.env.NEXT_PUBLIC_CHAT_SERVER_URL || "https://arena-x-pn24.onrender.com";
       
       console.log(`🔌 Connecting to Socket.io Chat Server at ${serverUrl}...`);
       const socket = io(serverUrl, {

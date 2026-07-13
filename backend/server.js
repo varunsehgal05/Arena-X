@@ -21,10 +21,12 @@ if (process.env.MOCK_DB === 'true') {
 }
 
 const express = require('express');
+const http = require('http');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const { initSocket } = require('./utils/socket');
 
 // Import middleware and utilities
 const requestIdMiddleware = require('./middleware/requestId');
@@ -32,6 +34,7 @@ const { sanitizeBodyMiddleware } = require('./utils/sanitizer');
 const { createErrorResponse, logError } = require('./utils/errorHandler');
 
 const app = express();
+const server = http.createServer(app);
 
 // ── Security & Middleware ──
 // Add request ID for tracing
@@ -91,6 +94,7 @@ app.get('/api/health', (req, res) => {
 
 // ── Routes ──
 app.use('/api/auth',        require('./routes/auth'));
+app.use('/api/auth',        require('./routes/firebaseAuth'));
 app.use('/api/tournaments', require('./routes/tournaments'));
 app.use('/api/clans',       require('./routes/clans'));
 app.use('/api/users',       require('./routes/users'));
@@ -129,14 +133,17 @@ app.use((err, req, res, next) => {
 
 // ── MongoDB + Start ──
 const PORT = process.env.PORT || 5000;
-let server;
 
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
     console.log('✅ MongoDB connected');
     const setupIndexes = require('./utils/setupIndexes');
     await setupIndexes();
-    server = app.listen(PORT, '0.0.0.0', () => {
+    
+    // Initialize Socket.io
+    initSocket(server);
+
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 ARENA X API running on port ${PORT}`);
       console.log(`   Health: /api/health`);
       console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
