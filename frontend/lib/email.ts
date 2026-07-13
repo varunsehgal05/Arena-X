@@ -207,3 +207,20 @@ export async function sendWelcomeEmail(to: string, username: string) {
     });
   }
 }
+
+export async function sendGenericEmail(to: string, subject: string, html: string, text?: string) {
+  console.log(`[EMAIL] sendGenericEmail to ${to}: subject=${subject}`);
+
+  const transporter = getTransporter();
+  if (transporter) {
+    return transporter.sendMail({
+      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      to,
+      subject,
+      text: text || "",
+      html,
+    });
+  } else {
+    throw new Error("SMTP Transporter not configured in frontend.");
+  }
+}

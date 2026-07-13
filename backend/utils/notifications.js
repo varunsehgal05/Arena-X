@@ -100,6 +100,35 @@ async function sendEmail(to, subject, body) {
 
   const html = buildEmailTemplate(subject, body);
 
+  // Try sending via Netlify HTTP Email Relay (bypasses Render SMTP port blocking)
+  if (process.env.EMAIL_RELAY_URL && process.env.EMAIL_RELAY_KEY && process.env.NODE_ENV !== 'test') {
+    try {
+      console.log(`📡 [EMAIL RELAY] Attempting relay to ${process.env.EMAIL_RELAY_URL}`);
+      const res = await fetch(process.env.EMAIL_RELAY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          to,
+          subject,
+          html,
+          text: body,
+          secret: process.env.EMAIL_RELAY_KEY
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        console.log(`📧 [EMAIL RELAY SENT] Successfully sent email to ${to} via relay`);
+        return data;
+      } else {
+        console.error(`❌ [EMAIL RELAY FAILED] Relay responded with error:`, data.message || res.statusText);
+      }
+    } catch (err) {
+      console.error(`❌ [EMAIL RELAY FAILED] Error:`, err.message);
+    }
+  }
+
   // Try sending via Resend API (HTTP-based, not blocked by Render)
   if (process.env.RESEND_API_KEY && process.env.NODE_ENV !== 'test') {
     try {
