@@ -3,6 +3,7 @@ const { sendMockEmail } = require('./notifications');
 
 /**
  * Generate an OTP and send it to the user's email via the internal SMTP / mock service.
+ * The email is dispatched in the background so the API responds immediately.
  * @param {string} email - Recipient email address
  * @param {string} [subject] - Email subject line
  * @returns {Promise<{success: boolean, message: string}>}
@@ -10,11 +11,17 @@ const { sendMockEmail } = require('./notifications');
 async function generateOtp(email, subject) {
   try {
     const otpCode = await otpManager.generateAndStore(email.toLowerCase(), 'registration_email', 600);
-    await sendMockEmail(
+
+    // Fire-and-forget: send the email in the background so the API doesn't hang
+    // if SMTP is slow or unreachable (e.g. Render free tier).
+    sendMockEmail(
       email.toLowerCase(),
       subject || 'ARENA X — Your Verification Code',
       `Your ARENA X verification code is: ${otpCode}. Valid for 10 minutes.`
-    );
+    ).catch((err) => {
+      console.error('❌ [OTP Email] Background email dispatch failed:', err.message);
+    });
+
     return { success: true, message: 'Verification code sent.' };
   } catch (err) {
     console.error('❌ [OTP Service] OTP generation failed:', err.message);
