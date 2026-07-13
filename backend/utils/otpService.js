@@ -6,11 +6,15 @@ const { sendMockEmail } = require('./notifications');
  * The email is dispatched in the background so the API responds immediately.
  * @param {string} email - Recipient email address
  * @param {string} [subject] - Email subject line
+ * @param {string} [customCode] - Optional custom code to send instead of generating a new one
  * @returns {Promise<{success: boolean, message: string}>}
  */
-async function generateOtp(email, subject) {
+async function generateOtp(email, subject, customCode = null) {
   try {
-    const otpCode = await otpManager.generateAndStore(email.toLowerCase(), 'registration_email', 600);
+    let otpCode = customCode;
+    if (!otpCode) {
+      otpCode = await otpManager.generateAndStore(email.toLowerCase(), 'registration_email', 600);
+    }
 
     // Fire-and-forget: send the email in the background so the API doesn't hang
     // if SMTP is slow or unreachable (e.g. Render free tier).

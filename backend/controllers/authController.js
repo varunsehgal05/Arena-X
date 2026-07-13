@@ -557,7 +557,8 @@ exports.forgotPassword = async (req, res) => {
       try {
         await otpService.generateOtp(
           user.email,
-          'ARENA X — Password Reset Code'
+          'ARENA X — Password Reset Code',
+          resetCode
         );
       } catch (serviceErr) {
         // Fallback to internal SMTP
