@@ -539,14 +539,44 @@ exports.forgotPassword = async (req, res) => {
       if (!user.phone) {
         return res.status(400).json({ success: false, message: 'No phone number is registered for this account.' });
       }
-      if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
-        const { sendVerificationToken } = require('../utils/twilio');
-        await sendVerificationToken(user.phone);
-      } else {
-        // Send OTP to phone via Twilio
-        const { sendTwilioMessage } = require('../utils/twilio');
-        const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
-        await sendTwilioMessage(user.phone, body, false);
+      try {
+        if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+          const { sendVerificationToken } = require('../utils/twilio');
+          await sendVerificationToken(user.phone);
+        } else {
+          // Send OTP to phone via Twilio
+          const { sendTwilioMessage } = require('../utils/twilio');
+          const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
+          await sendTwilioMessage(user.phone, body, false);
+        }
+      } catch (err) {
+        console.warn(`Twilio SMS dispatch failed: ${err.message}. Trying email fallback.`);
+        if (user.email) {
+          try {
+            await otpService.generateOtp(
+              user.email,
+              'ARENA X — Password Reset Code (SMS Fallback)',
+              resetCode
+            );
+          } catch (serviceErr) {
+            sendEmail(
+              user.email,
+              'Password Reset OTP Code (SMS Fallback)',
+              `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
+            );
+          }
+          const maskedEmail = user.email.replace(/(.{2})(.*)(@.*)/, "$1***$3");
+          return res.json({
+            success: true,
+            message: `SMS delivery failed, but code was sent to your registered email: ${maskedEmail}.`,
+            expiresIn: '15 minutes'
+          });
+        } else {
+          return res.status(400).json({
+            success: false,
+            message: `SMS dispatch failed (${err.message}). Since no email is registered, please verify the number in Twilio Console or use Email delivery.`
+          });
+        }
       }
     } else {
       // Default to Email — use otp-service for delivery
