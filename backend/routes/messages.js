@@ -15,6 +15,12 @@ router.post('/', protect, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Message content is required' });
     }
 
+    const userRecord = await User.findById(req.user._id);
+    if (userRecord && userRecord.mutedUntil && userRecord.mutedUntil > Date.now()) {
+      const minutesLeft = Math.ceil((userRecord.mutedUntil - Date.now()) / 60000);
+      return res.status(403).json({ success: false, message: `You are temporarily muted due to chat violations. Try again in ${minutesLeft} minute(s).` });
+    }
+
     const { moderateMessage } = require('../utils/moderator');
     const moderation = await moderateMessage(req.user._id, content);
     if (moderation.isViolating) {

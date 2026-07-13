@@ -184,4 +184,32 @@ router.get('/:id/lobby', protect, async (req, res, next) => {
   }
 });
 
+// @desc    Submit score/screenshot result
+// @route   POST /api/tournaments/:id/result
+// @access  Private
+router.post('/:id/result', protect, async (req, res, next) => {
+  try {
+    const { score, screenshot } = req.body;
+    if (!score || !screenshot) {
+      return res.status(400).json({ success: false, message: 'Both score details and proof screenshot are required.' });
+    }
+
+    const Tournament = require('../models/Tournament');
+    const tournament = await Tournament.findById(req.params.id);
+    if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
+
+    tournament.results = {
+      score,
+      screenshot,
+      submittedBy: req.user.id,
+      submittedAt: new Date()
+    };
+    await tournament.save();
+
+    res.json({ success: true, message: 'Match score and proof screenshot submitted successfully.', data: tournament.results });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

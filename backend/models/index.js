@@ -147,6 +147,31 @@ const BanAppealSchema = new mongoose.Schema({
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
+const TransactionAuditSchema = new mongoose.Schema({
+  idempotencyKey: { type: String, required: true, unique: true, index: true },
+  user:           { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  amount:         { type: Number, required: true },
+  type:           { type: String, enum: ['credit', 'debit'], required: true },
+  status:         { type: String, enum: ['processed', 'failed'], default: 'processed' }
+}, { timestamps: true });
+
+const KycRecordSchema = new mongoose.Schema({
+  user:           { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+  panNumber:      { type: String, required: true, unique: true, uppercase: true, trim: true },
+  fullName:       { type: String, required: true },
+  verified:       { type: Boolean, default: false },
+  tdsPaid:        { type: Number, default: 0 },
+  netWinnings:    { type: Number, default: 0 }
+}, { timestamps: true });
+
+const AdminAuditLogSchema = new mongoose.Schema({
+  admin:          { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  action:         { type: String, required: true },
+  targetType:     { type: String, required: true },
+  targetId:       { type: String, required: true },
+  details:        { type: String },
+}, { timestamps: true });
+
 // ─── Database Indexes ───────────────────────────────────────────────
 // Message indexes for DM and clan chat queries
 MessageSchema.index({ sender: 1, recipient: 1, channel: 1 });
@@ -171,5 +196,8 @@ module.exports = {
   CommentaryBooking:  mongoose.model('CommentaryBooking', CommentaryBookingSchema),
   ChatViolation:      mongoose.model('ChatViolation', ChatViolationSchema),
   BanAppeal:          mongoose.model('BanAppeal', BanAppealSchema),
+  TransactionAudit:   mongoose.model('TransactionAudit', TransactionAuditSchema),
+  KycRecord:          mongoose.model('KycRecord', KycRecordSchema),
+  AdminAuditLog:      mongoose.model('AdminAuditLog', AdminAuditLogSchema),
   GroupChat:          require('./GroupChat'),
 };

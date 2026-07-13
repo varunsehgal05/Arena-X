@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Tournament = require('../models/Tournament');
 const { WalletTransaction, CommentaryBooking } = require('../models/index');
 const User = require('../models/User');
@@ -51,45 +52,86 @@ exports.createTournament = async (req, res) => {
 
 // POST /api/tournaments/:id/join
 exports.joinTournament = async (req, res) => {
+  let session = null;
   try {
-    const t = await Tournament.findById(req.params.id);
-    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
-    if (t.status !== 'open') return res.status(400).json({ success: false, message: 'Tournament is not open for registration' });
-    if (t.teams.length >= t.maxTeams) return res.status(400).json({ success: false, message: 'Tournament is full' });
-
-    // Check if user is already registered
-    const alreadyRegistered = t.teams.some(team =>
-      (team.players || []).some(playerId => String(playerId._id || playerId) === String(req.user._id || req.user.id))
-    );
-    if (alreadyRegistered) {
-      return res.status(400).json({ success: false, message: 'Already registered for this tournament' });
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
     }
 
-    const user = await User.findById(req.user.id);
-    if (!user.isEmailVerified) {
-      return res.status(403).json({ success: false, message: 'You must verify your email in your profile before joining tournaments' });
-    }
-    if (user.walletBalance < t.entryFee) return res.status(400).json({ success: false, message: 'Insufficient wallet balance' });
-
-    // Deduct entry fee atomically
-    if (t.entryFee > 0) {
-      const updatedUser = await User.findOneAndUpdate(
-        { _id: req.user.id, walletBalance: { $gte: t.entryFee } },
-        { $inc: { walletBalance: -t.entryFee } },
-        { new: true, runValidators: true }
-      );
-      if (!updatedUser) {
-        return res.status(400).json({ success: false, message: 'Insufficient wallet balance' });
+    try {
+      const t = session 
+        ? await Tournament.findById(req.params.id).session(session)
+        : await Tournament.findById(req.params.id);
+      if (!t) {
+        if (session) {
+          await session.abortTransaction();
+          session.endSession();
+        }
+        return res.status(404).json({ success: false, message: 'Tournament not found' });
       }
-      await WalletTransaction.create({
-        user: user._id, type: 'debit', amount: t.entryFee,
-        description: `Tournament Entry — ${t.title}`, reference: t._id.toString(),
-      });
-    }
+      if (t.status !== 'open') throw new Error('Tournament is not open for registration');
+      if (t.teams.length >= t.maxTeams) throw new Error('Tournament is full');
 
-    t.teams.push({ players: [req.user.id], paid: t.entryFee > 0 });
-    await t.save();
-    res.json({ success: true, message: 'Joined tournament!', data: t });
+      // Check if user is already registered
+      const alreadyRegistered = t.teams.some(team =>
+        (team.players || []).some(playerId => String(playerId._id || playerId) === String(req.user._id || req.user.id))
+      );
+      if (alreadyRegistered) {
+        throw new Error('Already registered for this tournament');
+      }
+
+      const user = session
+        ? await User.findById(req.user.id).session(session)
+        : await User.findById(req.user.id);
+      if (!user.isEmailVerified) {
+        return res.status(403).json({ success: false, message: 'You must verify your email in your profile before joining tournaments' });
+      }
+      if (user.walletBalance < t.entryFee) throw new Error('Insufficient wallet balance');
+
+      // Deduct entry fee atomically
+      if (t.entryFee > 0) {
+        const updateQuery = { _id: req.user.id, walletBalance: { $gte: t.entryFee } };
+        const updateDoc = { $inc: { walletBalance: -t.entryFee } };
+        const updateOptions = session ? { new: true, runValidators: true, session } : { new: true, runValidators: true };
+        
+        const updatedUser = await User.findOneAndUpdate(updateQuery, updateDoc, updateOptions);
+        if (!updatedUser) {
+          throw new Error('Insufficient wallet balance');
+        }
+        
+        const txDoc = {
+          user: user._id, type: 'debit', amount: t.entryFee,
+          description: `Tournament Entry — ${t.title}`, reference: t._id.toString(),
+        };
+        if (session) {
+          await WalletTransaction.create([txDoc], { session });
+        } else {
+          await WalletTransaction.create(txDoc);
+        }
+      }
+
+      t.teams.push({ players: [req.user.id], paid: t.entryFee > 0 });
+      if (session) {
+        await t.save({ session });
+      } else {
+        await t.save();
+      }
+
+      if (session) {
+        await session.commitTransaction();
+        session.endSession();
+      }
+      res.json({ success: true, message: 'Joined tournament!', data: t });
+    } catch (err) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(400).json({ success: false, message: err.message });
+    }
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -158,41 +200,88 @@ exports.updateTournament = async (req, res) => {
 
 // POST /api/tournaments/:id/leave — withdraw registration
 exports.leaveTournament = async (req, res) => {
+  let session = null;
   try {
-    const t = await Tournament.findById(req.params.id);
-    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
-    if (t.status !== 'open') return res.status(400).json({ success: false, message: 'Tournament matches have already started' });
-
-    const userId = req.user._id?.toString() || req.user.id?.toString();
-    const teamIndex = t.teams.findIndex(team =>
-      (team.players || []).some(p => String(p._id || p) === userId)
-    );
-    if (teamIndex === -1) {
-      return res.status(400).json({ success: false, message: 'You are not registered for this tournament' });
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
     }
 
-    const team = t.teams[teamIndex];
-    
-    // Refund entry fee if paid
-    if (t.entryFee > 0 && team.paid) {
+    try {
+      const t = session
+        ? await Tournament.findById(req.params.id).session(session)
+        : await Tournament.findById(req.params.id);
+      if (!t) {
+        if (session) {
+          await session.abortTransaction();
+          session.endSession();
+        }
+        return res.status(404).json({ success: false, message: 'Tournament not found' });
+      }
+      if (t.status !== 'open') throw new Error('Tournament matches have already started');
+
+      const userId = req.user._id?.toString() || req.user.id?.toString();
+      const teamIndex = t.teams.findIndex(team =>
+        (team.players || []).some(p => String(p._id || p) === userId)
+      );
+      if (teamIndex === -1) {
+        throw new Error('You are not registered for this tournament');
+      }
+
+      const team = t.teams[teamIndex];
+      
+      // Refund entry fee if paid
+      if (t.entryFee > 0 && team.paid) {
+        const user = session
+          ? await User.findById(req.user.id).session(session)
+          : await User.findById(req.user.id);
+        user.walletBalance += Number(t.entryFee);
+        
+        if (session) {
+          await user.save({ session });
+        } else {
+          await user.save();
+        }
+
+        const txDoc = {
+          user: user._id,
+          type: 'credit',
+          amount: Number(t.entryFee),
+          description: `Refund: Tournament Entry — ${t.title}`,
+          reference: t._id.toString(),
+        };
+
+        if (session) {
+          await WalletTransaction.create([txDoc], { session });
+        } else {
+          await WalletTransaction.create(txDoc);
+        }
+      }
+
+      // Remove team
+      t.teams.splice(teamIndex, 1);
+      if (session) {
+        await t.save({ session });
+      } else {
+        await t.save();
+      }
+      
+      if (session) {
+        await session.commitTransaction();
+        session.endSession();
+      }
+
       const user = await User.findById(req.user.id);
-      user.walletBalance += Number(t.entryFee);
-      await user.save();
-      await WalletTransaction.create({
-        user: user._id,
-        type: 'credit',
-        amount: Number(t.entryFee),
-        description: `Refund: Tournament Entry — ${t.title}`,
-        reference: t._id.toString(),
-      });
+      res.json({ success: true, message: 'Successfully withdrew registration', balance: user.walletBalance });
+    } catch (err) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(400).json({ success: false, message: err.message });
     }
-
-    // Remove team
-    t.teams.splice(teamIndex, 1);
-    await t.save();
-    
-    const user = await User.findById(req.user.id);
-    res.json({ success: true, message: 'Successfully withdrew registration', balance: user.walletBalance });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

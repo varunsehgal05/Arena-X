@@ -1,9 +1,31 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const { protect, authorize } = require('../middleware/auth');
-const { Report, PaymentRequest, WalletTransaction } = require('../models/index');
+const { Report, PaymentRequest, WalletTransaction, AdminAuditLog } = require('../models/index');
 const Clan = require('../models/Clan');
 const User = require('../models/User');
+
+// Helper to log admin actions
+async function logAdminAction(adminId, action, targetType, targetId, details, session = null) {
+  try {
+    const logDoc = {
+      admin: adminId,
+      action,
+      targetType,
+      targetId: String(targetId),
+      details: details || '',
+    };
+    if (session) {
+      await AdminAuditLog.create([logDoc], { session });
+    } else {
+      await AdminAuditLog.create(logDoc);
+    }
+  } catch (err) {
+    console.error('Failed to log admin action:', err);
+  }
+}
+
 
 // Middleware to restrict access to Admins and Sub Admins
 const adminOnly = [protect, authorize('admin', 'sub_admin')];
@@ -72,6 +94,8 @@ router.post('/reports/:id/resolve', adminOnly, async (req, res, next) => {
       await User.findByIdAndUpdate(report.reported, { banned: true });
     }
 
+    await logAdminAction(req.user._id, action === 'resolve' ? 'RESOLVE_REPORT' : 'DISMISS_REPORT', 'Report', report._id, `Resolution: ${report.resolution}`);
+
     res.json({
       success: true,
       data: report
@@ -119,6 +143,8 @@ router.post('/clans/:id/verify', adminOnly, async (req, res, next) => {
     }
     await clan.save();
 
+    await logAdminAction(req.user._id, action === 'approve' ? 'VERIFY_CLAN_APPROVE' : 'VERIFY_CLAN_REJECT', 'Clan', clan._id, `Action: ${action}`);
+
     res.json({
       success: true,
       data: clan
@@ -163,6 +189,8 @@ router.post('/users/:id/ban', adminOnly, async (req, res, next) => {
       user.bannedReason = undefined;
     }
     await user.save();
+
+    await logAdminAction(req.user._id, banned ? 'BAN_USER' : 'UNBAN_USER', 'User', user._id, `Reason: ${reason || 'No reason provided'}`);
 
     res.json({ success: true, message: `User has been ${banned ? 'banned' : 'unbanned'}`, data: user });
   } catch (err) {
@@ -248,6 +276,8 @@ router.delete('/users/:id', adminOnly, async (req, res, next) => {
       console.warn("PostgreSQL delete cascade failed/bypassed:", pgErr.message);
     }
 
+    await logAdminAction(req.user._id, 'DELETE_USER', 'User', userId, `Deleted user username: ${user.username}`);
+
     res.json({ success: true, message: 'User and all related data deleted successfully' });
   } catch (err) {
     next(err);
@@ -266,6 +296,9 @@ router.delete('/clans/:id', adminOnly, async (req, res, next) => {
     await User.updateMany({ clan: clan._id }, { clan: null, role: 'player' });
 
     await Clan.findByIdAndDelete(clan._id);
+
+    await logAdminAction(req.user._id, 'DELETE_CLAN', 'Clan', clan._id, `Deleted clan name: ${clan.name}`);
+
     res.json({ success: true, message: 'Clan deleted successfully' });
   } catch (err) {
     next(err);
@@ -276,37 +309,80 @@ router.delete('/clans/:id', adminOnly, async (req, res, next) => {
 // @route   DELETE /api/admin/tournaments/:id
 // @access  Private/Admin
 router.delete('/tournaments/:id', adminOnly, async (req, res, next) => {
+  let session = null;
   try {
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
+    }
+
     const Tournament = require('../models/Tournament');
-    
-    const tournament = await Tournament.findById(req.params.id);
-    if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
+    const tournament = session
+      ? await Tournament.findById(req.params.id).session(session)
+      : await Tournament.findById(req.params.id);
+
+    if (!tournament) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(404).json({ success: false, message: 'Tournament not found' });
+    }
 
     // Refund entry fee if paid
     if (tournament.entryFee > 0 && tournament.teams && tournament.teams.length > 0) {
       for (const team of tournament.teams) {
         if (team.paid) {
           for (const playerId of team.players) {
-            const player = await User.findById(playerId);
+            const player = session
+              ? await User.findById(playerId).session(session)
+              : await User.findById(playerId);
+
             if (player) {
               player.walletBalance += Number(tournament.entryFee);
-              await player.save();
-              await WalletTransaction.create({
-                user: player._id,
-                type: 'credit',
-                amount: Number(tournament.entryFee),
-                description: `Refund: Tournament Deleted — ${tournament.title}`,
-                reference: tournament._id.toString(),
-              });
+              if (session) {
+                await player.save({ session });
+                await WalletTransaction.create([{
+                  user: player._id,
+                  type: 'credit',
+                  amount: Number(tournament.entryFee),
+                  description: `Refund: Tournament Deleted — ${tournament.title}`,
+                  reference: tournament._id.toString(),
+                }], { session });
+              } else {
+                await player.save();
+                await WalletTransaction.create({
+                  user: player._id,
+                  type: 'credit',
+                  amount: Number(tournament.entryFee),
+                  description: `Refund: Tournament Deleted — ${tournament.title}`,
+                  reference: tournament._id.toString(),
+                });
+              }
             }
           }
         }
       }
     }
 
-    await Tournament.findByIdAndDelete(tournament._id);
+    if (session) {
+      await Tournament.findByIdAndDelete(tournament._id).session(session);
+      await logAdminAction(req.user._id, 'DELETE_TOURNAMENT', 'Tournament', tournament._id, `Deleted tournament: ${tournament.title}, entry fee: ${tournament.entryFee}`, session);
+      await session.commitTransaction();
+      session.endSession();
+    } else {
+      await Tournament.findByIdAndDelete(tournament._id);
+      await logAdminAction(req.user._id, 'DELETE_TOURNAMENT', 'Tournament', tournament._id, `Deleted tournament: ${tournament.title}, entry fee: ${tournament.entryFee}`);
+    }
+
     res.json({ success: true, message: 'Tournament deleted and entries refunded' });
   } catch (err) {
+    if (session) {
+      await session.abortTransaction();
+      session.endSession();
+    }
     next(err);
   }
 });
@@ -338,45 +414,118 @@ router.get('/payments', adminOnly, async (req, res, next) => {
 // @route   POST /api/admin/payments/:id/approve
 // @access  Private/Admin
 router.post('/payments/:id/approve', adminOnly, async (req, res, next) => {
+  let session = null;
   try {
-    const payment = await PaymentRequest.findById(req.params.id);
-    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
-    if (payment.status === 'approved') return res.status(400).json({ success: false, message: 'Already approved' });
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
+    }
+
+    const payment = session
+      ? await PaymentRequest.findById(req.params.id).session(session)
+      : await PaymentRequest.findById(req.params.id);
+
+    if (!payment) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(404).json({ success: false, message: 'Payment not found' });
+    }
+    if (payment.status === 'approved') {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(400).json({ success: false, message: 'Already approved' });
+    }
 
     payment.status = 'approved';
     payment.reviewedBy = req.user._id;
     payment.reviewedAt = new Date();
     payment.adminNote = req.body.note || '';
-    await payment.save();
 
-    const user = await User.findById(payment.user);
+    const user = session
+      ? await User.findById(payment.user).session(session)
+      : await User.findById(payment.user);
+
+    if (!user) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (session) {
+      await payment.save({ session });
+    } else {
+      await payment.save();
+    }
 
     if (payment.type === 'deposit') {
       // Credit the amount to user wallet
       user.walletBalance += payment.amount;
-      await user.save();
-      await WalletTransaction.create({
-        user: user._id,
-        type: 'credit',
-        amount: payment.amount,
-        description: `Deposit approved — UPI Payment`,
-        reference: payment._id.toString(),
-        status: 'completed',
-      });
+      if (session) {
+        await user.save({ session });
+        await WalletTransaction.create([{
+          user: user._id,
+          type: 'credit',
+          amount: payment.amount,
+          description: `Deposit approved — UPI Payment`,
+          reference: payment._id.toString(),
+          status: 'completed',
+        }], { session });
+      } else {
+        await user.save();
+        await WalletTransaction.create({
+          user: user._id,
+          type: 'credit',
+          amount: payment.amount,
+          description: `Deposit approved — UPI Payment`,
+          reference: payment._id.toString(),
+          status: 'completed',
+        });
+      }
     } else if (payment.type === 'withdraw') {
       // Amount already deducted when request was made, just record the transaction
-      await WalletTransaction.create({
-        user: user._id,
-        type: 'debit',
-        amount: payment.amount,
-        description: `Withdrawal processed — Bank Transfer`,
-        reference: payment._id.toString(),
-        status: 'completed',
-      });
+      if (session) {
+        await WalletTransaction.create([{
+          user: user._id,
+          type: 'debit',
+          amount: payment.amount,
+          description: `Withdrawal processed — Bank Transfer`,
+          reference: payment._id.toString(),
+          status: 'completed',
+        }], { session });
+      } else {
+        await WalletTransaction.create({
+          user: user._id,
+          type: 'debit',
+          amount: payment.amount,
+          description: `Withdrawal processed — Bank Transfer`,
+          reference: payment._id.toString(),
+          status: 'completed',
+        });
+      }
+    }
+
+    if (session) {
+      await logAdminAction(req.user._id, 'APPROVE_PAYMENT', 'PaymentRequest', payment._id, `Type: ${payment.type}, Amount: ${payment.amount}`, session);
+      await session.commitTransaction();
+      session.endSession();
+    } else {
+      await logAdminAction(req.user._id, 'APPROVE_PAYMENT', 'PaymentRequest', payment._id, `Type: ${payment.type}, Amount: ${payment.amount}`);
     }
 
     res.json({ success: true, message: `Payment ${payment.type} approved`, data: payment });
   } catch (err) {
+    if (session) {
+      await session.abortTransaction();
+      session.endSession();
+    }
     next(err);
   }
 });
@@ -385,26 +534,75 @@ router.post('/payments/:id/approve', adminOnly, async (req, res, next) => {
 // @route   POST /api/admin/payments/:id/reject
 // @access  Private/Admin
 router.post('/payments/:id/reject', adminOnly, async (req, res, next) => {
+  let session = null;
   try {
-    const payment = await PaymentRequest.findById(req.params.id);
-    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
-    if (payment.status === 'approved') return res.status(400).json({ success: false, message: 'Cannot reject an approved payment' });
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
+    }
+
+    const payment = session
+      ? await PaymentRequest.findById(req.params.id).session(session)
+      : await PaymentRequest.findById(req.params.id);
+
+    if (!payment) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(404).json({ success: false, message: 'Payment not found' });
+    }
+    if (payment.status === 'approved') {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(400).json({ success: false, message: 'Cannot reject an approved payment' });
+    }
 
     payment.status = 'rejected';
     payment.reviewedBy = req.user._id;
     payment.reviewedAt = new Date();
     payment.adminNote = req.body.note || 'Rejected by admin';
-    await payment.save();
+    
+    if (session) {
+      await payment.save({ session });
+    } else {
+      await payment.save();
+    }
 
     // If it was a withdrawal, refund the held amount
     if (payment.type === 'withdraw') {
-      const user = await User.findById(payment.user);
-      user.walletBalance += payment.amount;
-      await user.save();
+      const user = session
+        ? await User.findById(payment.user).session(session)
+        : await User.findById(payment.user);
+
+      if (user) {
+        user.walletBalance += payment.amount;
+        if (session) {
+          await user.save({ session });
+        } else {
+          await user.save();
+        }
+      }
+    }
+
+    if (session) {
+      await logAdminAction(req.user._id, 'REJECT_PAYMENT', 'PaymentRequest', payment._id, `Type: ${payment.type}, Amount: ${payment.amount}, Note: ${payment.adminNote}`, session);
+      await session.commitTransaction();
+      session.endSession();
+    } else {
+      await logAdminAction(req.user._id, 'REJECT_PAYMENT', 'PaymentRequest', payment._id, `Type: ${payment.type}, Amount: ${payment.amount}, Note: ${payment.adminNote}`);
     }
 
     res.json({ success: true, message: `Payment ${payment.type} rejected`, data: payment });
   } catch (err) {
+    if (session) {
+      await session.abortTransaction();
+      session.endSession();
+    }
     next(err);
   }
 });
@@ -413,6 +611,7 @@ router.post('/payments/:id/reject', adminOnly, async (req, res, next) => {
 // @route   POST /api/admin/payments/send-money
 // @access  Private/Admin
 router.post('/payments/send-money', adminOnly, async (req, res, next) => {
+  let session = null;
   try {
     const { userId, amount, description } = req.body;
     const parsedAmount = Number(amount);
@@ -420,22 +619,57 @@ router.post('/payments/send-money', adminOnly, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Valid user ID and amount required' });
     }
 
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    try {
+      session = await mongoose.startSession();
+      session.startTransaction();
+    } catch (sessionErr) {
+      session = null;
+    }
+
+    const user = session
+      ? await User.findById(userId).session(session)
+      : await User.findById(userId);
+
+    if (!user) {
+      if (session) {
+        await session.abortTransaction();
+        session.endSession();
+      }
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
 
     user.walletBalance += parsedAmount;
-    await user.save();
-
-    await WalletTransaction.create({
-      user: user._id,
-      type: 'credit',
-      amount: parsedAmount,
-      description: description || 'Admin credit — Prize/Reward',
-      status: 'completed',
-    });
+    
+    if (session) {
+      await user.save({ session });
+      await WalletTransaction.create([{
+        user: user._id,
+        type: 'credit',
+        amount: parsedAmount,
+        description: description || 'Admin credit — Prize/Reward',
+        status: 'completed',
+      }], { session });
+      await logAdminAction(req.user._id, 'SEND_MONEY', 'User', user._id, `Amount: ${parsedAmount}, Description: ${description || 'Admin credit — Prize/Reward'}`, session);
+      await session.commitTransaction();
+      session.endSession();
+    } else {
+      await user.save();
+      await WalletTransaction.create({
+        user: user._id,
+        type: 'credit',
+        amount: parsedAmount,
+        description: description || 'Admin credit — Prize/Reward',
+        status: 'completed',
+      });
+      await logAdminAction(req.user._id, 'SEND_MONEY', 'User', user._id, `Amount: ${parsedAmount}, Description: ${description || 'Admin credit — Prize/Reward'}`);
+    }
 
     res.json({ success: true, message: `₹${parsedAmount} sent to ${user.name}`, balance: user.walletBalance });
   } catch (err) {
+    if (session) {
+      await session.abortTransaction();
+      session.endSession();
+    }
     next(err);
   }
 });
@@ -495,6 +729,9 @@ router.delete('/posts/:postId', adminOnly, async (req, res, next) => {
     if (!post) return res.status(404).json({ success: false, message: 'Community post not found' });
 
     await CommunityPost.findByIdAndDelete(req.params.postId);
+
+    await logAdminAction(req.user._id, 'DELETE_POST', 'CommunityPost', post._id, `Deleted post by author: ${post.author}`);
+
     res.json({ success: true, message: 'Community post deleted successfully' });
   } catch (err) {
     next(err);
@@ -599,6 +836,8 @@ router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
         ? 'Congratulations! Your appeal was approved and your account has been reinstated.' 
         : `Your appeal has been rejected. Admin notes: ${notes || 'No details provided.'}`,
     });
+
+    await logAdminAction(req.user._id, 'RESOLVE_APPEAL', 'BanAppeal', appeal._id, `Action: ${action}, Status: ${appeal.status}, Notes: ${notes || ''}`);
 
     res.json({
       success: true,

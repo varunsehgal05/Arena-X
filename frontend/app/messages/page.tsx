@@ -90,6 +90,7 @@ export default function MessagesPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const socketRef = useRef<any>(null);
 
   // ─── Fetch DM partners ────────────────────────────────────────────────────
   const fetchPartners = useCallback(async () => {
@@ -126,6 +127,79 @@ export default function MessagesPage() {
     } catch {}
     setGroupMsgsLoading(false);
   }, []);
+
+  // ─── Socket.io Initialization ─────────────────────────────────────────────
+  useEffect(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (!token) return;
+
+    import("socket.io-client").then(({ io }) => {
+      const serverUrl = process.env.NEXT_PUBLIC_CHAT_SERVER_URL || "http://localhost:4000";
+      
+      console.log(`🔌 Connecting to Socket.io Chat Server at ${serverUrl}...`);
+      const socket = io(serverUrl, {
+        auth: { token },
+        transports: ["websocket"]
+      });
+
+      socketRef.current = socket;
+
+      socket.on("connect", () => {
+        console.log("✅ Connected to Socket.io Chat Server!");
+      });
+
+      socket.on("receive_dm", ({ senderId, message }) => {
+        console.log("📩 Received DM via Socket:", message);
+        setActivePartner((currentPartner: any) => {
+          if (currentPartner && currentPartner._id === senderId) {
+            setMessages(prev => {
+              if (prev.some(m => m._id === message._id)) return prev;
+              return [...prev, message];
+            });
+          }
+          return currentPartner;
+        });
+        fetchPartners();
+      });
+
+      socket.on("receive_group_message", ({ groupId, message }) => {
+        console.log("📩 Received Group message via Socket:", message);
+        setActiveGroup((currentGroup: any) => {
+          if (currentGroup && currentGroup._id === groupId) {
+            setGroupMessages(prev => {
+              if (prev.some(m => m._id === message._id)) return prev;
+              return [...prev, message];
+            });
+          }
+          return currentGroup;
+        });
+        fetchGroups();
+      });
+
+      socket.on("connect_error", (err) => {
+        console.warn("🔌 Socket.io Connection Error, falling back to polling:", err.message);
+      });
+    });
+
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+    };
+  }, [fetchPartners, fetchGroups]);
+
+  // Join active group room when selected
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !activeGroup) return;
+
+    socket.emit("join_group", activeGroup._id);
+
+    return () => {
+      socket.emit("leave_group", activeGroup._id);
+    };
+  }, [activeGroup]);
 
   // ─── Initial load ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -205,7 +279,6 @@ export default function MessagesPage() {
       setNewGroupName("");
       setCreateGroupOpen(false);
       await fetchGroups();
-      // Set created group active
       setActiveGroup(res.group);
       setSidebarTab("groups");
     } catch (err: any) {
@@ -241,25 +314,34 @@ export default function MessagesPage() {
     }
   };
 
-  // ─── Poll for new messages ────────────────────────────────────────────────
+  // ─── Poll for new messages (fallback when socket is disconnected) ────────────────────────────────────────────────
   useEffect(() => {
     if (pollingRef.current) clearInterval(pollingRef.current);
 
-    if (sidebarTab === "dms" && activePartner) {
-      setMsgsLoading(true);
-      fetchMessages(activePartner._id);
-      pollingRef.current = setInterval(() => {
+    // Only run polling if socket is not active/connected
+    const runPolling = () => {
+      if (sidebarTab === "dms" && activePartner) {
+        setMsgsLoading(true);
         fetchMessages(activePartner._id);
-        fetchPartners();
-      }, 3000);
-    } else if (sidebarTab === "groups" && activeGroup) {
-      setGroupMsgsLoading(true);
-      fetchGroupMessages(activeGroup._id);
-      pollingRef.current = setInterval(() => {
+        pollingRef.current = setInterval(() => {
+          if (!socketRef.current?.connected) {
+            fetchMessages(activePartner._id);
+            fetchPartners();
+          }
+        }, 4000);
+      } else if (sidebarTab === "groups" && activeGroup) {
+        setGroupMsgsLoading(true);
         fetchGroupMessages(activeGroup._id);
-        fetchGroups();
-      }, 3000);
-    }
+        pollingRef.current = setInterval(() => {
+          if (!socketRef.current?.connected) {
+            fetchGroupMessages(activeGroup._id);
+            fetchGroups();
+          }
+        }, 4000);
+      }
+    };
+
+    runPolling();
 
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
@@ -288,11 +370,18 @@ export default function MessagesPage() {
     setMessages(prev => [...prev, tempMsg]);
 
     try {
-      await api.messages.send({
+      const res = await api.messages.send({
         recipientId: activePartner._id,
         channel: "dm",
         content,
       });
+      // Emit via Socket.io for instant delivery
+      if (res && socketRef.current?.connected) {
+        socketRef.current.emit("send_dm", {
+          recipientId: activePartner._id,
+          message: res
+        });
+      }
       await fetchMessages(activePartner._id);
     } catch (err: any) {
       setMessages(prev => prev.filter(m => m._id !== tempMsg._id));
@@ -327,7 +416,14 @@ export default function MessagesPage() {
     setGroupMessages(prev => [...prev, tempMsg]);
 
     try {
-      await api.groups.sendMessage(activeGroup._id, content);
+      const res = await api.groups.sendMessage(activeGroup._id, content);
+      // Emit via Socket.io for instant delivery
+      if (res && socketRef.current?.connected) {
+        socketRef.current.emit("send_group_message", {
+          groupId: activeGroup._id,
+          message: res
+        });
+      }
       await fetchGroupMessages(activeGroup._id);
     } catch (err: any) {
       setGroupMessages(prev => prev.filter(m => m._id !== tempMsg._id));

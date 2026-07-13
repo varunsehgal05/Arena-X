@@ -26,7 +26,19 @@ async function moderateMessage(userId, content) {
   // Get current warnings count
   const violationCount = await ChatViolation.countDocuments({ user: userId });
   const nextWarningNumber = violationCount + 1;
-  const isBanned = nextWarningNumber >= 3;
+
+  let actionTaken = 'warn'; // warn, mute, review
+  let muteDuration = 0;
+
+  if (nextWarningNumber === 1) {
+    actionTaken = 'warn';
+  } else if (nextWarningNumber === 2) {
+    actionTaken = 'mute';
+    muteDuration = 24 * 60 * 60 * 1000; // 24 hours
+  } else if (nextWarningNumber >= 3) {
+    actionTaken = 'review';
+    muteDuration = 7 * 24 * 60 * 60 * 1000; // 7 days mute during review
+  }
 
   // Save the violation record in MongoDB
   await ChatViolation.create({
@@ -34,7 +46,7 @@ async function moderateMessage(userId, content) {
     messageContent: content,
     type: safety.type,
     warningNumber: nextWarningNumber,
-    isBannedAtThisStep: isBanned
+    isBannedAtThisStep: false
   });
 
   // Save the violation record in PostgreSQL
@@ -43,52 +55,46 @@ async function moderateMessage(userId, content) {
     const pgViolationType = (safety.type || 'PROFANITY').toUpperCase();
     await db.query(
       'INSERT INTO chat_violations (id, "userId", "messageContent", type, "warningNumber", "isBanned", "createdAt") VALUES ($1, $2, $3, $4::"ViolationType", $5, $6, NOW())',
-      [violationId, userId, content, pgViolationType, nextWarningNumber, isBanned]
+      [violationId, userId, content, pgViolationType, nextWarningNumber, false]
     );
   } catch (pgErr) {
     console.error("Failed to save violation to PostgreSQL:", pgErr);
   }
 
-  // Update user's warnings counter in conductRecord (if exists) and check for ban
+  // Update user's warnings counter in conductRecord (if exists) and check for ban/mute
   if (!user.conductRecord) {
     user.conductRecord = { warnings: 0 };
   }
   user.conductRecord.warnings = nextWarningNumber;
 
-  const bannedReason = `Banned: 3 warning strikes reached for sending prohibited content (${safety.type}).`;
+  if (muteDuration > 0) {
+    user.mutedUntil = new Date(Date.now() + muteDuration);
+  }
 
-  if (isBanned) {
-    user.banned = true;
-    user.bannedReason = bannedReason;
-
-    // Sync ban status to PostgreSQL and invalidate refresh tokens
-    try {
-      await db.query(
-        'UPDATE users SET banned = true, "bannedReason" = $2 WHERE id = $1',
-        [userId, bannedReason]
-      );
-      await db.query('DELETE FROM refresh_tokens WHERE "userId" = $1', [userId]);
-    } catch (pgErr) {
-      console.error("Failed to update PostgreSQL ban/sessions:", pgErr);
-    }
-
-    // Trigger Pusher force-logout push event
-    pusher.trigger(`private-user-${userId}`, 'force-logout', {
-      reason: bannedReason
-    });
+  if (actionTaken === 'review') {
+    user.isHighRisk = true;
+    user.requiresKyc = true;
   }
   await user.save();
 
   // Create in-app notification
   try {
     const Notification = require('../models/Notification');
+    let title = `Warning Strike ${nextWarningNumber}`;
+    let body = `A safety violation was detected. You have received strike ${nextWarningNumber}.`;
+    if (actionTaken === 'mute') {
+      title = `Account Muted (24h) — Strike ${nextWarningNumber}`;
+      body = `Your account has been temporarily muted for 24 hours due to chat safety violations.`;
+    } else if (actionTaken === 'review') {
+      title = `Account Under Review — Strike ${nextWarningNumber}`;
+      body = `Your account has been muted for 7 days and is under administrator review due to repeated chat safety violations.`;
+    }
+
     await Notification.create({
       user: userId,
       type: 'report',
-      title: isBanned ? 'Account Banned' : `Warning Strike ${nextWarningNumber}/3`,
-      body: isBanned
-        ? `Your account has been banned due to repeated chat safety violations (3 warnings).`
-        : `A safety violation was detected. You have received strike ${nextWarningNumber}/3. Reaching 3 strikes will result in a ban.`,
+      title,
+      body,
       link: '/settings'
     });
   } catch (err) {
@@ -109,7 +115,7 @@ async function moderateMessage(userId, content) {
         name: user.name || user.username,
         warningNumber: nextWarningNumber,
         content: content,
-        isBanned: isBanned,
+        isBanned: false,
         type: safety.type
       })
     }).catch(err => console.error("Moderator email API dispatch failed:", err));
@@ -119,10 +125,12 @@ async function moderateMessage(userId, content) {
     isViolating: true,
     type: safety.type,
     warningNumber: nextWarningNumber,
-    isBanned,
-    message: isBanned
-      ? 'Message blocked. You have been banned due to repeated chat safety violations (3 warnings).'
-      : `Message blocked. Violation detected (${safety.type}). Warning ${nextWarningNumber} of 3.`
+    isBanned: false,
+    message: actionTaken === 'mute'
+      ? 'Message blocked. Your account has been temporarily muted for 24 hours due to chat safety violations.'
+      : actionTaken === 'review'
+      ? 'Message blocked. Your account has been muted for 7 days and placed under review due to repeated violations.'
+      : `Message blocked. Violation detected (${safety.type}). Warning strike ${nextWarningNumber} of 3.`
   };
 }
 

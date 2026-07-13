@@ -143,6 +143,52 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Provide name, username, password, and email or phone' });
     }
 
+    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const deviceId = req.headers['x-device-id'];
+
+    // Banned IP & Device ID Check
+    let requiresKycFlag = false;
+    let isHighRiskFlag = false;
+    let fpHash = '';
+    if (deviceId && deviceId.includes('-')) {
+      fpHash = deviceId.split('-').pop();
+    }
+
+    if (ip && ip !== '127.0.0.1' && ip !== '::1') {
+      const bannedIpUser = await User.findOne({ lastIp: ip, banned: true });
+      if (bannedIpUser) {
+        let isDeviceBanned = false;
+        if (deviceId) {
+          const bannedDeviceUser = await User.findOne({ lastDeviceId: deviceId, banned: true });
+          if (bannedDeviceUser) isDeviceBanned = true;
+
+          if (fpHash) {
+            const bannedFpUser = await User.findOne({ lastDeviceId: new RegExp(`-${fpHash}$`), banned: true });
+            if (bannedFpUser) isDeviceBanned = true;
+          }
+        }
+        if (isDeviceBanned) {
+          return res.status(403).json({ success: false, message: 'Access Denied: This device and IP are associated with a banned account.' });
+        }
+        requiresKycFlag = true;
+        isHighRiskFlag = true;
+      }
+    }
+
+    if (deviceId) {
+      const bannedDeviceUser = await User.findOne({ lastDeviceId: deviceId, banned: true });
+      if (bannedDeviceUser) {
+        return res.status(403).json({ success: false, message: 'Access Denied: This device has been banned.' });
+      }
+
+      if (fpHash) {
+        const bannedFpUser = await User.findOne({ lastDeviceId: new RegExp(`-${fpHash}$`), banned: true });
+        if (bannedFpUser) {
+          return res.status(403).json({ success: false, message: 'Access Denied: This device signature has been banned.' });
+        }
+      }
+    }
+
     // Rate limit: 5 register attempts per 15 minutes per IP
     const isLimited = await rateLimiter.isLimited(req.ip || req.connection.remoteAddress, 'register', 5, 900);
     if (isLimited) {
@@ -194,7 +240,11 @@ exports.register = async (req, res, next) => {
       phone,
       password,
       isPhoneVerified: !!phone,
-      isEmailVerified: !!email
+      isEmailVerified: !!email,
+      lastIp: ip,
+      lastDeviceId: deviceId,
+      requiresKyc: requiresKycFlag,
+      isHighRisk: isHighRiskFlag
     });
     const token = signToken(user._id);
 
@@ -225,13 +275,68 @@ exports.login = async (req, res, next) => {
     const { identifier, password } = req.body; // identifier = email or phone or username
     if (!identifier || !password) return res.status(400).json({ success: false, message: 'Provide identifier and password' });
 
-    // Rate limit: 5 login attempts per 15 minutes per identifier
+    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const deviceId = req.headers['x-device-id'];
+
+    // 1. IP Rate limit: 10 login attempts per 15 minutes per IP
+    const isIpLimited = await rateLimiter.isLimited(ip, 'login_ip', 10, 900);
+    if (isIpLimited) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many login attempts from this IP. Please try again later.',
+      });
+    }
+
+    // 2. Rate limit: 5 login attempts per 15 minutes per identifier
     const isLimited = await rateLimiter.isLimited(identifier.toLowerCase(), 'login', 5, 900);
     if (isLimited) {
       return res.status(429).json({
         success: false,
         message: 'Too many login attempts. Account temporarily locked. Please try again later.',
       });
+    }
+
+    // 3. Banned IP & Device ID Check
+    let requiresKycFlag = false;
+    let isHighRiskFlag = false;
+    let fpHash = '';
+    if (deviceId && deviceId.includes('-')) {
+      fpHash = deviceId.split('-').pop();
+    }
+
+    if (ip && ip !== '127.0.0.1' && ip !== '::1') {
+      const bannedIpUser = await User.findOne({ lastIp: ip, banned: true });
+      if (bannedIpUser) {
+        let isDeviceBanned = false;
+        if (deviceId) {
+          const bannedDeviceUser = await User.findOne({ lastDeviceId: deviceId, banned: true });
+          if (bannedDeviceUser) isDeviceBanned = true;
+
+          if (fpHash) {
+            const bannedFpUser = await User.findOne({ lastDeviceId: new RegExp(`-${fpHash}$`), banned: true });
+            if (bannedFpUser) isDeviceBanned = true;
+          }
+        }
+        if (isDeviceBanned) {
+          return res.status(403).json({ success: false, message: 'Access Denied: This device and IP are associated with a banned account.' });
+        }
+        requiresKycFlag = true;
+        isHighRiskFlag = true;
+      }
+    }
+
+    if (deviceId) {
+      const bannedDeviceUser = await User.findOne({ lastDeviceId: deviceId, banned: true });
+      if (bannedDeviceUser) {
+        return res.status(403).json({ success: false, message: 'Access Denied: This device has been banned.' });
+      }
+
+      if (fpHash) {
+        const bannedFpUser = await User.findOne({ lastDeviceId: new RegExp(`-${fpHash}$`), banned: true });
+        if (bannedFpUser) {
+          return res.status(403).json({ success: false, message: 'Access Denied: This device signature has been banned.' });
+        }
+      }
     }
 
     const user = await User.findOne({
@@ -274,6 +379,12 @@ exports.login = async (req, res, next) => {
     }
 
     if (user.banned) return res.status(403).json({ success: false, message: 'Account banned' });
+
+    // Save last IP and last Device ID
+    user.lastIp = ip;
+    user.lastDeviceId = deviceId;
+    if (requiresKycFlag) user.requiresKyc = true;
+    if (isHighRiskFlag) user.isHighRisk = true;
 
     // Handle 2FA if enabled
     if (user.twoFactorEnabled) {

@@ -79,6 +79,11 @@ const UserSchema = new mongoose.Schema({
   verified:      { type: Boolean, default: false },
   banned:        { type: Boolean, default: false },
   bannedReason:  String,
+  lastIp:        String,
+  lastDeviceId:  String,
+  requiresKyc:   { type: Boolean, default: false },
+  isHighRisk:    { type: Boolean, default: false },
+  mutedUntil:    Date,
 
   // Security & 2-Step Verification
   twoFactorEnabled: { type: Boolean, default: false },

@@ -905,7 +905,7 @@ async function main() {
     assert.strictEqual(json.violation.isBanned, false);
   });
 
-  await run(nextId() + ' Repeated warnings lead to user ban', async () => {
+  await run(nextId() + ' Repeated warnings lead to user mute and review', async () => {
     const badUser = await registerUser('Spammer');
     // Warning 1
     let res = await req('POST', '/messages', {
@@ -913,26 +913,23 @@ async function main() {
       body: { recipientId: userB.user.id, channel: 'dm', content: 'badword chutiya' }
     });
     assert.strictEqual(res.status, 400);
-    // Warning 2
+    assert.strictEqual(res.json.violation.warningNumber, 1);
+    
+    // Warning 2 -> Muted for 24h
     res = await req('POST', '/messages', {
       token: badUser.token,
       body: { recipientId: userB.user.id, channel: 'dm', content: 'another badword bhenchod' }
     });
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.json.violation.warningNumber, 2);
-    // Warning 3 -> Ban
+    assert.ok(res.json.message.includes('muted'));
+
+    // Try sending another message while muted (should get 403)
     res = await req('POST', '/messages', {
       token: badUser.token,
-      body: { recipientId: userB.user.id, channel: 'dm', content: 'third badword gandu' }
+      body: { recipientId: userB.user.id, channel: 'dm', content: 'hello' }
     });
-    assert.strictEqual(res.status, 400);
-    assert.strictEqual(res.json.violation.isBanned, true);
-
-    // Try logging in
-    const loginRes = await req('POST', '/auth/login', {
-      body: { identifier: badUser.email, password: badUser.password }
-    });
-    assert.strictEqual(loginRes.status, 403);
+    assert.strictEqual(res.status, 403);
   });
 
   await run(nextId() + ' Image link block & warning increment', async () => {
@@ -973,10 +970,9 @@ async function main() {
 
   await run(nextId() + ' Ban appeal submission and resolution', async () => {
     const badUser = await registerUser('AppealingUser');
-    // Warning 1, 2, 3 to trigger ban
-    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword chutiya' } });
-    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword bhenchod' } });
-    await req('POST', '/messages', { token: badUser.token, body: { recipientId: userB.user.id, channel: 'dm', content: 'badword gandu' } });
+    // Manually set user as banned to test appeal
+    const User = require('../models/User');
+    await User.findByIdAndUpdate(badUser.user.id, { banned: true, bannedReason: 'Manual ban for appeal testing' });
 
     // Submit appeal
     const appealRes = await req('POST', '/auth/appeal', {
@@ -1064,6 +1060,113 @@ async function main() {
 
     const profileRes = await req('GET', '/auth/me', { token: tokenA });
     assert.strictEqual(profileRes.status, 401);
+  });
+
+  await run(nextId() + ' Admin audit logging and transaction check', async () => {
+    // 1. Check sending money
+    const recipient = await registerUser('AuditMoneyUser');
+    const sendRes = await req('POST', '/admin/payments/send-money', {
+      token: admin,
+      body: { userId: recipient.user.id, amount: 250, description: 'Tournament Prize' }
+    });
+    assert.strictEqual(sendRes.status, 200);
+
+    const User = require('../models/User');
+    const updatedUser = await User.findById(recipient.user.id);
+    assert.strictEqual(updatedUser.walletBalance, 250);
+
+    // Check that AdminAuditLog contains a log for SEND_MONEY
+    const { AdminAuditLog } = require('../models/index');
+    const logs = await AdminAuditLog.find({ admin: adminUser.user.id }).sort({ createdAt: -1 });
+    const sendMoneyLog = logs.find(l => l.action === 'SEND_MONEY' && String(l.targetId) === String(recipient.user.id));
+    assert.ok(sendMoneyLog);
+    assert.ok(sendMoneyLog.details.includes('250'));
+  });
+
+  await run(nextId() + ' Dynamic ICE / TURN server credentials endpoint', async () => {
+    // Test with no TURN_SECRET set (fallback mode)
+    let res = await req('GET', '/users/ice-servers', { token: tokenB });
+    assert.strictEqual(res.status, 200);
+    assert.ok(res.json.iceServers.length >= 4); // STUNs + fallback TURN
+    const fallbackTurn = res.json.iceServers.find(s => Array.isArray(s.urls) ? s.urls.some(url => url.includes('turn.arenaxgamingworld.com')) : s.urls.includes('turn.arenaxgamingworld.com'));
+    assert.ok(fallbackTurn);
+    assert.strictEqual(fallbackTurn.username, 'arenax_user');
+    assert.strictEqual(fallbackTurn.credential, 'arenax_secure_turn_password_2026');
+
+    // Test with TURN_SECRET set
+    process.env.TURN_SECRET = 'super_secret_webrtc_turn_key_2026';
+    res = await req('GET', '/users/ice-servers', { token: tokenB });
+    assert.strictEqual(res.status, 200);
+    const dynamicTurn = res.json.iceServers.find(s => Array.isArray(s.urls) ? s.urls.some(url => url.includes('turn.arenaxgamingworld.com')) : s.urls.includes('turn.arenaxgamingworld.com'));
+    assert.ok(dynamicTurn);
+    assert.ok(dynamicTurn.username.startsWith(Math.floor(Date.now() / 1000).toString().substring(0, 5)));
+    assert.ok(dynamicTurn.credential);
+    delete process.env.TURN_SECRET; // clean up
+  });
+
+  await run(nextId() + ' Transactional payment approval & audit', async () => {
+    const depositUser = await registerUser('TxDepositUser');
+    const { PaymentRequest } = require('../models/index');
+    
+    // Create pending payment request
+    const payment = await PaymentRequest.create({
+      user: depositUser.user.id,
+      amount: 500,
+      type: 'deposit',
+      status: 'pending',
+      reference: 'UPI_123_TX_DEPOSIT'
+    });
+
+    // Approve the payment request
+    const approveRes = await req('POST', `/admin/payments/${payment._id}/approve`, {
+      token: admin,
+      body: { note: 'Approved UPI payment' }
+    });
+    assert.strictEqual(approveRes.status, 200);
+
+    const User = require('../models/User');
+    const updatedUser = await User.findById(depositUser.user.id);
+    assert.strictEqual(updatedUser.walletBalance, 500);
+
+    // Verify AdminAuditLog entry
+    const { AdminAuditLog } = require('../models/index');
+    const audit = await AdminAuditLog.findOne({ action: 'APPROVE_PAYMENT', targetId: payment._id.toString() });
+    assert.ok(audit);
+    assert.ok(audit.details.includes('deposit'));
+    assert.ok(audit.details.includes('500'));
+  });
+
+  await run(nextId() + ' Transactional payment rejection & audit', async () => {
+    const withdrawUser = await registerUser('TxWithdrawUser');
+    const { PaymentRequest } = require('../models/index');
+    
+    // Create pending payment request
+    const payment = await PaymentRequest.create({
+      user: withdrawUser.user.id,
+      amount: 300,
+      type: 'withdraw',
+      status: 'pending',
+      reference: 'BANK_123_TX_WITHDRAW'
+    });
+
+    // Reject the payment request
+    const rejectRes = await req('POST', `/admin/payments/${payment._id}/reject`, {
+      token: admin,
+      body: { note: 'Rejected bank transfer' }
+    });
+    assert.strictEqual(rejectRes.status, 200);
+
+    // Since it was pending withdraw, rejecting it refunds the wallet (held during withdraw request creation)
+    const User = require('../models/User');
+    const updatedUser = await User.findById(withdrawUser.user.id);
+    assert.strictEqual(updatedUser.walletBalance, 300);
+
+    // Verify AdminAuditLog entry
+    const { AdminAuditLog } = require('../models/index');
+    const audit = await AdminAuditLog.findOne({ action: 'REJECT_PAYMENT', targetId: payment._id.toString() });
+    assert.ok(audit);
+    assert.ok(audit.details.includes('withdraw'));
+    assert.ok(audit.details.includes('300'));
   });
 
   console.log('\n────────────────────────────────');

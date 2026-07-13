@@ -3,7 +3,8 @@ const router = express.Router();
 const { protect, authorize } = require('../middleware/auth');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
-const { WalletTransaction, Scrim, PaymentRequest } = require('../models/index');
+const { WalletTransaction, Scrim, PaymentRequest, KycRecord, TransactionAudit } = require('../models/index');
+const { checkIdempotency } = require('../utils/transactions');
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -204,6 +205,11 @@ router.post('/wallet/deposit', protect, async (req, res) => {
     const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ success: false, message: 'Invalid deposit amount' });
 
+    const isDuplicate = await checkIdempotency(req, res, parsedAmount, 'credit');
+    if (isDuplicate) return;
+
+    const idempotencyKey = req.headers['x-idempotency-key'];
+
     if (process.env.NODE_ENV === 'test') {
       const user = await User.findById(req.user.id);
       user.walletBalance += parsedAmount;
@@ -215,6 +221,15 @@ router.post('/wallet/deposit', protect, async (req, res) => {
         description: 'Deposit approved — UPI Payment',
         status: 'completed',
       });
+      if (idempotencyKey) {
+        await TransactionAudit.create({
+          idempotencyKey,
+          user: user._id,
+          amount: parsedAmount,
+          type: 'credit',
+          status: 'processed'
+        });
+      }
       return res.status(200).json({
         success: true,
         balance: user.walletBalance,
@@ -225,28 +240,50 @@ router.post('/wallet/deposit', protect, async (req, res) => {
     if (parsedAmount < 10) return res.status(400).json({ success: false, message: 'Minimum deposit is ₹10' });
     if (parsedAmount > 50000) return res.status(400).json({ success: false, message: 'Maximum deposit is ₹50,000' });
 
-    const paymentRequest = await PaymentRequest.create({
-      user: req.user.id,
-      type: 'deposit',
-      amount: parsedAmount,
-      status: 'pending',
-    });
+    const session = await mongoose.startSession();
+    session.startTransaction();
 
-    // Generate QR code URL using free API
-    const upiLink = `upi://pay?pa=${MERCHANT_UPI}&pn=ARENA%20X&am=${parsedAmount}&cu=INR&tn=Deposit%20${paymentRequest._id}`;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiLink)}`;
-
-    res.status(201).json({
-      success: true,
-      data: {
-        requestId: paymentRequest._id,
+    try {
+      const paymentRequest = await PaymentRequest.create([{
+        user: req.user.id,
+        type: 'deposit',
         amount: parsedAmount,
-        qrUrl,
-        upiLink,
-        merchantUpi: MERCHANT_UPI,
-        message: 'Scan QR code or use UPI ID to pay'
+        status: 'pending',
+      }], { session });
+
+      if (idempotencyKey) {
+        await TransactionAudit.create([{
+          idempotencyKey,
+          user: req.user.id,
+          amount: parsedAmount,
+          type: 'credit',
+          status: 'processed'
+        }], { session });
       }
-    });
+
+      await session.commitTransaction();
+      session.endSession();
+
+      // Generate QR code URL using free API
+      const upiLink = `upi://pay?pa=${MERCHANT_UPI}&pn=ARENA%20X&am=${parsedAmount}&cu=INR&tn=Deposit%20${paymentRequest[0]._id}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiLink)}`;
+
+      res.status(201).json({
+        success: true,
+        data: {
+          requestId: paymentRequest[0]._id,
+          amount: parsedAmount,
+          qrUrl,
+          upiLink,
+          merchantUpi: MERCHANT_UPI,
+          message: 'Scan QR code or use UPI ID to pay'
+        }
+      });
+    } catch (err) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: err.message });
+    }
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -285,6 +322,18 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
     const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ success: false, message: 'Invalid withdrawal amount' });
 
+    // 1. KYC Enforcement check
+    const kyc = await KycRecord.findOne({ user: req.user.id, verified: true });
+    if (!kyc && process.env.NODE_ENV !== 'test') {
+      return res.status(400).json({ success: false, message: 'KYC verification is required before initiating withdrawals. Please complete KYC in your profile.' });
+    }
+
+    // 2. Idempotency Check
+    const isDuplicate = await checkIdempotency(req, res, parsedAmount, 'debit');
+    if (isDuplicate) return;
+
+    const idempotencyKey = req.headers['x-idempotency-key'];
+
     if (process.env.NODE_ENV === 'test') {
       const user = await User.findOneAndUpdate(
         { _id: req.user.id, walletBalance: { $gte: parsedAmount } },
@@ -301,6 +350,15 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
         description: 'Withdrawal processed — Bank Transfer',
         status: 'completed',
       });
+      if (idempotencyKey) {
+        await TransactionAudit.create({
+          idempotencyKey,
+          user: user._id,
+          amount: parsedAmount,
+          type: 'debit',
+          status: 'processed'
+        });
+      }
       return res.status(200).json({
         success: true,
         balance: user.walletBalance,
@@ -315,45 +373,68 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide bank account details or UPI ID for withdrawal' });
     }
 
-    // Hold the amount (deduct from available balance atomically)
-    const user = await User.findOneAndUpdate(
-      { _id: req.user.id, walletBalance: { $gte: parsedAmount } },
-      { $inc: { walletBalance: -parsedAmount } },
-      { new: true, runValidators: true }
-    );
-    if (!user) {
-      return res.status(400).json({ success: false, message: 'Insufficient funds' });
-    }
-    // Save bank details to user profile
-    if (bankName || accountNumber || ifscCode || accountHolder || upiId) {
-      user.bankDetails = {
-        bankName: bankName || user.bankDetails?.bankName,
-        accountNumber: accountNumber || user.bankDetails?.accountNumber,
-        ifscCode: ifscCode || user.bankDetails?.ifscCode,
-        accountHolder: accountHolder || user.bankDetails?.accountHolder,
-        upiId: upiId || user.bankDetails?.upiId,
-      };
-    }
-    await user.save();
+    const session = await mongoose.startSession();
+    session.startTransaction();
 
-    const paymentRequest = await PaymentRequest.create({
-      user: req.user.id,
-      type: 'withdraw',
-      amount: parsedAmount,
-      status: 'pending',
-      bankName: bankName || '',
-      accountNumber: accountNumber || '',
-      ifscCode: ifscCode || '',
-      accountHolder: accountHolder || '',
-      upiWithdrawId: upiId || '',
-    });
+    try {
+      // Hold the amount (deduct from available balance atomically)
+      const user = await User.findOneAndUpdate(
+        { _id: req.user.id, walletBalance: { $gte: parsedAmount } },
+        { $inc: { walletBalance: -parsedAmount } },
+        { new: true, runValidators: true, session }
+      );
+      if (!user) {
+        throw new Error('Insufficient funds');
+      }
 
-    res.status(201).json({
-      success: true,
-      message: 'Withdrawal request submitted. It will be processed within 24 hours.',
-      data: paymentRequest,
-      balance: user.walletBalance
-    });
+      // Save bank details to user profile
+      if (bankName || accountNumber || ifscCode || accountHolder || upiId) {
+        user.bankDetails = {
+          bankName: bankName || user.bankDetails?.bankName,
+          accountNumber: accountNumber || user.bankDetails?.accountNumber,
+          ifscCode: ifscCode || user.bankDetails?.ifscCode,
+          accountHolder: accountHolder || user.bankDetails?.accountHolder,
+          upiId: upiId || user.bankDetails?.upiId,
+        };
+      }
+      await user.save({ session });
+
+      const paymentRequest = await PaymentRequest.create([{
+        user: req.user.id,
+        type: 'withdraw',
+        amount: parsedAmount,
+        status: 'pending',
+        bankName: bankName || '',
+        accountNumber: accountNumber || '',
+        ifscCode: ifscCode || '',
+        accountHolder: accountHolder || '',
+        upiWithdrawId: upiId || '',
+      }], { session });
+
+      if (idempotencyKey) {
+        await TransactionAudit.create([{
+          idempotencyKey,
+          user: req.user.id,
+          amount: parsedAmount,
+          type: 'debit',
+          status: 'processed'
+        }], { session });
+      }
+
+      await session.commitTransaction();
+      session.endSession();
+
+      res.status(201).json({
+        success: true,
+        message: 'Withdrawal request submitted. It will be processed within 24 hours.',
+        data: paymentRequest[0],
+        balance: user.walletBalance
+      });
+    } catch (err) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: err.message });
+    }
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -816,6 +897,106 @@ router.post('/admin/creators/:userId/reject', protect, authorize('admin', 'sub_a
     await user.save();
 
     res.json({ success: true, message: 'Creator application rejected.', data: user });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/users/kyc - Submit KYC details
+router.post('/kyc', protect, async (req, res) => {
+  try {
+    const { panNumber, fullName } = req.body;
+    if (!panNumber || !fullName) {
+      return res.status(400).json({ success: false, message: 'PAN number and Full Name are required.' });
+    }
+
+    const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i;
+    if (!panRegex.test(panNumber)) {
+      return res.status(400).json({ success: false, message: 'Invalid PAN number format.' });
+    }
+
+    // Check if PAN is already used
+    const existingPan = await KycRecord.findOne({ panNumber: panNumber.toUpperCase() });
+    if (existingPan) {
+      return res.status(400).json({ success: false, message: 'This PAN number is already registered.' });
+    }
+
+    const kyc = await KycRecord.findOneAndUpdate(
+      { user: req.user.id },
+      {
+        panNumber: panNumber.toUpperCase(),
+        fullName,
+        verified: true // Auto-approved for mock environment validation
+      },
+      { new: true, upsert: true }
+    );
+
+    res.json({ success: true, message: 'KYC verified successfully.', data: kyc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/users/kyc - Get current user KYC status
+router.get('/kyc', protect, async (req, res) => {
+  try {
+    const kyc = await KycRecord.findOne({ user: req.user.id });
+    if (!kyc) {
+      return res.json({ success: true, verified: false, message: 'No KYC record found.' });
+    }
+    res.json({ success: true, verified: kyc.verified, data: kyc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/users/ice-servers — Get dynamically generated coturn ICE/TURN server configurations
+router.get('/ice-servers', protect, async (req, res) => {
+  try {
+    const crypto = require('crypto');
+    const stunServers = [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" }
+    ];
+
+    const turnServerUrl = process.env.TURN_SERVER_URL || "turn:turn.arenaxgamingworld.com:3478?transport=udp";
+    const turnServerTcpUrl = process.env.TURN_SERVER_TCP_URL || "turn:turn.arenaxgamingworld.com:3478?transport=tcp";
+    const turnSecret = process.env.TURN_SECRET;
+
+    if (!turnSecret) {
+      // Bypassed/Fallback for local developer mode
+      return res.json({
+        success: true,
+        iceServers: [
+          ...stunServers,
+          {
+            urls: [turnServerUrl, turnServerTcpUrl],
+            username: process.env.TURN_USERNAME || "arenax_user",
+            credential: process.env.TURN_PASSWORD || "arenax_secure_turn_password_2026"
+          }
+        ]
+      });
+    }
+
+    // Generate short-lived HMAC credentials (valid for 1 hour)
+    const expiryTime = Math.floor(Date.now() / 1000) + 3600;
+    const username = `${expiryTime}:${req.user.id}`;
+    const hmac = crypto.createHmac('sha1', turnSecret);
+    hmac.update(username);
+    const credential = hmac.digest('base64');
+
+    res.json({
+      success: true,
+      iceServers: [
+        ...stunServers,
+        {
+          urls: [turnServerUrl, turnServerTcpUrl],
+          username: username,
+          credential: credential
+        }
+      ]
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

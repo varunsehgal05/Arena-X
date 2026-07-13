@@ -42,6 +42,12 @@ const TournamentSchema = new mongoose.Schema({
 
   tags: [String],
 
+  results: {
+    score: String,
+    screenshot: String,
+    submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    submittedAt: Date
+  }
 }, { timestamps: true });
 
 TournamentSchema.virtual('registeredTeams').get(function() {

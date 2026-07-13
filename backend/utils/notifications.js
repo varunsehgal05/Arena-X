@@ -18,6 +18,73 @@ if (
   });
 }
 
+const buildEmailTemplate = (subject, bodyContent) => {
+  let isOtp = false;
+  let otpCode = '';
+  
+  // Try to extract 6-digit or 4-digit OTP code
+  const otpMatch = bodyContent.match(/\b\d{6}\b/) || bodyContent.match(/\b\d{4}\b/);
+  if (otpMatch) {
+    isOtp = true;
+    otpCode = otpMatch[0];
+  }
+
+  let contentHtml = '';
+  if (isOtp) {
+    contentHtml = `
+      <h2 style="color: #e8eaf0; font-size: 20px; font-weight: 600; margin: 0 0 8px; font-family: Inter, Arial, sans-serif;">Verification Code</h2>
+      <p style="color: #8899aa; font-size: 14px; margin: 0 0 24px; line-height: 1.6; font-family: Inter, Arial, sans-serif;">
+        ${bodyContent.replace(otpCode, '<strong>' + otpCode + '</strong>')}
+      </p>
+      <div style="background-color: #0d1117; border: 1px solid #1e3a4a; border-radius: 10px; padding: 24px 16px; text-align: center; margin: 0 0 24px;">
+        <div style="color: #00e5cc; font-size: 36px; font-weight: 700; letter-spacing: 14px; font-family: monospace; margin: 0;">
+          ${otpCode.split('').join('  ')}
+        </div>
+        <div style="color: #445566; font-size: 12px; margin: 10px 0 0; font-family: Inter, Arial, sans-serif;">Valid for 10 minutes only</div>
+      </div>
+    `;
+  } else {
+    // Standard welcome/strike/announcement email
+    contentHtml = `
+      <h2 style="color: #e8eaf0; font-size: 18px; font-weight: 600; margin: 0 0 12px; font-family: Inter, Arial, sans-serif;">${subject}</h2>
+      <p style="color: #8899aa; font-size: 14px; line-height: 1.7; margin: 0 0 12px; font-family: Inter, Arial, sans-serif;">
+        ${bodyContent.replace(/\n/g, '<br>')}
+      </p>
+    `;
+  }
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { background-color: #0a0a14; font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; }
+  </style>
+</head>
+<body style="background-color: #0a0a14; font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0;">
+  <div style="max-width: 520px; margin: 0 auto; padding: 40px 0;">
+    <div style="background-color: #0d0d1a; border-bottom: 2px solid #00e5cc; padding: 24px 32px; text-align: center;">
+      <div style="color: #00e5cc; font-size: 22px; font-weight: 700; letter-spacing: 4px; margin: 0;">ARENA X</div>
+      <div style="color: #334455; font-size: 10px; letter-spacing: 3px; margin: 4px 0 0;">COMPETITIVE ESPORTS PLATFORM</div>
+    </div>
+    <div style="padding: 32px 32px 24px; background-color: #0f0f1e;">
+      ${contentHtml}
+      <hr style="border: 0; border-top: 1px solid #1a2a3a; margin: 20px 0;">
+      <p style="color: #556677; font-size: 12px; line-height: 1.6; margin: 0; font-family: Inter, Arial, sans-serif;">
+        Never share your account details or verification codes with anyone. Arena X support will never ask for your password.
+      </p>
+    </div>
+    <div style="background-color: #0a0a14; padding: 20px 32px; text-align: center; border-top: 1px solid #1a2a3a;">
+      <p style="color: #334455; font-size: 11px; margin: 0 0 4px; font-family: Inter, Arial, sans-serif;">Arena X · Competitive Esports Platform</p>
+      <p style="color: #334455; font-size: 11px; margin: 0; font-family: Inter, Arial, sans-serif;">Do not reply to this email.</p>
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
+};
+
 async function sendMockEmail(to, subject, body) {
   console.log(`\n==================================================`);
   console.log(`📩 [MOCK EMAIL]`);
@@ -28,11 +95,13 @@ async function sendMockEmail(to, subject, body) {
 
   if (transporter && process.env.NODE_ENV !== 'test') {
     try {
+      const html = buildEmailTemplate(subject, body);
       const info = await transporter.sendMail({
         from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
         to,
         subject,
         text: body,
+        html,
       });
       console.log(`📧 [SMTP EMAIL SENT] MessageId: ${info.messageId}`);
       return info;

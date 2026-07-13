@@ -20,6 +20,26 @@ const getHeaders = (contentType = "application/json") => {
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    let deviceId = localStorage.getItem("arena_x_device_id");
+    if (!deviceId) {
+      const fp = [
+        navigator.userAgent || "",
+        screen.width + "x" + screen.height,
+        new Date().getTimezoneOffset(),
+        navigator.language || ""
+      ].join("|");
+      let hash = 0;
+      for (let i = 0; i < fp.length; i++) {
+        const char = fp.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      const fpHash = Math.abs(hash).toString(36);
+      deviceId = Math.random().toString(36).substring(2) + Date.now().toString(36) + "-" + fpHash;
+      localStorage.setItem("arena_x_device_id", deviceId);
+    }
+    headers["X-Device-ID"] = deviceId;
   }
   return headers;
 };
@@ -205,6 +225,7 @@ export const api = {
       apiFetch<any>(`/users/admin/creators/${userId}/approve`, { method: "POST" }),
     rejectCreator: (userId: string) =>
       apiFetch<any>(`/users/admin/creators/${userId}/reject`, { method: "POST" }),
+    getIceServers: () => apiFetch<any[]>("/users/ice-servers", { method: "GET" }),
   },
 
   tournaments: {
