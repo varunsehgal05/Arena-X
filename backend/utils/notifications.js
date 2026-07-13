@@ -88,6 +88,8 @@ const buildEmailTemplate = (subject, bodyContent) => {
   `.trim();
 };
 
+const { sendResendEmail } = require('./resend');
+
 async function sendMockEmail(to, subject, body) {
   console.log(`\n==================================================`);
   console.log(`📩 [MOCK EMAIL]`);
@@ -96,9 +98,24 @@ async function sendMockEmail(to, subject, body) {
   console.log(`Body: ${body}`);
   console.log(`==================================================\n`);
 
+  const html = buildEmailTemplate(subject, body);
+
+  // Try sending via Resend API (HTTP-based, not blocked by Render)
+  if (process.env.RESEND_API_KEY && process.env.NODE_ENV !== 'test') {
+    try {
+      const res = await sendResendEmail({ to, subject, html });
+      if (res && res.id) {
+        console.log(`📧 [RESEND EMAIL SENT] MessageId: ${res.id}`);
+        return res;
+      }
+    } catch (err) {
+      console.error(`❌ [RESEND EMAIL FAILED] Error:`, err.message);
+    }
+  }
+
+  // Fallback to standard SMTP if Resend is not configured or failed
   if (transporter && process.env.NODE_ENV !== 'test') {
     try {
-      const html = buildEmailTemplate(subject, body);
       const info = await transporter.sendMail({
         from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
         to,
