@@ -428,10 +428,15 @@ exports.forgotPassword = async (req, res) => {
       if (!user.phone) {
         return res.status(400).json({ success: false, message: 'No phone number is registered for this account.' });
       }
-      // Send OTP to phone via Twilio
-      const { sendTwilioMessage } = require('../utils/twilio');
-      const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
-      await sendTwilioMessage(user.phone, body, false);
+      if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+        const { sendVerificationToken } = require('../utils/twilio');
+        await sendVerificationToken(user.phone);
+      } else {
+        // Send OTP to phone via Twilio
+        const { sendTwilioMessage } = require('../utils/twilio');
+        const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
+        await sendTwilioMessage(user.phone, body, false);
+      }
     } else {
       // Default to Email — use otp-service for delivery
       if (!user.email) {
@@ -453,10 +458,12 @@ exports.forgotPassword = async (req, res) => {
       }
     }
 
+    const isMock = !process.env.TWILIO_VERIFY_SERVICE_SID || process.env.NODE_ENV === 'test' || process.env.MOCK_DB === 'true';
+
     res.json({
       success: true,
       message: `Password reset code sent via ${useMobile ? 'mobile' : 'email'}.`,
-      resetCode, // Kept in response for mock/test compatibility
+      ...(isMock ? { resetCode } : {}), // Kept in response for mock/test compatibility
       expiresIn: '15 minutes'
     });
   } catch (err) {
@@ -486,6 +493,29 @@ exports.resetPassword = async (req, res) => {
     const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
 
     const isEmail = email.includes('@');
+    if (!isEmail && process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+      const { checkVerificationToken } = require('../utils/twilio');
+      const matchedUser = await User.findOne({ $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] });
+      if (!matchedUser || !matchedUser.phone) {
+        return res.status(404).json({ success: false, message: 'No account found with that phone number.' });
+      }
+      const isValid = await checkVerificationToken(matchedUser.phone, code);
+      if (!isValid) {
+        return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+      }
+      matchedUser.password = newPassword;
+      matchedUser.resetPasswordToken = undefined;
+      matchedUser.resetPasswordExpire = undefined;
+      await matchedUser.save();
+      const token = signToken(matchedUser._id);
+      return res.json({
+        success: true,
+        message: 'Password reset successful!',
+        token,
+        user: { id: matchedUser._id, name: matchedUser.name, username: matchedUser.username, tag: matchedUser.tag, role: matchedUser.role }
+      });
+    }
+
     let query;
     if (isEmail) {
       query = { email: email.toLowerCase() };

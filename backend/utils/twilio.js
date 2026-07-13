@@ -1,6 +1,23 @@
 const https = require('https');
 const querystring = require('querystring');
 
+const formatPhoneForTwilio = (phone) => {
+  if (!phone) return '';
+  let formatted = phone.trim();
+  // Strip any non-digit/non-plus character
+  formatted = formatted.replace(/[^\d+]/g, '');
+  if (!formatted.startsWith('+')) {
+    if (formatted.length === 10) {
+      formatted = `+91${formatted}`;
+    } else if (formatted.startsWith('91') && formatted.length === 12) {
+      formatted = `+${formatted}`;
+    } else {
+      formatted = `+${formatted}`;
+    }
+  }
+  return formatted;
+};
+
 /**
  * Sends a message via Twilio API (either SMS or WhatsApp).
  * If Twilio credentials are not set, it logs to the console and simulates success.
@@ -16,9 +33,11 @@ function sendTwilioMessage(to, body, isWhatsApp = false) {
     const fromPhone = process.env.TWILIO_PHONE_NUMBER;
     const fromWhatsApp = process.env.TWILIO_WHATSAPP_NUMBER;
 
+    const formattedTo = formatPhoneForTwilio(to);
+
     if (!accountSid || !authToken || (isWhatsApp ? !fromWhatsApp : !fromPhone)) {
       console.log('--- [MOCK SMS/WHATSAPP SERVICE] ---');
-      console.log(`To: ${to}`);
+      console.log(`To: ${formattedTo}`);
       console.log(`Channel: ${isWhatsApp ? 'WhatsApp' : 'SMS'}`);
       console.log(`Body: ${body}`);
       console.log('-----------------------------------');
@@ -26,7 +45,7 @@ function sendTwilioMessage(to, body, isWhatsApp = false) {
     }
 
     const fromVal = isWhatsApp ? `whatsapp:${fromWhatsApp}` : fromPhone;
-    const toVal = isWhatsApp ? `whatsapp:${to}` : to;
+    const toVal = isWhatsApp ? `whatsapp:${formattedTo}` : formattedTo;
 
     const postData = querystring.stringify({
       To: toVal,
@@ -87,15 +106,17 @@ function sendVerificationToken(to) {
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
+    const formattedTo = formatPhoneForTwilio(to);
+
     if (!accountSid || !authToken || !serviceSid) {
       console.log('--- [MOCK SMS VERIFY SERVICE - SEND] ---');
-      console.log(`To: ${to}`);
+      console.log(`To: ${formattedTo}`);
       console.log('----------------------------------------');
       return resolve({ status: 'pending', mock: true });
     }
 
     const postData = querystring.stringify({
-      To: to,
+      To: formattedTo,
       Channel: 'sms'
     });
 
@@ -148,13 +169,15 @@ function checkVerificationToken(to, code) {
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
+    const formattedTo = formatPhoneForTwilio(to);
+
     if (!accountSid || !authToken || !serviceSid) {
-      console.log(`[MOCK VERIFY CHECK] Checking code ${code} for ${to}`);
+      console.log(`[MOCK VERIFY CHECK] Checking code ${code} for ${formattedTo}`);
       return resolve(true); // Auto-approve in mock/test
     }
 
     const postData = querystring.stringify({
-      To: to,
+      To: formattedTo,
       Code: code
     });
 
