@@ -6,7 +6,7 @@
       "username": "varunx",
       "tag": "#A52F8D",
       "email": "varun@arenax.gg",
-      "password": "$2b$10$TNN7R4ej3hF4jCvtOCLJmObXnQm2ehumlXR4Y1.FJ7VjiIdM.1bRa",
+      "password": "$2b$10$cdyjc73Axj3u3jzFP/NQn.PhJy5x47c5WilIlGigAG6lpThk1rPTS",
       "role": "admin",
       "level": 42,
       "xp": 8750,
@@ -23,7 +23,7 @@
       },
       "isEmailVerified": true,
       "isPhoneVerified": true,
-      "createdAt": "2026-07-14T12:44:13.313Z",
+      "createdAt": "2026-07-14T15:28:11.888Z",
       "avatar": "",
       "status": "online",
       "codm": {
@@ -61,7 +61,7 @@
       "blockedUsers": {},
       "ignoredChats": {},
       "id": "60b7e0000000000000000001",
-      "updatedAt": "2026-07-14T12:44:13.593Z"
+      "updatedAt": "2026-07-14T15:28:12.107Z"
     },
     {
       "_id": "60b7e0000000000000000002",
@@ -69,7 +69,7 @@
       "username": "zerox",
       "tag": "#B73K2P",
       "email": "zero@arenax.gg",
-      "password": "$2b$10$6dYiPor2XPeIMlxlD9iYFu1/mLInYKr91M.RsFhqJE7ZgJlUXtz9q",
+      "password": "$2b$10$Tx1j3/G4KpngOa5EsikypOgCND9Rl7QSmqZ4aETAlYlnBQphBodFu",
       "role": "player",
       "level": 55,
       "xp": 12000,
@@ -86,7 +86,7 @@
       },
       "isEmailVerified": true,
       "isPhoneVerified": true,
-      "createdAt": "2026-07-14T12:44:13.412Z",
+      "createdAt": "2026-07-14T15:28:11.968Z",
       "avatar": "",
       "status": "online",
       "codm": {
@@ -124,7 +124,7 @@
       "blockedUsers": {},
       "ignoredChats": {},
       "id": "60b7e0000000000000000002",
-      "updatedAt": "2026-07-14T12:44:13.597Z"
+      "updatedAt": "2026-07-14T15:28:12.108Z"
     },
     {
       "_id": "60b7e0000000000000000003",
@@ -132,7 +132,7 @@
       "username": "toxic_codm",
       "tag": "#T10G2Y",
       "email": "toxic@arenax.gg",
-      "password": "$2b$10$yq/DNfwdnFt1SRji8/FisOM2hG/SPxhDxAIGQicEXtNqVklkBDOBa",
+      "password": "$2b$10$rEyKiR9aMguJ1XV33kPLeOeL1jA3123cTJk4nOm5QT6HgF9c8Cvuy",
       "role": "player",
       "level": 12,
       "xp": 500,
@@ -146,7 +146,7 @@
       "reputation": 45,
       "isEmailVerified": true,
       "isPhoneVerified": true,
-      "createdAt": "2026-07-14T12:44:13.499Z",
+      "createdAt": "2026-07-14T15:28:12.036Z",
       "avatar": "",
       "status": "online",
       "codm": {
@@ -185,7 +185,7 @@
       "acceptedChats": {},
       "ignoredChats": {},
       "id": "60b7e0000000000000000003",
-      "updatedAt": "2026-07-14T12:44:13.586Z"
+      "updatedAt": "2026-07-14T15:28:12.103Z"
     }
   ],
   "clans": [
@@ -208,7 +208,7 @@
       "region": "IN",
       "status": "approved",
       "recruiting": true,
-      "createdAt": "2026-07-14T12:44:13.588Z",
+      "createdAt": "2026-07-14T15:28:12.104Z",
       "lineups": [],
       "viceLeaders": {},
       "verified": false,
@@ -219,7 +219,7 @@
       "achievements": [],
       "banned": false,
       "id": "60b7e0000000000000000011",
-      "updatedAt": "2026-07-14T12:44:13.588Z"
+      "updatedAt": "2026-07-14T15:28:12.104Z"
     },
     {
       "_id": "60b7e0000000000000000012",
@@ -240,7 +240,7 @@
       "region": "IN",
       "status": "pending",
       "recruiting": true,
-      "createdAt": "2026-07-14T12:44:13.590Z",
+      "createdAt": "2026-07-14T15:28:12.105Z",
       "lineups": [],
       "viceLeaders": {},
       "verified": false,
@@ -251,7 +251,7 @@
       "achievements": [],
       "banned": false,
       "id": "60b7e0000000000000000012",
-      "updatedAt": "2026-07-14T12:44:13.590Z"
+      "updatedAt": "2026-07-14T15:28:12.105Z"
     }
   ],
   "tournaments": [
@@ -361,7 +361,7 @@
         }
       ],
       "status": "open",
-      "startsAt": "2026-07-15T12:44:13.598Z",
+      "startsAt": "2026-07-15T15:28:12.109Z",
       "host": "60b7e0000000000000000001",
       "map": "Nuketown",
       "rules": "Standard 5v5 Hardpoint. No hacks. Screenshot proof required.",
@@ -372,15 +372,15 @@
         "5v5",
         "mp"
       ],
-      "_id": "322ed829f68b5e9f8870d86f",
-      "createdAt": "2026-07-14T12:44:13.599Z",
+      "_id": "57d69c7ec20b9ca7e743a858",
+      "createdAt": "2026-07-14T15:28:12.109Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 24,
-      "id": "322ed829f68b5e9f8870d86f",
-      "updatedAt": "2026-07-14T12:44:13.599Z"
+      "id": "57d69c7ec20b9ca7e743a858",
+      "updatedAt": "2026-07-14T15:28:12.109Z"
     },
     {
       "title": "Solo Sniper Championship",
@@ -596,7 +596,7 @@
         }
       ],
       "status": "open",
-      "startsAt": "2026-07-16T12:44:13.598Z",
+      "startsAt": "2026-07-16T15:28:12.109Z",
       "host": "60b7e0000000000000000001",
       "map": "Isolated",
       "rules": "BR Solo. Top 10 advance. KD tiebreaker.",
@@ -607,15 +607,15 @@
         "br",
         "sniper"
       ],
-      "_id": "87599625b5b5dbd7ac8bd1ba",
-      "createdAt": "2026-07-14T12:44:13.601Z",
+      "_id": "85a4683fa2dc2aabed85e368",
+      "createdAt": "2026-07-14T15:28:12.110Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 51,
-      "id": "87599625b5b5dbd7ac8bd1ba",
-      "updatedAt": "2026-07-14T12:44:13.601Z"
+      "id": "85a4683fa2dc2aabed85e368",
+      "updatedAt": "2026-07-14T15:28:12.110Z"
     },
     {
       "title": "1v1 Gunfight Masters",
@@ -755,7 +755,7 @@
         }
       ],
       "status": "live",
-      "startsAt": "2026-07-14T10:44:13.598Z",
+      "startsAt": "2026-07-14T13:28:12.109Z",
       "host": "60b7e0000000000000000002",
       "map": "Saloon",
       "rules": "Best of 3. No shotguns.",
@@ -765,15 +765,15 @@
         "1v1",
         "gunfight"
       ],
-      "_id": "74faf366aabca99a5c7b6c0c",
-      "createdAt": "2026-07-14T12:44:13.603Z",
+      "_id": "dd3b0f21c53c61b4290bddda",
+      "createdAt": "2026-07-14T15:28:12.111Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 32,
-      "id": "74faf366aabca99a5c7b6c0c",
-      "updatedAt": "2026-07-14T12:44:13.603Z"
+      "id": "dd3b0f21c53c61b4290bddda",
+      "updatedAt": "2026-07-14T15:28:12.111Z"
     },
     {
       "title": "Duo BR Grind League",
@@ -857,7 +857,7 @@
         }
       ],
       "status": "open",
-      "startsAt": "2026-07-17T12:44:13.598Z",
+      "startsAt": "2026-07-17T15:28:12.109Z",
       "host": "60b7e0000000000000000001",
       "map": "Blackout",
       "rules": "Top 5 duos advance. Points-based.",
@@ -867,15 +867,15 @@
         "duo",
         "br"
       ],
-      "_id": "d58b4bc027186b09694ca0ca",
-      "createdAt": "2026-07-14T12:44:13.605Z",
+      "_id": "4b42e3fedf98b7b05b33b6c0",
+      "createdAt": "2026-07-14T15:28:12.112Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 18,
-      "id": "d58b4bc027186b09694ca0ca",
-      "updatedAt": "2026-07-14T12:44:13.605Z"
+      "id": "4b42e3fedf98b7b05b33b6c0",
+      "updatedAt": "2026-07-14T15:28:12.112Z"
     },
     {
       "title": "Creator Cup — VortexTV",
@@ -935,7 +935,7 @@
         }
       ],
       "status": "open",
-      "startsAt": "2026-07-15T00:44:13.598Z",
+      "startsAt": "2026-07-15T03:28:12.109Z",
       "host": "60b7e0000000000000000001",
       "map": "Raid",
       "rules": "Community fun cup. Subs vs streamer.",
@@ -946,15 +946,15 @@
         "free",
         "5v5"
       ],
-      "_id": "6f0610641cfd1e26ea3efe21",
-      "createdAt": "2026-07-14T12:44:13.608Z",
+      "_id": "1d51a8f50807978557908201",
+      "createdAt": "2026-07-14T15:28:12.113Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 12,
-      "id": "6f0610641cfd1e26ea3efe21",
-      "updatedAt": "2026-07-14T12:44:13.608Z"
+      "id": "1d51a8f50807978557908201",
+      "updatedAt": "2026-07-14T15:28:12.113Z"
     },
     {
       "title": "Pro League Qualifier Q3",
@@ -1062,7 +1062,7 @@
         }
       ],
       "status": "live",
-      "startsAt": "2026-07-14T08:44:13.598Z",
+      "startsAt": "2026-07-14T11:28:12.109Z",
       "host": "60b7e0000000000000000001",
       "map": "Raid",
       "rules": "Pro qualifier match rules apply.",
@@ -1073,15 +1073,15 @@
         "5v5",
         "qualifier"
       ],
-      "_id": "aa53cc2c3c29589947be97aa",
-      "createdAt": "2026-07-14T12:44:13.610Z",
+      "_id": "5351349667082d80982a078a",
+      "createdAt": "2026-07-14T15:28:12.114Z",
       "subAdmins": {},
       "platformFee": 0,
       "hostShare": 0,
       "results": {},
       "registeredTeams": 24,
-      "id": "aa53cc2c3c29589947be97aa",
-      "updatedAt": "2026-07-14T12:44:13.610Z"
+      "id": "5351349667082d80982a078a",
+      "updatedAt": "2026-07-14T15:28:12.114Z"
     }
   ],
   "scrims": [],
@@ -1092,10 +1092,10 @@
       "type": "toxic",
       "description": "Extreme verbal abuse in public match chat lobby.",
       "status": "pending",
-      "_id": "7f5a9a0a03feba7f6d1dabbc",
-      "createdAt": "2026-07-14T12:44:13.611Z",
-      "id": "7f5a9a0a03feba7f6d1dabbc",
-      "updatedAt": "2026-07-14T12:44:13.611Z"
+      "_id": "08d40c85a7bf17b8f192b773",
+      "createdAt": "2026-07-14T15:28:12.115Z",
+      "id": "08d40c85a7bf17b8f192b773",
+      "updatedAt": "2026-07-14T15:28:12.115Z"
     }
   ],
   "leaderboards": [
@@ -1106,11 +1106,11 @@
       "wins": 198,
       "losses": 51,
       "elo": 1980,
-      "_id": "e10dbbf1aa48f7f7ad2647fe",
-      "createdAt": "2026-07-14T12:44:13.612Z",
+      "_id": "2fe340d8207ce8e11e1879e3",
+      "createdAt": "2026-07-14T15:28:12.116Z",
       "gamesVsOpponent": [],
-      "id": "e10dbbf1aa48f7f7ad2647fe",
-      "updatedAt": "2026-07-14T12:44:13.612Z"
+      "id": "2fe340d8207ce8e11e1879e3",
+      "updatedAt": "2026-07-14T15:28:12.116Z"
     },
     {
       "user": "60b7e0000000000000000001",
@@ -1119,11 +1119,11 @@
       "wins": 142,
       "losses": 38,
       "elo": 1420,
-      "_id": "88de8fb71f253c307ee92e45",
-      "createdAt": "2026-07-14T12:44:13.615Z",
+      "_id": "e406bbacae4e68eb6f86a7a8",
+      "createdAt": "2026-07-14T15:28:12.117Z",
       "gamesVsOpponent": [],
-      "id": "88de8fb71f253c307ee92e45",
-      "updatedAt": "2026-07-14T12:44:13.615Z"
+      "id": "e406bbacae4e68eb6f86a7a8",
+      "updatedAt": "2026-07-14T15:28:12.117Z"
     },
     {
       "user": "60b7e0000000000000000003",
@@ -1132,11 +1132,11 @@
       "wins": 12,
       "losses": 22,
       "elo": 1020,
-      "_id": "34fa0de999f58e428e099377",
-      "createdAt": "2026-07-14T12:44:13.617Z",
+      "_id": "6b21926d718ac8fe63114188",
+      "createdAt": "2026-07-14T15:28:12.118Z",
       "gamesVsOpponent": [],
-      "id": "34fa0de999f58e428e099377",
-      "updatedAt": "2026-07-14T12:44:13.617Z"
+      "id": "6b21926d718ac8fe63114188",
+      "updatedAt": "2026-07-14T15:28:12.118Z"
     }
   ],
   "messages": [
@@ -1146,12 +1146,12 @@
       "content": "Hey Varun! Are we playing in the tournament tomorrow?",
       "channel": "dm",
       "read": false,
-      "_id": "e06f5249d82dd7d9ccdc9401",
-      "createdAt": "2026-07-14T12:44:13.625Z",
+      "_id": "a422d2ba4b1ceb98d9ed9bb3",
+      "createdAt": "2026-07-14T15:28:12.122Z",
       "isGroup": false,
       "members": {},
-      "id": "e06f5249d82dd7d9ccdc9401",
-      "updatedAt": "2026-07-14T12:44:13.625Z"
+      "id": "a422d2ba4b1ceb98d9ed9bb3",
+      "updatedAt": "2026-07-14T15:28:12.122Z"
     },
     {
       "sender": "60b7e0000000000000000001",
@@ -1159,12 +1159,12 @@
       "content": "Yes, definitely. Make sure the squad is online by 7 PM.",
       "channel": "dm",
       "read": true,
-      "_id": "4f09f63d855be781b2200f43",
-      "createdAt": "2026-07-14T12:44:13.626Z",
+      "_id": "827f1843978a4eba5628edd0",
+      "createdAt": "2026-07-14T15:28:12.123Z",
       "isGroup": false,
       "members": {},
-      "id": "4f09f63d855be781b2200f43",
-      "updatedAt": "2026-07-14T12:44:13.626Z"
+      "id": "827f1843978a4eba5628edd0",
+      "updatedAt": "2026-07-14T15:28:12.123Z"
     }
   ],
   "wallettransactions": [
@@ -1330,6 +1330,34 @@
       "createdAt": "2026-07-14T12:44:13.621Z",
       "id": "52f3e9588d55d4e91c809bd1",
       "updatedAt": "2026-07-14T12:44:13.621Z"
+    },
+    {
+      "user": "60b7e0000000000000000002",
+      "game": "CODM",
+      "role": "Sniper",
+      "rank": "Legendary",
+      "kd": 5.1,
+      "availability": "20:00 - 23:00 IST",
+      "bio": "Top ranked sniper looking for tier-1 scrims.",
+      "active": true,
+      "_id": "a15d231f4f2547b6d327d6a8",
+      "createdAt": "2026-07-14T15:28:12.119Z",
+      "id": "a15d231f4f2547b6d327d6a8",
+      "updatedAt": "2026-07-14T15:28:12.119Z"
+    },
+    {
+      "user": "60b7e0000000000000000001",
+      "game": "Valorant",
+      "role": "IGL",
+      "rank": "Diamond",
+      "kd": 3.5,
+      "availability": "18:00 - 22:00 IST",
+      "bio": "Strategic shot caller with tournament experience.",
+      "active": true,
+      "_id": "d30b6a139d615c5f0b370855",
+      "createdAt": "2026-07-14T15:28:12.120Z",
+      "id": "d30b6a139d615c5f0b370855",
+      "updatedAt": "2026-07-14T15:28:12.120Z"
     }
   ]
 }

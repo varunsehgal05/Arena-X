@@ -21,24 +21,30 @@ const Clan = require('./models/Clan');
 const Tournament = require('./models/Tournament');
 const { Scrim, Report, Leaderboard, Message } = require('./models/index');
 
-const seedData = async () => {
+const seedData = async (options = {}) => {
   try {
     const mongoUri = process.env.MONGO_URI;
     if (!mongoUri || mongoUri.includes('<db_username>')) {
       console.error('❌ Error: Please configure a valid MONGO_URI in your .env file before running seeders.');
-      process.exit(1);
+      if (require.main === module) {
+        process.exit(1);
+      }
+      throw new Error('Invalid MONGO_URI');
     }
 
     console.log('🔄 Connecting to MongoDB to seed database...');
     await mongoose.connect(mongoUri);
     console.log('✅ Connected.');
 
-    const force = process.argv.includes('--force');
+    const force = options.force || process.argv.includes('--force');
     if (!force) {
       const userCount = await User.countDocuments({});
       if (userCount > 0) {
         console.log(`🌱 Database already has ${userCount} users. Skipping seeder. Use --force to override.`);
-        process.exit(0);
+        if (require.main === module) {
+          process.exit(0);
+        }
+        return;
       }
     }
 
