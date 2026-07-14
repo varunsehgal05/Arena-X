@@ -275,11 +275,15 @@ exports.login = async (req, res, next) => {
     const { identifier, password } = req.body; // identifier = email or phone or username
     if (!identifier || !password) return res.status(400).json({ success: false, message: 'Provide identifier and password' });
 
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    let rawIp = req.headers['x-forwarded-for'] || req.ip || req.connection.remoteAddress;
+    if (typeof rawIp === 'string' && rawIp.includes(',')) {
+      rawIp = rawIp.split(',')[0].trim();
+    }
+    const ip = rawIp;
     const deviceId = req.headers['x-device-id'];
 
-    // 1. IP Rate limit: 10 login attempts per 15 minutes per IP
-    const isIpLimited = await rateLimiter.isLimited(ip, 'login_ip', 10, 900);
+    // 1. IP Rate limit: 100 login attempts per 15 minutes per IP
+    const isIpLimited = await rateLimiter.isLimited(ip, 'login_ip', 100, 900);
     if (isIpLimited) {
       return res.status(429).json({
         success: false,
