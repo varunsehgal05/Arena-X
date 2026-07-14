@@ -189,7 +189,7 @@ router.get('/channels', protect, async (req, res, next) => {
     });
 
     const users = await User.find({ _id: { $in: Array.from(chatPartners) } })
-      .select('name tag avatar level rank');
+              .select('name username tag avatar level rank');
 
     const me = await User.findById(req.user._id).select('blockedUsers acceptedChats ignoredChats');
     const blockedList = me.blockedUsers?.map(id => id.toString()) || [];
