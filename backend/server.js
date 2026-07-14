@@ -78,6 +78,26 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.get('/api/health-db', async (req, res) => {
+  try {
+    const User = require('./models/User');
+    const users = await User.find({}).limit(5);
+    const details = users.map(u => ({
+      username: u.username,
+      id: u._id,
+      idType: typeof u._id,
+      idConstructor: u._id ? u._id.constructor.name : null
+    }));
+    res.json({
+      success: true,
+      count: await User.countDocuments({}),
+      details
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ── Routes ──
 app.use('/api/auth',        require('./routes/auth'));
 app.use('/api/auth',        require('./routes/firebaseAuth'));
