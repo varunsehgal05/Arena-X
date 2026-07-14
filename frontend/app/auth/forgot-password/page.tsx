@@ -67,7 +67,7 @@ export default function ForgotPasswordPage() {
         setResetCode(data.resetCode);
       }
       setEmail(emailVal);
-      setSuccess(`Reset code generated! Sent via ${resetMethod === 'phone' ? 'phone' : 'email'}.`);
+      setSuccess(data.message || `Reset code generated! Sent via ${resetMethod === 'phone' ? 'phone' : 'email'}.`);
       setStep("code");
     } catch (err: any) {
       setError(err.message || "Could not find an account with those credentials.");
