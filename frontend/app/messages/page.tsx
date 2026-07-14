@@ -1,10 +1,23 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Phone, Video, Copy, LogOut, PhoneOff, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2 } from "lucide-react";
+import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { db } from "@/lib/firebase";
+import { 
+  collection, 
+  addDoc, 
+  query, 
+  where, 
+  orderBy, 
+  onSnapshot, 
+  getDocs, 
+  updateDoc, 
+  limit, 
+  serverTimestamp 
+} from "firebase/firestore";
 import {
   staggerContainerVariants,
   staggerItemVariants,
@@ -83,16 +96,6 @@ export default function MessagesPage() {
   const [joinInviteCode, setJoinInviteCode] = useState("");
   const [joiningGroup, setJoiningGroup] = useState(false);
 
-  // Calling simulation states
-  const [activeCall, setActiveCall] = useState<{
-    isOpen: boolean;
-    type: "voice" | "video";
-    status: "ringing" | "connected" | "ended";
-    duration: number;
-    name: string;
-    avatar: string;
-  } | null>(null);
-
   // New chat search
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -105,9 +108,6 @@ export default function MessagesPage() {
   }, [activePartner, activeGroup]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const socketRef = useRef<any>(null);
 
   // ─── Fetch DM partners ────────────────────────────────────────────────────
   const fetchPartners = useCallback(async () => {
@@ -118,15 +118,6 @@ export default function MessagesPage() {
     setPartnersLoading(false);
   }, []);
 
-  const fetchMessages = useCallback(async (partnerId: string) => {
-    if (!partnerId) return;
-    try {
-      const data = await api.messages.getDm(partnerId);
-      setMessages(Array.isArray(data) ? data : []);
-    } catch {}
-    setMsgsLoading(false);
-  }, []);
-
   // ─── Fetch Group Chats ───────────────────────────────────────────────────
   const fetchGroups = useCallback(async () => {
     try {
@@ -135,88 +126,6 @@ export default function MessagesPage() {
     } catch {}
     setGroupsLoading(false);
   }, []);
-
-  const fetchGroupMessages = useCallback(async (groupId: string) => {
-    if (!groupId) return;
-    try {
-      const data = await api.groups.getMessages(groupId);
-      setGroupMessages(Array.isArray(data) ? data : []);
-    } catch {}
-    setGroupMsgsLoading(false);
-  }, []);
-
-  // ─── Socket.io Initialization ─────────────────────────────────────────────
-  useEffect(() => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    if (!token) return;
-
-    import("socket.io-client").then(({ io }) => {
-      const serverUrl = process.env.NEXT_PUBLIC_CHAT_SERVER_URL || "https://arena-x-pn24.onrender.com";
-      
-      console.log(`🔌 Connecting to Socket.io Chat Server at ${serverUrl}...`);
-      const socket = io(serverUrl, {
-        auth: { token },
-        transports: ["websocket"]
-      });
-
-      socketRef.current = socket;
-
-      socket.on("connect", () => {
-        console.log("✅ Connected to Socket.io Chat Server!");
-      });
-
-      socket.on("receive_dm", ({ senderId, message }) => {
-        console.log("📩 Received DM via Socket:", message);
-        setActivePartner((currentPartner: any) => {
-          if (currentPartner && currentPartner._id === senderId) {
-            setMessages(prev => {
-              if (prev.some(m => m._id === message._id)) return prev;
-              return [...prev, message];
-            });
-          }
-          return currentPartner;
-        });
-        fetchPartners();
-      });
-
-      socket.on("receive_group_message", ({ groupId, message }) => {
-        console.log("📩 Received Group message via Socket:", message);
-        setActiveGroup((currentGroup: any) => {
-          if (currentGroup && currentGroup._id === groupId) {
-            setGroupMessages(prev => {
-              if (prev.some(m => m._id === message._id)) return prev;
-              return [...prev, message];
-            });
-          }
-          return currentGroup;
-        });
-        fetchGroups();
-      });
-
-      socket.on("connect_error", (err) => {
-        console.warn("🔌 Socket.io Connection Error, falling back to polling:", err.message);
-      });
-    });
-
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-    };
-  }, [fetchPartners, fetchGroups]);
-
-  // Join active group room when selected
-  useEffect(() => {
-    const socket = socketRef.current;
-    if (!socket || !activeGroup) return;
-
-    socket.emit("join_group", activeGroup._id);
-
-    return () => {
-      socket.emit("leave_group", activeGroup._id);
-    };
-  }, [activeGroup]);
 
   // ─── Initial load ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -249,7 +158,6 @@ export default function MessagesPage() {
         prev.map(p => (p._id === partnerId ? { ...p, isAccepted: true, isRequest: false, isIgnored: false } : p))
       );
       setActivePartner((prev: any) => prev?._id === partnerId ? { ...prev, isAccepted: true, isRequest: false, isIgnored: false } : prev);
-      fetchMessages(partnerId);
       fetchPartners();
     } catch {}
   };
@@ -331,39 +239,143 @@ export default function MessagesPage() {
     }
   };
 
-  // ─── Poll for new messages (fallback when socket is disconnected) ────────────────────────────────────────────────
+  // ─── Firestore DM Snapshot Listener ───
   useEffect(() => {
-    if (pollingRef.current) clearInterval(pollingRef.current);
+    if (!myId || !activePartner || sidebarTab !== "dms") return;
 
-    // Only run polling if socket is not active/connected
-    const runPolling = () => {
-      if (sidebarTab === "dms" && activePartner) {
-        setMsgsLoading(true);
-        fetchMessages(activePartner._id);
-        pollingRef.current = setInterval(() => {
-          if (!socketRef.current?.connected) {
-            fetchMessages(activePartner._id);
-            fetchPartners();
-          }
-        }, 4000);
-      } else if (sidebarTab === "groups" && activeGroup) {
-        setGroupMsgsLoading(true);
-        fetchGroupMessages(activeGroup._id);
-        pollingRef.current = setInterval(() => {
-          if (!socketRef.current?.connected) {
-            fetchGroupMessages(activeGroup._id);
-            fetchGroups();
-          }
-        }, 4000);
+    setMsgsLoading(true);
+    const chatId = [myId, activePartner._id].sort().join("_");
+
+    const q = query(
+      collection(db, "dms"),
+      where("chatId", "==", chatId),
+      orderBy("createdAt", "asc")
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          _id: doc.id,
+          sender: { _id: data.senderId },
+          content: data.content,
+          read: data.read,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
+        };
+      });
+      setMessages(msgs);
+      setMsgsLoading(false);
+    }, (err) => {
+      console.error("Firestore snapshot error:", err);
+      setMsgsLoading(false);
+    });
+
+    const markAsRead = async () => {
+      try {
+        const qUnread = query(
+          collection(db, "dms"),
+          where("chatId", "==", chatId),
+          where("recipientId", "==", myId),
+          where("read", "==", false)
+        );
+        const unreadSnap = await getDocs(qUnread);
+        unreadSnap.forEach(async (docRef) => {
+          await updateDoc(docRef.ref, { read: true });
+        });
+      } catch (err) {
+        console.warn("Failed to mark messages as read:", err);
       }
     };
+    markAsRead();
 
-    runPolling();
+    return () => unsubscribe();
+  }, [myId, activePartner, sidebarTab]);
 
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-    };
-  }, [sidebarTab, activePartner, activeGroup, fetchMessages, fetchPartners, fetchGroupMessages, fetchGroups]);
+  // ─── Real-time incoming DMs listener to update partners list ───
+  useEffect(() => {
+    if (!myId) return;
+
+    const qIncoming = query(
+      collection(db, "dms"),
+      where("recipientId", "==", myId),
+      orderBy("createdAt", "desc"),
+      limit(20)
+    );
+
+    const unsubscribe = onSnapshot(qIncoming, async (snapshot) => {
+      const newSenderIds = new Set<string>();
+      snapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data.senderId && data.senderId !== myId) {
+          newSenderIds.add(data.senderId);
+        }
+      });
+
+      if (newSenderIds.size > 0) {
+        let updated = false;
+        const currentPartners = [...partners];
+        for (const senderId of newSenderIds) {
+          if (!currentPartners.some(p => p._id === senderId)) {
+            try {
+              const profile = await api.users.getById(senderId);
+              if (profile && !currentPartners.some(p => p._id === senderId)) {
+                currentPartners.unshift({
+                  ...profile,
+                  isAccepted: true,
+                  isRequest: false
+                });
+                updated = true;
+              }
+            } catch (err) {
+              console.warn("Failed to fetch incoming user profile:", err);
+            }
+          }
+        }
+        if (updated) {
+          setPartners(currentPartners);
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, [myId, partners]);
+
+  // ─── Real-time Group Messages Listener ───
+  useEffect(() => {
+    if (!myId || !activeGroup || sidebarTab !== "groups") return;
+
+    setGroupMsgsLoading(true);
+
+    const q = query(
+      collection(db, "group_messages"),
+      where("groupId", "==", activeGroup._id),
+      orderBy("createdAt", "asc")
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          _id: doc.id,
+          sender: { 
+            _id: data.senderId,
+            name: data.senderName,
+            avatar: data.senderAvatar,
+            role: data.senderRole
+          },
+          content: data.content,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
+        };
+      });
+      setGroupMessages(msgs);
+      setGroupMsgsLoading(false);
+    }, (err) => {
+      console.error("Firestore group snapshot error:", err);
+      setGroupMsgsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [myId, activeGroup, sidebarTab]);
 
   // ─── Scroll to bottom ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -377,42 +389,35 @@ export default function MessagesPage() {
     setMsgInput("");
     setSendingMsg(true);
 
-    const tempMsg = {
-      _id: `temp-${Date.now()}`,
-      sender: { _id: myId, name: me?.name, avatar: me?.avatar },
-      content,
-      createdAt: new Date().toISOString(),
-      _optimistic: true,
-    };
-    setMessages(prev => [...prev, tempMsg]);
-
     try {
-      const res = await api.messages.send({
+      const chatId = [myId, activePartner._id].sort().join("_");
+      await addDoc(collection(db, "dms"), {
+        chatId,
+        senderId: myId,
+        recipientId: activePartner._id,
+        content,
+        createdAt: serverTimestamp(),
+        read: false
+      });
+      // Sync in background to MongoDB
+      api.messages.send({
         recipientId: activePartner._id,
         channel: "dm",
         content,
+      }).catch(err => {
+        if (err.violation) {
+          setSafetyWarning({
+            show: true,
+            type: err.violation.type,
+            warningNumber: err.violation.warningNumber,
+            isBanned: err.violation.isBanned,
+            message: err.message
+          });
+        }
       });
-      // Emit via Socket.io for instant delivery
-      if (res && socketRef.current?.connected) {
-        socketRef.current.emit("send_dm", {
-          recipientId: activePartner._id,
-          message: res
-        });
-      }
-      await fetchMessages(activePartner._id);
+      fetchPartners();
     } catch (err: any) {
-      setMessages(prev => prev.filter(m => m._id !== tempMsg._id));
-      if (err.violation) {
-        setSafetyWarning({
-          show: true,
-          type: err.violation.type,
-          warningNumber: err.violation.warningNumber,
-          isBanned: err.violation.isBanned,
-          message: err.message
-        });
-      } else {
-        alert(err.message || "Failed to send message");
-      }
+      alert(err.message || "Failed to send message");
     }
     setSendingMsg(false);
   };
@@ -423,38 +428,31 @@ export default function MessagesPage() {
     setGroupMsgInput("");
     setSendingGroupMsg(true);
 
-    const tempMsg = {
-      _id: `temp-group-${Date.now()}`,
-      sender: { _id: myId, name: me?.name, avatar: me?.avatar, role: me?.role || "player" },
-      content,
-      createdAt: new Date().toISOString(),
-      _optimistic: true,
-    };
-    setGroupMessages(prev => [...prev, tempMsg]);
-
     try {
-      const res = await api.groups.sendMessage(activeGroup._id, content);
-      // Emit via Socket.io for instant delivery
-      if (res && socketRef.current?.connected) {
-        socketRef.current.emit("send_group_message", {
-          groupId: activeGroup._id,
-          message: res
-        });
-      }
-      await fetchGroupMessages(activeGroup._id);
+      await addDoc(collection(db, "group_messages"), {
+        groupId: activeGroup._id,
+        senderId: myId,
+        senderName: me?.name || "Player",
+        senderAvatar: me?.avatar || "",
+        senderRole: me?.role || "player",
+        content,
+        createdAt: serverTimestamp()
+      });
+      // Sync in background to MongoDB
+      api.groups.sendMessage(activeGroup._id, content).catch(err => {
+        if (err.violation) {
+          setSafetyWarning({
+            show: true,
+            type: err.violation.type,
+            warningNumber: err.violation.warningNumber,
+            isBanned: err.violation.isBanned,
+            message: err.message
+          });
+        }
+      });
+      fetchGroups();
     } catch (err: any) {
-      setGroupMessages(prev => prev.filter(m => m._id !== tempMsg._id));
-      if (err.violation) {
-        setSafetyWarning({
-          show: true,
-          type: err.violation.type,
-          warningNumber: err.violation.warningNumber,
-          isBanned: err.violation.isBanned,
-          message: err.message
-        });
-      } else {
-        alert(err.message || "Failed to send message");
-      }
+      alert(err.message || "Failed to send message");
     }
     setSendingGroupMsg(false);
   };
@@ -485,72 +483,6 @@ export default function MessagesPage() {
     });
   };
 
-  // ─── Call Simulation Handlers ─────────────────────────────────────────────
-  const startCall = async (type: "voice" | "video") => {
-    const isDm = sidebarTab === "dms";
-    const displayName = isDm ? (activePartner.name || activePartner.username) : activeGroup.name;
-    const avatarUrl = isDm
-      ? (activePartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`)
-      : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=00eefc&color=fff`;
-
-    setActiveCall({
-      isOpen: true,
-      type,
-      status: "ringing",
-      duration: 0,
-      name: displayName,
-      avatar: avatarUrl,
-    });
-
-    try {
-      if (isDm) {
-        await api.messages.initiateDmCall(activePartner._id, type);
-      } else {
-        await api.groups.initiateGroupCall(activeGroup._id, type);
-      }
-    } catch {}
-
-    // Simulate connection after 2 seconds
-    setTimeout(() => {
-      setActiveCall(prev => {
-        if (!prev || prev.status !== "ringing") return prev;
-        return { ...prev, status: "connected" };
-      });
-    }, 2000);
-  };
-
-  // Call timer effect
-  useEffect(() => {
-    if (activeCall && activeCall.status === "connected") {
-      callTimerRef.current = setInterval(() => {
-        setActiveCall(prev => {
-          if (!prev) return null;
-          return { ...prev, duration: prev.duration + 1 };
-        });
-      }, 1000);
-    } else {
-      if (callTimerRef.current) clearInterval(callTimerRef.current);
-    }
-    return () => {
-      if (callTimerRef.current) clearInterval(callTimerRef.current);
-    };
-  }, [activeCall]);
-
-  const formatDuration = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
-
-  const endCall = () => {
-    setActiveCall(prev => prev ? { ...prev, status: "ended" } : null);
-    setTimeout(() => {
-      setActiveCall(null);
-      if (sidebarTab === "dms" && activePartner) fetchMessages(activePartner._id);
-      if (sidebarTab === "groups" && activeGroup) fetchGroupMessages(activeGroup._id);
-    }, 1500);
-  };
-
   const getRoleColor = (role: string) => {
     if (role === "admin" || role === "sub_admin") return "#ffd700";
     if (role === "host") return "var(--cyan-glow)";
@@ -573,7 +505,7 @@ export default function MessagesPage() {
           <div>
             <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Communications</h1>
             <p style={{ margin: "4px 0 0", color: "var(--outline)", fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>
-              Direct messaging, Group chats, and voice/video calling
+              Direct messaging and Group chats
             </p>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
@@ -730,73 +662,6 @@ export default function MessagesPage() {
             </>
           )}
         </AnimatePresence>
-
-        {/* Calling Simulation Modal Overlay */}
-        <AnimatePresence>
-          {activeCall && (
-            <>
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 300, backdropFilter: "blur(12px)" }} />
-              <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} style={{
-                position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
-                width: 440, background: "rgba(20,22,26,0.75)", border: "1px solid rgba(0,238,252,0.25)",
-                borderRadius: 24, padding: 36, zIndex: 301, textAlign: "center",
-                boxShadow: "0 30px 80px rgba(0,0,0,0.9), 0 0 40px rgba(0,238,252,0.1)",
-                display: "flex", flexDirection: "column", alignItems: "center", gap: 24
-              }}>
-                <div>
-                  <span style={{
-                    fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em",
-                    background: activeCall.type === "video" ? "rgba(188,19,254,0.15)" : "rgba(0,238,252,0.15)",
-                    color: activeCall.type === "video" ? "var(--purple-glow)" : "var(--cyan-glow)",
-                    padding: "4px 10px", borderRadius: 100, border: `1px solid ${activeCall.type === "video" ? "rgba(188,19,254,0.3)" : "rgba(0,238,252,0.3)"}`
-                  }}>
-                    {activeCall.type} call
-                  </span>
-                </div>
-
-                {/* Video Preview or Avatar */}
-                <div style={{ position: "relative", width: 140, height: 140, borderRadius: "50%", overflow: "hidden" }}>
-                  {activeCall.type === "video" && activeCall.status === "connected" ? (
-                    <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1f2937, #111827)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <video autoPlay muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scaleX(-1)" }} />
-                      <div style={{ position: "absolute", inset: 0, background: "rgba(188,19,254,0.1)", mixBlendMode: "overlay" }} />
-                    </div>
-                  ) : (
-                    <img src={activeCall.avatar} alt={activeCall.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  )}
-                  {activeCall.status === "ringing" && (
-                    <motion.div
-                      animate={{ scale: [1, 1.2, 1] }}
-                      transition={{ repeat: Infinity, duration: 1.5 }}
-                      style={{ position: "absolute", inset: -8, border: "3px solid var(--cyan-glow)", borderRadius: "50%", opacity: 0.5 }}
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <h2 style={{ margin: "0 0 6px", color: "#fff", fontFamily: "var(--font-headline)", fontSize: "1.3rem" }}>{activeCall.name}</h2>
-                  <div style={{ fontSize: "0.85rem", color: activeCall.status === "ringing" ? "var(--outline)" : activeCall.status === "connected" ? "var(--cyan-glow)" : "#f87171", fontWeight: 600 }}>
-                    {activeCall.status === "ringing" && "🔔 Ringing..."}
-                    {activeCall.status === "connected" && `⚡ Connected — ${formatDuration(activeCall.duration)}`}
-                    {activeCall.status === "ended" && "❌ Call Ended"}
-                  </div>
-                </div>
-
-                {/* Call Action Controls */}
-                <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 10 }}>
-                  <button onClick={endCall} style={{
-                    width: 56, height: 56, borderRadius: "50%", border: "none",
-                    background: "#f87171", display: "flex", alignItems: "center", justifyContent: "center",
-                    cursor: "pointer", boxShadow: "0 8px 24px rgba(248,113,113,0.4)"
-                  }} title="End Call">
-                    <PhoneOff size={22} color="#fff" />
-                  </button>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
-
         {/* Main Communications Console */}
         <div className="glass" style={{ display: "flex", height: 560, overflow: "hidden", borderRadius: 14 }}>
           {/* Left Panel: Sidebar list */}
@@ -1033,14 +898,38 @@ export default function MessagesPage() {
                     {messages.map(m => {
                       const senderId = m.sender?._id || m.sender;
                       const isMine = senderId === myId;
-                      const senderName = m.sender?.name || "Player";
                       return (
                         <div key={m._id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}>
-                          <div style={{ maxWidth: "70%", padding: "8px 12px", borderRadius: isMine ? "12px 12px 2px 12px" : "12px 12px 12px 2px", background: isMine ? "var(--purple)" : "rgba(255,255,255,0.06)", color: "#fff", fontSize: "0.85rem" }}>
-                            <div>{m.content}</div>
-                            <div style={{ fontSize: "0.6rem", color: "var(--outline)", marginTop: 4, display: "flex", gap: 6, justifyContent: "space-between" }}>
+                          <div style={{
+                            maxWidth: "70%",
+                            padding: "10px 14px",
+                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                            background: isMine ? "linear-gradient(135deg, #a855f7, #7c3aed)" : "rgba(30, 30, 38, 0.85)",
+                            border: isMine ? "1px solid rgba(168, 85, 247, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: "#ffffff",
+                            fontSize: "0.85rem",
+                            boxShadow: isMine ? "0 4px 12px rgba(124, 58, 237, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
+                          }}>
+                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                            <div style={{
+                              fontSize: "0.65rem",
+                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                              marginTop: 6,
+                              display: "flex",
+                              gap: 12,
+                              justifyContent: "space-between",
+                              alignItems: "center"
+                            }}>
                               <span>{timeAgo(m.createdAt)}</span>
-                              {isMine && <span>{m.read ? "✓✓ Read" : "✓ Sent"}</span>}
+                              {isMine && (
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  {m.read ? (
+                                    <span style={{ color: "#38bdf8", fontWeight: 700 }}>✓✓ Read</span>
+                                  ) : (
+                                    <span style={{ color: "rgba(255, 255, 255, 0.55)" }}>✓ Sent</span>
+                                  )}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -1116,15 +1005,28 @@ export default function MessagesPage() {
 
                       return (
                         <div key={m._id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}>
-                          <div style={{ maxWidth: "70%", padding: "8px 12px", borderRadius: isMine ? "12px 12px 2px 12px" : "12px 12px 12px 2px", background: isMine ? "rgba(0,238,252,0.12)" : "rgba(255,255,255,0.06)", border: isMine ? "1px solid rgba(0,238,252,0.2)" : "1px solid transparent", color: "#fff", fontSize: "0.85rem" }}>
+                          <div style={{
+                            maxWidth: "70%",
+                            padding: "10px 14px",
+                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                            background: isMine ? "linear-gradient(135deg, #06b6d4, #0891b2)" : "rgba(30, 30, 38, 0.85)",
+                            border: isMine ? "1px solid rgba(6, 182, 212, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: "#ffffff",
+                            fontSize: "0.85rem",
+                            boxShadow: isMine ? "0 4px 12px rgba(6, 182, 212, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
+                          }}>
                             {!isMine && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                                 <span style={{ fontWeight: 700, fontSize: "0.75rem", color: "var(--cyan-glow)" }}>{senderName}</span>
                                 <span style={{ fontSize: "0.55rem", fontWeight: 700, padding: "1px 4px", borderRadius: 3, background: `${getRoleColor(role)}18`, color: getRoleColor(role) }}>{getRoleBadge(role)}</span>
                               </div>
                             )}
-                            <div>{m.content}</div>
-                            <div style={{ fontSize: "0.6rem", color: "var(--outline)", marginTop: 4 }}>
+                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                            <div style={{
+                              fontSize: "0.65rem",
+                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                              marginTop: 6
+                            }}>
                               {timeAgo(m.createdAt)}
                             </div>
                           </div>
