@@ -28,33 +28,6 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
 // Profile verification routes
-router.get('/debug-db', async (req, res) => {
-  try {
-    const mongoose = require('mongoose');
-    const User = require('../models/User');
-    
-    const stringIdUsers = await User.find({ _id: { $type: "string" } }).select('username');
-    const objectIdUsers = await User.find({ _id: { $type: "objectId" } }).select('username');
-    
-    const varun = await User.findOne({ username: 'varunx' });
-    const varunIdType = varun ? typeof varun._id : null;
-    const varunIdConstructor = varun && varun._id ? varun._id.constructor.name : null;
-
-    res.json({
-      success: true,
-      connectionState: mongoose.connection.readyState,
-      dbName: mongoose.connection.name,
-      stringIdUsers,
-      objectIdUsers,
-      varunIdType,
-      varunIdConstructor
-    });
-  } catch (err) {
-    res.json({ success: false, error: err.message, stack: err.stack });
-  }
-});
-
-// Profile verification routes
 router.post('/profile/send-email-otp', protect, sendProfileEmailOTP);
 router.post('/profile/verify-email-otp', protect, verifyProfileEmailOTP);
 
