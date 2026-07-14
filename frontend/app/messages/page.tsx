@@ -1,7 +1,7 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Phone, Video, Copy, LogOut, PhoneOff, ShieldAlert } from "lucide-react";
+import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Phone, Video, Copy, LogOut, PhoneOff, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -98,6 +98,11 @@ export default function MessagesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+
+  useEffect(() => {
+    setOptionsOpen(false);
+  }, [activePartner, activeGroup]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -946,16 +951,79 @@ export default function MessagesPage() {
                       <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>{activePartner.name}</div>
                       <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>@{activePartner.username}</div>
                     </div>
-                    {/* Call Actions */}
-                    <div style={{ display: "flex", gap: 12, marginRight: 12 }}>
-                      <button onClick={() => {
-                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
-                        startCall("voice");
-                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
-                      <button onClick={() => {
-                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
-                        startCall("video");
-                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Video Call"><Video size={14} color="var(--purple-glow)" /></button>
+                    {/* WhatsApp-style Options Menu */}
+                    <div style={{ position: "relative" }}>
+                      <button
+                        onClick={() => setOptionsOpen(!optionsOpen)}
+                        className="btn-ghost"
+                        style={{ padding: 6, borderRadius: "50%", borderColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+                        title="Chat Options"
+                      >
+                        <MoreVertical size={18} color="var(--outline)" />
+                      </button>
+                      
+                      {optionsOpen && (
+                        <>
+                          <div
+                            onClick={() => setOptionsOpen(false)}
+                            style={{ position: "fixed", inset: 0, zIndex: 90 }}
+                          />
+                          <div style={{
+                            position: "absolute", right: 0, top: "100%", marginTop: 8,
+                            background: "#14161a", border: "1px solid rgba(188,19,254,0.2)",
+                            borderRadius: 8, padding: "6px 0", width: 180, zIndex: 91,
+                            boxShadow: "0 10px 25px rgba(0,0,0,0.5)"
+                          }}>
+                            <button
+                              onClick={() => {
+                                setOptionsOpen(false);
+                                handleBlockUser(activePartner._id);
+                              }}
+                              style={{
+                                display: "flex", alignItems: "center", gap: 8, width: "100%",
+                                padding: "8px 12px", background: "transparent", border: "none",
+                                color: activePartner.isBlocked ? "var(--cyan-glow)" : "#f87171",
+                                fontSize: "0.8rem", textAlign: "left", cursor: "pointer"
+                              }}
+                              onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                            >
+                              <Ban size={14} /> {activePartner.isBlocked ? "Unblock User" : "Block User"}
+                            </button>
+                            <button
+                              onClick={() => {
+                                setOptionsOpen(false);
+                                handleHideChat(activePartner._id);
+                              }}
+                              style={{
+                                display: "flex", alignItems: "center", gap: 8, width: "100%",
+                                padding: "8px 12px", background: "transparent", border: "none",
+                                color: "#e2e2e2", fontSize: "0.8rem", textAlign: "left", cursor: "pointer"
+                              }}
+                              onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                            >
+                              <EyeOff size={14} /> Hide Chat
+                            </button>
+                            <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "4px 0" }} />
+                            <button
+                              onClick={() => {
+                                setOptionsOpen(false);
+                                handleDeleteConversation(activePartner._id);
+                              }}
+                              style={{
+                                display: "flex", alignItems: "center", gap: 8, width: "100%",
+                                padding: "8px 12px", background: "transparent", border: "none",
+                                color: "#f87171", fontSize: "0.8rem", textAlign: "left", cursor: "pointer"
+                              }}
+                              onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                            >
+                              <Trash2 size={14} /> Delete Chat
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -1023,17 +1091,6 @@ export default function MessagesPage() {
                         Code: <span style={{ fontWeight: 700 }}>{activeGroup.inviteCode}</span>
                         <button onClick={() => { navigator.clipboard.writeText(activeGroup.inviteCode); alert("Invite code copied!"); }} style={{ background: "transparent", border: "none", cursor: "pointer", marginLeft: 6, color: "var(--outline)" }} title="Copy invite code"><Copy size={10} /></button>
                       </div>
-                    </div>
-                    {/* Call Actions */}
-                    <div style={{ display: "flex", gap: 12, marginRight: 12 }}>
-                      <button onClick={() => {
-                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
-                        startCall("voice");
-                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Group Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
-                      <button onClick={() => {
-                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
-                        startCall("video");
-                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Group Video Call"><Video size={14} color="var(--purple-glow)" /></button>
                     </div>
                     {/* Leave Group Action */}
                     <button onClick={() => handleLeaveGroup(activeGroup._id)} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(248,113,113,0.3)", color: "#f87171" }} title="Leave Group"><LogOut size={14} /></button>
