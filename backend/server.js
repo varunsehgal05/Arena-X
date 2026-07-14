@@ -134,7 +134,7 @@ mongoose.connect(process.env.MONGO_URI)
       if (userCount === 0 || forceResetOnce) {
         console.log('🌱 Database reset triggered. Running seeder on MongoDB Atlas...');
         const seedData = require('./seed');
-        await seedData();
+        await seedData({ force: true });
       } else {
         console.log(`🌱 Database has ${userCount} existing users. Skipping auto-seeder.`);
       }
