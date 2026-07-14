@@ -119,6 +119,31 @@ function applySchemaDefaults(data, schemaDef) {
   return result;
 }
 
+function applySchemaModifiers(data, schemaDef) {
+  if (!data || !schemaDef) return data;
+  const result = { ...data };
+
+  for (const [key, fieldDef] of Object.entries(schemaDef)) {
+    if (result[key] === undefined || result[key] === null) continue;
+
+    if (isNestedSchema(fieldDef)) {
+      result[key] = applySchemaModifiers(result[key], fieldDef);
+      continue;
+    }
+
+    if (fieldDef && typeof fieldDef === 'object' && !Array.isArray(fieldDef)) {
+      if (fieldDef.trim && typeof result[key] === 'string') {
+        result[key] = result[key].trim();
+      }
+      if (fieldDef.lowercase && typeof result[key] === 'string') {
+        result[key] = result[key].toLowerCase();
+      }
+    }
+  }
+  return result;
+}
+
+
 function matchQuery(doc, query) {
   if (!query) return true;
   for (const [key, val] of Object.entries(query)) {
@@ -449,7 +474,10 @@ class Document {
     const withDefaults = model.schema && model.schema.definition
       ? applySchemaDefaults(data, model.schema.definition)
       : data;
-    Object.assign(this, withDefaults);
+    const withModifiers = model.schema && model.schema.definition
+      ? applySchemaModifiers(withDefaults, model.schema.definition)
+      : withDefaults;
+    Object.assign(this, withModifiers);
 
     if (model.schema && model.schema.methods) {
       for (const [name, fn] of Object.entries(model.schema.methods)) {
