@@ -28,6 +28,30 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
 // Profile verification routes
+router.get('/debug-db', async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const User = require('../models/User');
+    const userCount = await User.countDocuments({});
+    const users = await User.find({}).select('username email');
+    res.json({
+      success: true,
+      connectionState: mongoose.connection.readyState,
+      dbName: mongoose.connection.name,
+      userCount,
+      users,
+      env: {
+        NODE_ENV: process.env.NODE_ENV,
+        MOCK_DB: process.env.MOCK_DB,
+        HAS_MONGO_URI: !!process.env.MONGO_URI,
+      }
+    });
+  } catch (err) {
+    res.json({ success: false, error: err.message, stack: err.stack });
+  }
+});
+
+// Profile verification routes
 router.post('/profile/send-email-otp', protect, sendProfileEmailOTP);
 router.post('/profile/verify-email-otp', protect, verifyProfileEmailOTP);
 
