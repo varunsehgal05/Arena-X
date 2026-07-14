@@ -109,3 +109,14 @@ exports.authorize = (...roles) => (req, res, next) => {
   }
   next();
 };
+
+exports.requireVerification = (req, res, next) => {
+  if (!req.user.isEmailVerified || !req.user.isPhoneVerified) {
+    return res.status(403).json({
+      success: false,
+      message: 'Account verification required. Please verify both your email and phone number in your profile to perform this action.'
+    });
+  }
+  next();
+};
+

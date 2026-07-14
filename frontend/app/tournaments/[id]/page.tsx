@@ -511,6 +511,11 @@ export default function TournamentDetailPage() {
       return;
     }
 
+    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
+      alert("Verification Required: You must verify both your email and mobile number in your Profile before joining tournaments.");
+      return;
+    }
+
     if (tournament.entryFee > 0) {
       setPaymentStatus("idle");
       setProcessingStep("");
@@ -1111,6 +1116,26 @@ export default function TournamentDetailPage() {
                 </div>
               </div>
 
+              {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) && (
+                <div style={{
+                  background: "rgba(239, 68, 68, 0.08)",
+                  border: "1px solid rgba(239, 68, 68, 0.25)",
+                  borderRadius: 8,
+                  padding: "10px 12px",
+                  fontSize: "0.75rem",
+                  color: "#ef4444",
+                  marginBottom: 12,
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 8,
+                }}>
+                  <ShieldAlert size={14} style={{ marginTop: 2, flexShrink: 0 }} />
+                  <div>
+                    <strong>Verification Required:</strong> You must verify both your email and phone number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before joining tournaments.
+                  </div>
+                </div>
+              )}
+
               {isHost ? (
                 <div style={{ marginBottom: 12 }}>
                   <div style={{
@@ -1420,43 +1445,57 @@ export default function TournamentDetailPage() {
 
               {/* Bottom Message Input Box */}
               <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.2)" }}>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input
-                    type="text"
-                    placeholder={`Send to ${chatChannel === "public" ? "public" : "private"} channel...`}
-                    value={chatInput}
-                    onChange={e => setChatInput(e.target.value)}
-                    onKeyDown={e => e.key === "Enter" && handleSendMessage()}
-                    style={{
-                      flex: 1,
-                      background: "var(--surface-container)",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                      color: "var(--on-surface)",
-                      fontSize: "0.85rem",
-                      outline: "none"
-                    }}
-                  />
-                  <button 
-                    onClick={handleSendMessage}
-                    style={{
-                      background: "var(--purple)",
-                      border: "none",
-                      color: "#fff",
-                      borderRadius: 8,
-                      width: 38,
-                      height: 38,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      transition: "all 0.2s"
-                    }}
-                  >
-                    <Send size={15} />
-                  </button>
-                </div>
+                {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) ? (
+                  <div style={{
+                    background: "rgba(239, 68, 68, 0.08)",
+                    border: "1px solid rgba(239, 68, 68, 0.15)",
+                    borderRadius: 8,
+                    padding: "10px 12px",
+                    fontSize: "0.75rem",
+                    color: "#ef4444",
+                    textAlign: "center"
+                  }}>
+                    You must verify both your email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can send messages.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      type="text"
+                      placeholder={`Send to ${chatChannel === "public" ? "public" : "private"} channel...`}
+                      value={chatInput}
+                      onChange={e => setChatInput(e.target.value)}
+                      onKeyDown={e => e.key === "Enter" && handleSendMessage()}
+                      style={{
+                        flex: 1,
+                        background: "var(--surface-container)",
+                        border: "1px solid rgba(255,255,255,0.08)",
+                        borderRadius: 8,
+                        padding: "10px 12px",
+                        color: "var(--on-surface)",
+                        fontSize: "0.85rem",
+                        outline: "none"
+                      }}
+                    />
+                    <button 
+                      onClick={handleSendMessage}
+                      style={{
+                        background: "var(--purple)",
+                        border: "none",
+                        color: "#fff",
+                        borderRadius: 8,
+                        width: 38,
+                        height: 38,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      <Send size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.div>
           </div>

@@ -285,6 +285,10 @@ export default function ClanDetailPage() {
   const isLeaderOrVice = isLeader || isViceLeader;
 
   const handleJoin = async () => {
+    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
+      alert("Verification Required: You must verify both your email and mobile number in your Profile before joining a clan.");
+      return;
+    }
     try {
       await api.clans.join(clan._id || clan.id);
       alert("Joined clan successfully!");
@@ -789,6 +793,24 @@ export default function ClanDetailPage() {
               ) : currentUserClanId ? (
                 <div className="glass" style={{ padding: "12px 16px", textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", marginBottom: 10 }}>
                   In another clan
+                </div>
+              ) : currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) ? (
+                <div style={{
+                  background: "rgba(239, 68, 68, 0.08)",
+                  border: "1px solid rgba(239, 68, 68, 0.25)",
+                  borderRadius: 8,
+                  padding: "10px 12px",
+                  fontSize: "0.75rem",
+                  color: "#ef4444",
+                  marginBottom: 10,
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 8,
+                }}>
+                  <ShieldAlert size={14} style={{ marginTop: 2, flexShrink: 0 }} />
+                  <div>
+                    <strong>Verification Required:</strong> Verify both your email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to join clans.
+                  </div>
                 </div>
               ) : clan.recruiting ? (
                 <button className="btn-primary" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }} onClick={handleJoin}>

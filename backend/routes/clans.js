@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, requireVerification } = require('../middleware/auth');
 const Clan = require('../models/Clan');
 const User = require('../models/User');
 
@@ -36,7 +36,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/clans — create (requires verification later)
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, requireVerification, async (req, res) => {
   try {
     const { name, tag, description, region } = req.body;
 
@@ -58,7 +58,7 @@ router.post('/', protect, async (req, res) => {
 });
 
 // POST /api/clans/:id/join
-router.post('/:id/join', protect, async (req, res) => {
+router.post('/:id/join', protect, requireVerification, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ success: false, message: 'Clan not found' });

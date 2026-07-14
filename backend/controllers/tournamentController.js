@@ -86,8 +86,8 @@ exports.joinTournament = async (req, res) => {
       const user = session
         ? await User.findById(req.user.id).session(session)
         : await User.findById(req.user.id);
-      if (!user.isEmailVerified) {
-        return res.status(403).json({ success: false, message: 'You must verify your email in your profile before joining tournaments' });
+      if (!user.isEmailVerified || !user.isPhoneVerified) {
+        return res.status(403).json({ success: false, message: 'You must verify both your email and phone number in your profile before joining tournaments' });
       }
       if (user.walletBalance < t.entryFee) throw new Error('Insufficient wallet balance');
 

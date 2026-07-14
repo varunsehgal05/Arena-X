@@ -1,7 +1,7 @@
 "use client";
 import { motion, AnimatePresence } from "motion/react";
 import AppLayout from "@/components/layout/AppLayout";
-import { Swords, Clock, Users, Zap, Shield, Gamepad2, ChevronRight, X, MessageSquare, AlertTriangle, Calendar, ChevronLeft } from "lucide-react";
+import { Swords, Clock, Users, Zap, Shield, Gamepad2, ChevronRight, X, MessageSquare, AlertTriangle, Calendar, ChevronLeft, ShieldAlert } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { SUPPORTED_GAMES } from "@/lib/config";
@@ -45,6 +45,7 @@ export default function ScrimsPage() {
   });
   const { data: profile } = useLiveData(() => api.auth.getProfile(), { interval: 60000 });
   const user = profile || { name: "Guest", username: "guest" };
+  const currentUser = profile?.user ?? profile;
   const myClanId = getUserId(user?.clan);
 
   const scrims = scrimsFromApi;
@@ -69,6 +70,10 @@ export default function ScrimsPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleChallenge = async (scrim: any) => {
+    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
+      setConflictError("Verification Required: You must verify both your email and mobile number in your Profile before challenging scrims.");
+      return;
+    }
     const clanId = user?.clan?._id || user?.clan;
     if (!clanId) {
       setConflictError("You need to be in a clan to accept scrims. Join or create a clan first.");
@@ -98,6 +103,10 @@ export default function ScrimsPage() {
   };
 
   const handleOpenChat = async (scrim: any, target: "IGL" | "Manager") => {
+    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
+      setConflictError("Verification Required: You must verify both your email and mobile number in your Profile before coordinating scrims.");
+      return;
+    }
     const leaderId = getUserId(scrim._raw?.teamA?.leader);
     if (!leaderId) {
       setConflictError("Cannot open chat — opponent leader not found.");
@@ -164,6 +173,26 @@ export default function ScrimsPage() {
     return (
       <AppLayout>
         <div style={{ maxWidth: 1200 }}>
+          {profile && (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid rgba(239, 68, 68, 0.25)",
+              borderRadius: 8,
+              padding: "12px 16px",
+              fontSize: "0.8rem",
+              color: "#ef4444",
+              marginBottom: 20,
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+            }}>
+              <ShieldAlert size={16} />
+              <div>
+                <strong>Verification Required:</strong> You must verify both your email and mobile number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can post or challenge scrims.
+              </div>
+            </motion.div>
+          )}
+
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 32 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
               <div>
@@ -300,9 +329,15 @@ export default function ScrimsPage() {
                 Find practice matches, coordinate timings, and challenge teams in {currentGame.name}.
               </p>
             </div>
-            <Link href="/scrims/post" className="btn-primary" style={{ textDecoration: "none" }}>
-              <Zap size={14} /> Post Scrim Request
-            </Link>
+            {profile && (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) ? (
+              <button onClick={() => alert("Verification Required: You must verify both your email and mobile number in your Profile before posting a scrim request.")} className="btn-primary">
+                <Zap size={14} /> Post Scrim Request
+              </button>
+            ) : (
+              <Link href="/scrims/post" className="btn-primary" style={{ textDecoration: "none" }}>
+                <Zap size={14} /> Post Scrim Request
+              </Link>
+            )}
           </div>
         </div>
 

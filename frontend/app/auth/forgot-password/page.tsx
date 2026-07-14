@@ -53,21 +53,19 @@ export default function ForgotPasswordPage() {
     setSuccess("");
     const emailVal = emailRef.current?.value?.trim();
     if (!emailVal) {
-      setError("Please enter your email, username, or phone number.");
+      setError("Please enter your email or username.");
       return;
     }
     setLoading(true);
     try {
       const data = await api.auth.forgotPassword({
         email: emailVal,
-        method: resetMethod,
-        channel: resetChannel
       });
       if (data.resetCode) {
         setResetCode(data.resetCode);
       }
       setEmail(emailVal);
-      setSuccess(data.message || `Reset code generated! Sent via ${resetMethod === 'phone' ? 'phone' : 'email'}.`);
+      setSuccess(data.message || `Reset code generated! Sent via email.`);
       setStep("code");
     } catch (err: any) {
       setError(err.message || "Could not find an account with those credentials.");
@@ -270,54 +268,19 @@ export default function ForgotPasswordPage() {
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div>
                   <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                    EMAIL / USERNAME / PHONE
+                    EMAIL / USERNAME
                   </label>
                   <div style={{ position: "relative" }}>
                     <Mail size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                     <input
                       ref={emailRef}
                       type="text"
-                      placeholder="e.g. varun@arenax.gg or +919399361193"
+                      placeholder="e.g. varun@arenax.gg or VarunX"
                       style={{ ...inputStyle, paddingLeft: 36 }}
                       onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.4)"; }}
                       onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}
                       onKeyDown={e => e.key === "Enter" && handleSendCode()}
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                    RESET OTP DELIVERY METHOD
-                  </label>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    {(["email", "phone"] as const).map(method => (
-                      <button
-                        key={method}
-                        type="button"
-                        onClick={() => setResetMethod(method)}
-                        style={{
-                          flex: 1,
-                          padding: "10px 0",
-                          background: resetMethod === method ? "rgba(0,238,252,0.15)" : "rgba(255,255,255,0.04)",
-                          color: resetMethod === method ? "var(--cyan-glow)" : "var(--outline)",
-                          border: `1px solid ${resetMethod === method ? "var(--cyan)" : "rgba(255,255,255,0.08)"}`,
-                          borderRadius: 8,
-                          fontSize: "0.75rem",
-                          fontWeight: 600,
-                          fontFamily: "var(--font-headline)",
-                          cursor: "pointer",
-                          textTransform: "uppercase",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 6
-                        }}
-                      >
-                        {method === "email" ? <Mail size={12} /> : <Phone size={12} />}
-                        {method === "email" ? "Email" : "Phone/SMS"}
-                      </button>
-                    ))}
                   </div>
                 </div>
 

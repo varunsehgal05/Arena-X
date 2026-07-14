@@ -52,7 +52,7 @@ export default function AuthPage() {
     const password = loginPasswordRef.current?.value;
 
     if (!identifier || !password) {
-      setError("Please enter your email/phone/username and password.");
+      setError("Please enter your email/username and password.");
       return;
     }
 
@@ -404,7 +404,7 @@ export default function AuthPage() {
                     ) : (
                       <>
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-                          <label style={labelStyle}>EMAIL / PHONE / USERNAME</label>
+                          <label style={labelStyle}>EMAIL / USERNAME</label>
                           <div style={{ position: "relative" }}>
                             <Phone size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                             <input

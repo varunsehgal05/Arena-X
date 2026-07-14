@@ -116,6 +116,17 @@ router.patch('/me', protect, async (req, res) => {
     const allowed = ['name', 'bio', 'avatar', 'region', 'playstyle', 'socials', 'status', 'email', 'phone', 'twoFactorEnabled', 'pushToken'];
     const updates = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+
+    const currentUser = await User.findById(req.user.id);
+    if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
+      updates.isEmailVerified = false;
+    }
+    if (updates.phone !== undefined && updates.phone !== currentUser.phone) {
+      updates.isPhoneVerified = false;
+    }
+
     const user = await User.findByIdAndUpdate(req.user.id, updates, { new: true });
     if (user) {
       if (user.toObject) {
@@ -144,6 +155,16 @@ router.patch('/:id', protect, async (req, res) => {
     const allowed = ['name', 'bio', 'avatar', 'region', 'playstyle', 'socials', 'status', 'email', 'phone', 'twoFactorEnabled', 'pushToken'];
     const updates = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+
+    const currentUser = await User.findById(req.params.id);
+    if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
+      updates.isEmailVerified = false;
+    }
+    if (updates.phone !== undefined && updates.phone !== currentUser.phone) {
+      updates.isPhoneVerified = false;
+    }
 
     const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (user) {
@@ -766,6 +787,7 @@ router.post('/me/phone/verify-otp', protect, async (req, res) => {
     }
 
     user.phone = phone;
+    user.isPhoneVerified = true;
     user.phoneVerifyCode = undefined;
     user.phoneVerifyExpire = undefined;
     await user.save();
@@ -810,6 +832,7 @@ router.post('/me/email/verify-otp', protect, async (req, res) => {
     }
 
     user.email = email.toLowerCase();
+    user.isEmailVerified = true;
     user.emailVerifyCode = undefined;
     user.emailVerifyExpire = undefined;
     await user.save();

@@ -2,6 +2,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
 import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Phone, Video, Copy, LogOut, PhoneOff, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -30,6 +31,17 @@ function timeAgo(dateStr: string) {
 export default function MessagesPage() {
   const me = getMe();
   const myId = me?._id || me?.id;
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    api.auth.getProfile().then(res => {
+      setCurrentUser(res?.user ?? res);
+    }).catch(() => {});
+  }, []);
+
+  const isVerified = currentUser 
+    ? (currentUser.isEmailVerified && currentUser.isPhoneVerified)
+    : (me?.isEmailVerified && me?.isPhoneVerified);
 
   const [safetyWarning, setSafetyWarning] = useState<{
     show: boolean;
@@ -562,6 +574,10 @@ export default function MessagesPage() {
           <div style={{ display: "flex", gap: 10 }}>
             <button
               onClick={() => {
+                if (!isVerified) {
+                  alert("Verification Required: You must verify both your email and mobile number in your Profile before using the chat system.");
+                  return;
+                }
                 if (sidebarTab === "groups") setCreateGroupOpen(true);
                 else setSearchOpen(true);
               }}
@@ -572,7 +588,14 @@ export default function MessagesPage() {
             </button>
             {sidebarTab === "groups" && (
               <button
-                onClick={() => setJoinGroupOpen(true)}
+                onClick={() => {
+                  if (!isVerified) {
+                    alert("Verification Required: You must verify both your email and mobile number in your Profile before using the chat system.");
+                    return;
+                  }
+                  setJoinInviteCode("");
+                  setJoinGroupOpen(true);
+                }}
                 className="btn-ghost btn-sm"
                 style={{ borderColor: "rgba(0,238,252,0.3)", color: "var(--cyan-glow)" }}
               >
@@ -925,8 +948,14 @@ export default function MessagesPage() {
                     </div>
                     {/* Call Actions */}
                     <div style={{ display: "flex", gap: 12, marginRight: 12 }}>
-                      <button onClick={() => startCall("voice")} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
-                      <button onClick={() => startCall("video")} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Video Call"><Video size={14} color="var(--purple-glow)" /></button>
+                      <button onClick={() => {
+                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
+                        startCall("voice");
+                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
+                      <button onClick={() => {
+                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
+                        startCall("video");
+                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Video Call"><Video size={14} color="var(--purple-glow)" /></button>
                     </div>
                   </div>
 
@@ -961,6 +990,12 @@ export default function MessagesPage() {
                         <button onClick={() => handleHideChat(activePartner._id)} className="btn-ghost btn-sm" style={{ color: "#f87171" }}>Hide Chat</button>
                       </div>
                     </div>
+                  ) : !isVerified ? (
+                    <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
+                      <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
+                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                      </span>
+                    </div>
                   ) : (
                     <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", gap: 10 }}>
                       <input value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMessage()} placeholder={`Message ${activePartner.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
@@ -991,8 +1026,14 @@ export default function MessagesPage() {
                     </div>
                     {/* Call Actions */}
                     <div style={{ display: "flex", gap: 12, marginRight: 12 }}>
-                      <button onClick={() => startCall("voice")} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Group Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
-                      <button onClick={() => startCall("video")} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Group Video Call"><Video size={14} color="var(--purple-glow)" /></button>
+                      <button onClick={() => {
+                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
+                        startCall("voice");
+                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(0,238,252,0.2)" }} title="Group Voice Call"><Phone size={14} color="var(--cyan-glow)" /></button>
+                      <button onClick={() => {
+                        if (!isVerified) return alert("Verification Required: Verify email and phone in Profile to make calls.");
+                        startCall("video");
+                      }} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(188,19,254,0.2)" }} title="Group Video Call"><Video size={14} color="var(--purple-glow)" /></button>
                     </div>
                     {/* Leave Group Action */}
                     <button onClick={() => handleLeaveGroup(activeGroup._id)} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(248,113,113,0.3)", color: "#f87171" }} title="Leave Group"><LogOut size={14} /></button>
@@ -1037,10 +1078,18 @@ export default function MessagesPage() {
                   </div>
 
                   {/* Group Input Block */}
-                  <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", gap: 10 }}>
-                    <input value={groupMsgInput} onChange={e => setGroupMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGroupMessage()} placeholder={`Message in ${activeGroup.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
-                    <button onClick={sendGroupMessage} disabled={!groupMsgInput.trim() || sendingGroupMsg} className="btn-primary btn-sm" style={{ background: "var(--cyan-glow)", color: "#000" }}>{sendingGroupMsg ? "..." : <Send size={14} />}</button>
-                  </div>
+                  {!isVerified ? (
+                    <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
+                      <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
+                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", gap: 10 }}>
+                      <input value={groupMsgInput} onChange={e => setGroupMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGroupMessage()} placeholder={`Message in ${activeGroup.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
+                      <button onClick={sendGroupMessage} disabled={!groupMsgInput.trim() || sendingGroupMsg} className="btn-primary btn-sm" style={{ background: "var(--cyan-glow)", color: "#000" }}>{sendingGroupMsg ? "..." : <Send size={14} />}</button>
+                    </div>
+                  )}
                 </>
               )
             )}

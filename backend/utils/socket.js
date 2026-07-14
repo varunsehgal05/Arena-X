@@ -15,7 +15,7 @@ function initSocket(server) {
   ioInstance = io;
 
   // Authentication middleware
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token = socket.handshake.auth.token || socket.handshake.headers['authorization'];
     
     if (!token) {
@@ -31,7 +31,17 @@ function initSocket(server) {
         return next(new Error('Server configuration error: JWT_SECRET missing'));
       }
       const decoded = jwt.verify(tokenString, JWT_SECRET);
-      socket.user = decoded; // Contains user ID as decoded.id
+      
+      const User = require('../models/User');
+      const user = await User.findById(decoded.id || decoded.userId);
+      if (!user) {
+        return next(new Error('Authentication error: User not found'));
+      }
+      if (!user.isEmailVerified || !user.isPhoneVerified) {
+        return next(new Error('Authentication error: Please verify both your email and phone number in your profile to access chat.'));
+      }
+
+      socket.user = user;
       next();
     } catch (err) {
       return next(new Error('Authentication error: Invalid token'));

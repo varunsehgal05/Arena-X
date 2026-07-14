@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import { Shield, ChevronRight, Search, Users, Trophy, Star } from "lucide-react";
+import { Shield, ChevronRight, Search, Users, Trophy, Star, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -11,11 +11,13 @@ export default function ClansPage() {
   const [filter, setFilter] = useState<"all" | "recruiting">("all");
   const [selectedGame, setSelectedGame] = useState("All");
   const [clans, setClans] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
     api.clans.getAll().then(data => {
       setClans(data || []);
     });
+    api.auth.getProfile().then(setCurrentUser).catch(() => {});
   }, []);
 
   const filtered = clans.filter(c => {
@@ -28,6 +30,26 @@ export default function ClansPage() {
   return (
     <AppLayout>
       <div style={{ maxWidth: 1100 }}>
+        {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{
+            background: "rgba(239, 68, 68, 0.08)",
+            border: "1px solid rgba(239, 68, 68, 0.25)",
+            borderRadius: 8,
+            padding: "12px 16px",
+            fontSize: "0.8rem",
+            color: "#ef4444",
+            marginBottom: 20,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}>
+            <ShieldAlert size={16} />
+            <div>
+              <strong>Verification Required:</strong> You must verify both your email and mobile number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can create or join clans.
+            </div>
+          </motion.div>
+        )}
+
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 28 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
             <div>
@@ -39,9 +61,18 @@ export default function ClansPage() {
                 {clans.length} active clans · {clans.filter(c => c.recruiting).length} recruiting
               </p>
             </div>
-            <Link href="/clans/create" className="btn-primary">
-              <Shield size={16} /> Create Clan
-            </Link>
+            {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) ? (
+              <button
+                onClick={() => alert("Verification Required: You must verify both your email and mobile number in your Profile before creating a clan.")}
+                className="btn-primary"
+              >
+                <Shield size={16} /> Create Clan
+              </button>
+            ) : (
+              <Link href="/clans/create" className="btn-primary">
+                <Shield size={16} /> Create Clan
+              </Link>
+            )}
           </div>
         </motion.div>
 

@@ -340,7 +340,7 @@ exports.login = async (req, res, next) => {
     }
 
     const user = await User.findOne({
-      $or: [{ email: identifier.toLowerCase() }, { phone: identifier }, { username: identifier.toLowerCase() }]
+      $or: [{ email: identifier.toLowerCase() }, { username: identifier.toLowerCase() }]
     }).select('+password');
 
     if (!user) {
@@ -515,18 +515,18 @@ exports.getMe = async (req, res) => {
 // POST /api/auth/forgot-password
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email: rawEmail, identifier, method = 'email', channel = 'sms' } = req.body; // email can be email, username, or phone
+    const { email: rawEmail, identifier, method = 'email', channel = 'sms' } = req.body; // email can be email or username
     const email = rawEmail || identifier;
-    if (!email) return res.status(400).json({ success: false, message: 'Please provide your email, username, or phone number' });
+    if (!email) return res.status(400).json({ success: false, message: 'Please provide your email or username' });
 
     const isEmailFormat = email.includes('@');
     const query = isEmailFormat 
       ? { email: email.toLowerCase() } 
-      : { $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] };
+      : { username: email.toLowerCase() };
 
     const user = await User.findOne(query);
     if (!user) {
-      return res.status(404).json({ success: false, message: 'No account found with that email, username, or phone number' });
+      return res.status(404).json({ success: false, message: 'No account found with that email or username' });
     }
 
     // Generate reset code
