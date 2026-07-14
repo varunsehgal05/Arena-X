@@ -130,9 +130,9 @@ mongoose.connect(process.env.MONGO_URI)
     try {
       const User = require('./models/User');
       const userCount = await User.countDocuments({});
-      const forceResetOnce = false; // Prevents future database resets
+      const forceResetOnce = true; // Set to true to clean up Atlas database once
       if (userCount === 0 || forceResetOnce) {
-        console.log('🌱 Database is empty. Running auto-seeder on MongoDB Atlas...');
+        console.log('🌱 Database reset triggered. Running seeder on MongoDB Atlas...');
         const seedData = require('./seed');
         await seedData();
       } else {
