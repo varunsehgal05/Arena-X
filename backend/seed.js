@@ -33,6 +33,15 @@ const seedData = async () => {
     await mongoose.connect(mongoUri);
     console.log('✅ Connected.');
 
+    const force = process.argv.includes('--force');
+    if (!force) {
+      const userCount = await User.countDocuments({});
+      if (userCount > 0) {
+        console.log(`🌱 Database already has ${userCount} users. Skipping seeder. Use --force to override.`);
+        process.exit(0);
+      }
+    }
+
     // Clear existing data
     console.log('🗑️ Cleaning collections...');
     await User.deleteMany({});
@@ -317,11 +326,20 @@ const seedData = async () => {
     ]);
 
     console.log('🎉 Database seeded successfully!');
-    process.exit(0);
+    if (require.main === module) {
+      process.exit(0);
+    }
   } catch (err) {
     console.error('❌ Seeding failed:', err);
-    process.exit(1);
+    if (require.main === module) {
+      process.exit(1);
+    }
+    throw err;
   }
 };
 
-seedData();
+if (require.main === module) {
+  seedData();
+}
+
+module.exports = seedData;

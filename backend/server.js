@@ -140,6 +140,23 @@ mongoose.connect(process.env.MONGO_URI)
     const setupIndexes = require('./utils/setupIndexes');
     await setupIndexes();
     
+    // Auto-seed if not running in mock mode and database is empty
+    if (process.env.MOCK_DB !== 'true') {
+      try {
+        const User = require('./models/User');
+        const userCount = await User.countDocuments({});
+        if (userCount === 0) {
+          console.log('🌱 Database is empty. Running auto-seeder on MongoDB Atlas...');
+          const seedData = require('./seed');
+          await seedData();
+        } else {
+          console.log(`🌱 Database has ${userCount} existing users. Skipping auto-seeder.`);
+        }
+      } catch (seedErr) {
+        console.error('⚠️ Auto-seeding failed:', seedErr);
+      }
+    }
+    
     // Initialize Socket.io
     initSocket(server);
 
