@@ -32,32 +32,22 @@ router.get('/debug-db', async (req, res) => {
   try {
     const mongoose = require('mongoose');
     const User = require('../models/User');
-    const userCount = await User.countDocuments({});
     
-    // Find VarunX
-    const user = await User.findOne({ username: 'varunx' }).select('+password');
-    let saveResult = 'Not run';
-    let saveError = null;
-    if (user) {
-      try {
-        user.loginAttempts = (user.loginAttempts || 0) + 1;
-        await user.save();
-        saveResult = 'Success';
-      } catch (err) {
-        saveResult = 'Failed';
-        saveError = { message: err.message, name: err.name, stack: err.stack };
-      }
-    }
+    const stringIdUsers = await User.find({ _id: { $type: "string" } }).select('username');
+    const objectIdUsers = await User.find({ _id: { $type: "objectId" } }).select('username');
+    
+    const varun = await User.findOne({ username: 'varunx' });
+    const varunIdType = varun ? typeof varun._id : null;
+    const varunIdConstructor = varun && varun._id ? varun._id.constructor.name : null;
 
     res.json({
       success: true,
       connectionState: mongoose.connection.readyState,
       dbName: mongoose.connection.name,
-      userCount,
-      userFound: !!user,
-      userObj: user ? { _id: user._id, username: user.username, email: user.email } : null,
-      saveResult,
-      saveError
+      stringIdUsers,
+      objectIdUsers,
+      varunIdType,
+      varunIdConstructor
     });
   } catch (err) {
     res.json({ success: false, error: err.message, stack: err.stack });
