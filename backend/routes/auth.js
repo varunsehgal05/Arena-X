@@ -33,18 +33,31 @@ router.get('/debug-db', async (req, res) => {
     const mongoose = require('mongoose');
     const User = require('../models/User');
     const userCount = await User.countDocuments({});
-    const users = await User.find({}).select('username email');
+    
+    // Find VarunX
+    const user = await User.findOne({ username: 'varunx' }).select('+password');
+    let saveResult = 'Not run';
+    let saveError = null;
+    if (user) {
+      try {
+        user.loginAttempts = (user.loginAttempts || 0) + 1;
+        await user.save();
+        saveResult = 'Success';
+      } catch (err) {
+        saveResult = 'Failed';
+        saveError = { message: err.message, name: err.name, stack: err.stack };
+      }
+    }
+
     res.json({
       success: true,
       connectionState: mongoose.connection.readyState,
       dbName: mongoose.connection.name,
       userCount,
-      users,
-      env: {
-        NODE_ENV: process.env.NODE_ENV,
-        MOCK_DB: process.env.MOCK_DB,
-        HAS_MONGO_URI: !!process.env.MONGO_URI,
-      }
+      userFound: !!user,
+      userObj: user ? { _id: user._id, username: user.username, email: user.email } : null,
+      saveResult,
+      saveError
     });
   } catch (err) {
     res.json({ success: false, error: err.message, stack: err.stack });
