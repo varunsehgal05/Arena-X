@@ -86,6 +86,9 @@ router.get('/', async (req, res) => {
         if (itemType === 'creator') {
           results.push({
             id: u._id,
+            _id: u._id,
+
+            username: u.username,
             type: 'creator',
             name: u.name,
             platform: u.socials?.youtube ? 'YouTube' : u.socials?.twitch ? 'Twitch' : 'Social',
@@ -96,6 +99,8 @@ router.get('/', async (req, res) => {
         } else {
           results.push({
             id: u._id,
+            _id: u._id,
+            username: u.username,
             type: itemType,
             name: u.name,
             tag: u.tag,
