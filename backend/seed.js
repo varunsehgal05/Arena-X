@@ -52,9 +52,9 @@ const seedData = async () => {
     await Leaderboard.deleteMany({});
 
     console.log('🌱 Seeding Users...');
-    const u1Id = new mongoose.Types.ObjectId('60b7e0000000000000000001');
-    const u2Id = new mongoose.Types.ObjectId('60b7e0000000000000000002');
-    const u3Id = new mongoose.Types.ObjectId('60b7e0000000000000000003');
+    const u1Id = '60b7e0000000000000000001';
+    const u2Id = '60b7e0000000000000000002';
+    const u3Id = '60b7e0000000000000000003';
     const shadowOpsId = new mongoose.Types.ObjectId('60b7e0000000000000000011');
     const neonWolvesId = new mongoose.Types.ObjectId('60b7e0000000000000000012');
 
