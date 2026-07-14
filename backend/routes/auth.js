@@ -110,4 +110,109 @@ router.post('/appeal', async (req, res, next) => {
   }
 });
 
+// TEMPORARY DANGER SEEDING ROUTE (to be deleted immediately after hit)
+router.post('/dangerously-reset-and-seed-db', async (req, res, next) => {
+  try {
+    const mongoose = require('mongoose');
+    const User = require('../models/User');
+    const Clan = require('../models/Clan');
+    const Tournament = require('../models/Tournament');
+    const { Scrim, Report, Leaderboard, Message } = require('../models/index');
+    
+    // Clear existing data
+    await User.deleteMany({});
+    await Clan.deleteMany({});
+    await Tournament.deleteMany({});
+    await Scrim.deleteMany({});
+    await Report.deleteMany({});
+    await Leaderboard.deleteMany({});
+    await Message.deleteMany({});
+
+    // Seed Users
+    const u1Id = new mongoose.Types.ObjectId('60b7e0000000000000000001');
+    const u2Id = new mongoose.Types.ObjectId('60b7e0000000000000000002');
+    const u3Id = new mongoose.Types.ObjectId('60b7e0000000000000000003');
+
+    const u1 = await User.create({
+      _id: u1Id,
+      name: 'Varun',
+      username: 'VarunX',
+      tag: '#A52F8D',
+      email: 'varun@arenax.gg',
+      password: 'password123',
+      role: 'admin',
+      level: 42,
+      xp: 8750,
+      xpNext: 10000,
+      rank: 'Diamond',
+      rankIcon: '💎',
+      region: 'IN-South',
+      playstyle: 'Aggressive',
+      kd: 3.2,
+      walletBalance: 2450,
+      reputation: 92,
+      acceptedChats: [u2Id],
+      isEmailVerified: true,
+      isPhoneVerified: true,
+    });
+
+    const u2 = await User.create({
+      _id: u2Id,
+      name: 'ZeroX',
+      username: 'ZeroX',
+      tag: '#B73K2P',
+      email: 'zero@arenax.gg',
+      password: 'password123',
+      role: 'player',
+      level: 55,
+      xp: 12000,
+      xpNext: 15000,
+      rank: 'Legendary',
+      rankIcon: '👑',
+      region: 'IN-North',
+      playstyle: 'Tactical',
+      kd: 4.8,
+      walletBalance: 5800,
+      reputation: 98,
+      acceptedChats: [u1Id],
+      isEmailVerified: true,
+      isPhoneVerified: true,
+    });
+
+    const u3 = await User.create({
+      _id: u3Id,
+      name: 'toxic_CODM',
+      username: 'toxic_codm',
+      tag: '#T10G2Y',
+      email: 'toxic@arenax.gg',
+      password: 'password123',
+      role: 'player',
+      level: 12,
+      xp: 500,
+      xpNext: 1000,
+      rank: 'Gold',
+      rankIcon: '🎖️',
+      region: 'IN-West',
+      playstyle: 'Aggressive',
+      kd: 1.1,
+      walletBalance: 0,
+      reputation: 45,
+      isEmailVerified: true,
+      isPhoneVerified: true,
+    });
+
+    res.json({
+      success: true,
+      message: "Database cleaned and seeded with exactly 2 players and 1 admin user.",
+      users: [
+        { username: 'VarunX', email: 'varun@arenax.gg', password: 'password123', role: 'admin' },
+        { username: 'ZeroX', email: 'zero@arenax.gg', password: 'password123', role: 'player' },
+        { username: 'toxic_codm', email: 'toxic@arenax.gg', password: 'password123', role: 'player' }
+      ]
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
