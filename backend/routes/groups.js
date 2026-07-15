@@ -174,6 +174,18 @@ router.post('/:groupId/messages', protect, async (req, res) => {
     const populated = await Message.findById(message._id)
       .populate('sender', 'name username tag avatar role');
 
+    const { trigger } = require('../utils/pusher');
+    if (group.members) {
+      for (const memberId of group.members) {
+        if (memberId.toString() !== req.user.id.toString()) {
+          await trigger(`private-user-${memberId.toString()}`, 'message-received', {
+            message: populated,
+            channel: 'group'
+          });
+        }
+      }
+    }
+
     res.status(201).json({ success: true, data: populated });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

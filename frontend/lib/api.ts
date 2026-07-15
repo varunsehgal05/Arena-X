@@ -456,6 +456,8 @@ export const api = {
     getDm: (partnerId: string) => apiFetch<any[]>(`/messages/dm/${partnerId}`, { method: "GET" }),
     send: (data: { recipientId?: string; clanId?: string; channel?: string; content: string }) =>
       apiFetch<any>("/messages", { method: "POST", body: JSON.stringify(data) }),
+    read: (partnerId: string) =>
+      apiFetch<any>(`/messages/read/${partnerId}`, { method: "POST" }),
     accept: (userId: string) =>
       apiFetch<any>(`/messages/accept/${userId}`, { method: "POST" }),
     hide: (userId: string) =>

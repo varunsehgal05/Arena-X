@@ -91,6 +91,27 @@ router.post('/', protect, async (req, res, next) => {
       .populate('sender', 'name tag avatar')
       .populate('recipient', 'name tag avatar');
 
+    const { trigger } = require('../utils/pusher');
+    if (activeChannel === 'clan') {
+      const Clan = require('../models/Clan');
+      const clanInstance = await Clan.findById(clanId);
+      if (clanInstance && clanInstance.members) {
+        for (const memberId of clanInstance.members) {
+          if (memberId.toString() !== req.user._id.toString()) {
+            await trigger(`private-user-${memberId.toString()}`, 'message-received', {
+              message: populated,
+              channel: 'clan'
+            });
+          }
+        }
+      }
+    } else {
+      await trigger(`private-user-${recipientId}`, 'message-received', {
+        message: populated,
+        channel: 'dm'
+      });
+    }
+
     res.status(201).json({
       success: true,
       data: populated,
@@ -128,10 +149,16 @@ router.get('/dm/:recipientId', protect, async (req, res, next) => {
     const acceptedList = me.acceptedChats?.map(id => id.toString()) || [];
     
     if (acceptedList.includes(recipientId)) {
-      await Message.updateMany(
+      const updateResult = await Message.updateMany(
         { sender: recipientId, recipient: req.user._id, read: false },
         { read: true }
       );
+      if (updateResult.modifiedCount > 0) {
+        const { trigger } = require('../utils/pusher');
+        await trigger(`private-user-${recipientId}`, 'messages-read', {
+          readerId: req.user._id.toString()
+        });
+      }
     }
 
     res.json({
@@ -266,10 +293,16 @@ router.post('/accept/:userId', protect, async (req, res, next) => {
     });
     
     // Mark messages as read upon accepting
-    await Message.updateMany(
+    const updateResult = await Message.updateMany(
       { sender: userId, recipient: req.user._id, read: false },
       { read: true }
     );
+    if (updateResult.modifiedCount > 0) {
+      const { trigger } = require('../utils/pusher');
+      await trigger(`private-user-${userId}`, 'messages-read', {
+        readerId: req.user._id.toString()
+      });
+    }
     
     res.json({
       success: true,
@@ -362,6 +395,31 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
         systemMessage: populated
       }
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Mark messages as read
+// @route   POST /api/messages/read/:recipientId
+// @access  Private
+router.post('/read/:recipientId', protect, async (req, res, next) => {
+  try {
+    const { recipientId } = req.params;
+    
+    const updateResult = await Message.updateMany(
+      { sender: recipientId, recipient: req.user._id, read: false },
+      { read: true }
+    );
+
+    if (updateResult.modifiedCount > 0) {
+      const { trigger } = require('../utils/pusher');
+      await trigger(`private-user-${recipientId}`, 'messages-read', {
+        readerId: req.user._id.toString()
+      });
+    }
+
+    res.json({ success: true, message: 'Messages marked as read' });
   } catch (err) {
     next(err);
   }

@@ -5,20 +5,6 @@ import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, Log
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { db } from "@/lib/firebase";
-import { 
-  collection, 
-  addDoc, 
-  query, 
-  where, 
-  orderBy, 
-  onSnapshot, 
-  getDocs, 
-  updateDoc, 
-  deleteDoc,
-  limit, 
-  serverTimestamp 
-} from "firebase/firestore";
 import {
   staggerContainerVariants,
   staggerItemVariants,
@@ -240,143 +226,126 @@ export default function MessagesPage() {
     }
   };
 
-  // ─── Firestore DM Snapshot Listener ───
+  // ─── Fetch DM history ───
   useEffect(() => {
     if (!myId || !activePartner || sidebarTab !== "dms") return;
 
+    let active = true;
     setMsgsLoading(true);
-    const chatId = [myId, activePartner._id].sort().join("_");
 
-    const q = query(
-      collection(db, "dms"),
-      where("chatId", "==", chatId),
-      orderBy("createdAt", "asc")
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          _id: doc.id,
-          sender: { _id: data.senderId },
-          content: data.content,
-          read: data.read,
-          createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
-        };
+    api.messages.getDm(activePartner._id)
+      .then(data => {
+        if (active) {
+          setMessages(Array.isArray(data) ? data : []);
+          setMsgsLoading(false);
+        }
+      })
+      .catch(err => {
+        console.error("Failed to fetch DM history:", err);
+        if (active) setMsgsLoading(false);
       });
-      setMessages(msgs);
-      setMsgsLoading(false);
-    }, (err) => {
-      console.error("Firestore snapshot error:", err);
-      setMsgsLoading(false);
-    });
 
-    const markAsRead = async () => {
-      try {
-        const qUnread = query(
-          collection(db, "dms"),
-          where("chatId", "==", chatId),
-          where("recipientId", "==", myId),
-          where("read", "==", false)
-        );
-        const unreadSnap = await getDocs(qUnread);
-        unreadSnap.forEach(async (docRef) => {
-          await updateDoc(docRef.ref, { read: true });
-        });
-      } catch (err) {
-        console.warn("Failed to mark messages as read:", err);
-      }
+    // Mark as read in the database
+    api.messages.read(activePartner._id).catch(() => {});
+
+    return () => {
+      active = false;
     };
-    markAsRead();
-
-    return () => unsubscribe();
   }, [myId, activePartner, sidebarTab]);
 
-  // ─── Real-time incoming DMs listener to update partners list ───
-  useEffect(() => {
-    if (!myId) return;
-
-    const qIncoming = query(
-      collection(db, "dms"),
-      where("recipientId", "==", myId),
-      orderBy("createdAt", "desc"),
-      limit(20)
-    );
-
-    const unsubscribe = onSnapshot(qIncoming, async (snapshot) => {
-      const newSenderIds = new Set<string>();
-      snapshot.docs.forEach(doc => {
-        const data = doc.data();
-        if (data.senderId && data.senderId !== myId) {
-          newSenderIds.add(data.senderId);
-        }
-      });
-
-      if (newSenderIds.size > 0) {
-        let updated = false;
-        const currentPartners = [...partners];
-        for (const senderId of newSenderIds) {
-          if (!currentPartners.some(p => p._id === senderId)) {
-            try {
-              const profile = await api.users.getById(senderId);
-              if (profile && !currentPartners.some(p => p._id === senderId)) {
-                currentPartners.unshift({
-                  ...profile,
-                  isAccepted: true,
-                  isRequest: false
-                });
-                updated = true;
-              }
-            } catch (err) {
-              console.warn("Failed to fetch incoming user profile:", err);
-            }
-          }
-        }
-        if (updated) {
-          setPartners(currentPartners);
-        }
-      }
-    });
-
-    return () => unsubscribe();
-  }, [myId, partners]);
-
-  // ─── Real-time Group Messages Listener ───
+  // ─── Fetch Group history ───
   useEffect(() => {
     if (!myId || !activeGroup || sidebarTab !== "groups") return;
 
+    let active = true;
     setGroupMsgsLoading(true);
 
-    const q = query(
-      collection(db, "group_messages"),
-      where("groupId", "==", activeGroup._id),
-      orderBy("createdAt", "asc")
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          _id: doc.id,
-          sender: { 
-            _id: data.senderId,
-            name: data.senderName,
-            avatar: data.senderAvatar,
-            role: data.senderRole
-          },
-          content: data.content,
-          createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
-        };
+    api.groups.getMessages(activeGroup._id)
+      .then(data => {
+        if (active) {
+          setGroupMessages(Array.isArray(data) ? data : []);
+          setGroupMsgsLoading(false);
+        }
+      })
+      .catch(err => {
+        console.error("Failed to fetch group messages:", err);
+        if (active) setGroupMsgsLoading(false);
       });
-      setGroupMessages(msgs);
-      setGroupMsgsLoading(false);
-    }, (err) => {
-      console.error("Firestore group snapshot error:", err);
-      setGroupMsgsLoading(false);
+
+    return () => {
+      active = false;
+    };
+  }, [myId, activeGroup, sidebarTab]);
+
+  // ─── Pusher Listener for Real-Time Messages ───
+  useEffect(() => {
+    if (!myId) return;
+
+    const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY || "90534c3c45de5357aa9a";
+    const pusherCluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "ap2";
+    let pusherInstance: any = null;
+    let channel: any = null;
+
+    import("pusher-js").then(({ default: Pusher }) => {
+      pusherInstance = new Pusher(pusherKey, {
+        cluster: pusherCluster,
+        authEndpoint: `${process.env.NEXT_PUBLIC_API_URL || "https://arena-x-pn24.onrender.com/api"}/pusher/auth`,
+        auth: {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`
+          }
+        }
+      });
+
+      channel = pusherInstance.subscribe(`private-user-${myId}`);
+
+      channel.bind("message-received", (data: any) => {
+        const newMsg = data.message;
+        const msgChannel = data.channel || newMsg.channel || "dm";
+
+        if (msgChannel === "dm") {
+          if (activePartner && (newMsg.sender?._id === activePartner._id || newMsg.sender === activePartner._id)) {
+            setMessages(prev => {
+              if (prev.some(m => m._id === newMsg._id)) return prev;
+              return [...prev, newMsg];
+            });
+            api.messages.read(activePartner._id).catch(() => {});
+          }
+          fetchPartners();
+        } else if (msgChannel === "group") {
+          if (activeGroup && newMsg.group === activeGroup._id) {
+            setGroupMessages(prev => {
+              if (prev.some(m => m._id === newMsg._id)) return prev;
+              return [...prev, newMsg];
+            });
+          }
+          fetchGroups();
+        }
+      });
+
+      channel.bind("messages-read", (data: any) => {
+        const { readerId } = data;
+        if (activePartner && readerId === activePartner._id) {
+          setMessages(prev =>
+            prev.map(m => {
+              const senderId = m.sender?._id || m.sender;
+              if (senderId === myId) {
+                return { ...m, read: true };
+              }
+              return m;
+            })
+          );
+        }
+      });
     });
 
-    return () => unsubscribe();
-  }, [myId, activeGroup, sidebarTab]);
+    return () => {
+      if (channel && pusherInstance) {
+        channel.unbind_all();
+        pusherInstance.unsubscribe(`private-user-${myId}`);
+      }
+    };
+  }, [myId, activePartner, activeGroup, fetchPartners, fetchGroups]);
 
   // ─── Scroll to bottom ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -391,41 +360,29 @@ export default function MessagesPage() {
     setSendingMsg(true);
 
     try {
-      const chatId = [myId, activePartner._id].sort().join("_");
-      const docRef = await addDoc(collection(db, "dms"), {
-        chatId,
-        senderId: myId,
-        recipientId: activePartner._id,
-        content,
-        createdAt: serverTimestamp(),
-        read: false
-      });
-      // Sync in background to MongoDB
-      api.messages.send({
+      const res = await api.messages.send({
         recipientId: activePartner._id,
         channel: "dm",
         content,
-      }).catch(async (err) => {
-        // Delete message from Firestore if validation fails
-        try {
-          await deleteDoc(docRef);
-        } catch (dbErr) {
-          console.error("Failed to delete safety violation from Firestore:", dbErr);
-        }
-
-        if (err.violation) {
-          setSafetyWarning({
-            show: true,
-            type: err.violation.type,
-            warningNumber: err.violation.warningNumber,
-            isBanned: err.violation.isBanned,
-            message: err.message
-          });
-        }
+      });
+      const newMsg = res.data || res;
+      setMessages(prev => {
+        if (prev.some(m => m._id === newMsg._id)) return prev;
+        return [...prev, newMsg];
       });
       fetchPartners();
     } catch (err: any) {
-      alert(err.message || "Failed to send message");
+      if (err.violation) {
+        setSafetyWarning({
+          show: true,
+          type: err.violation.type,
+          warningNumber: err.violation.warningNumber,
+          isBanned: err.violation.isBanned,
+          message: err.message
+        });
+      } else {
+        alert(err.message || "Failed to send message");
+      }
     }
     setSendingMsg(false);
   };
@@ -437,37 +394,25 @@ export default function MessagesPage() {
     setSendingGroupMsg(true);
 
     try {
-      const docRef = await addDoc(collection(db, "group_messages"), {
-        groupId: activeGroup._id,
-        senderId: myId,
-        senderName: me?.name || "Player",
-        senderAvatar: me?.avatar || "",
-        senderRole: me?.role || "player",
-        content,
-        createdAt: serverTimestamp()
-      });
-      // Sync in background to MongoDB
-      api.groups.sendMessage(activeGroup._id, content).catch(async (err) => {
-        // Delete message from Firestore if validation fails
-        try {
-          await deleteDoc(docRef);
-        } catch (dbErr) {
-          console.error("Failed to delete safety violation from Firestore:", dbErr);
-        }
-
-        if (err.violation) {
-          setSafetyWarning({
-            show: true,
-            type: err.violation.type,
-            warningNumber: err.violation.warningNumber,
-            isBanned: err.violation.isBanned,
-            message: err.message
-          });
-        }
+      const res = await api.groups.sendMessage(activeGroup._id, content);
+      const newMsg = res.data || res;
+      setGroupMessages(prev => {
+        if (prev.some(m => m._id === newMsg._id)) return prev;
+        return [...prev, newMsg];
       });
       fetchGroups();
     } catch (err: any) {
-      alert(err.message || "Failed to send message");
+      if (err.violation) {
+        setSafetyWarning({
+          show: true,
+          type: err.violation.type,
+          warningNumber: err.violation.warningNumber,
+          isBanned: err.violation.isBanned,
+          message: err.message
+        });
+      } else {
+        alert(err.message || "Failed to send message");
+      }
     }
     setSendingGroupMsg(false);
   };
