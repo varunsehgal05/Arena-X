@@ -6,9 +6,30 @@ const otpManager = require('../utils/otpManager');
 const otpService = require('../utils/otpService');
 const rateLimiter = require('../utils/rateLimiter');
 const { AppError } = require('../utils/errorHandler');
+const { RefreshToken } = require('../models/index');
+
+const generateRefreshToken = async (userId) => {
+  const token = crypto.randomBytes(40).toString('hex');
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+  await RefreshToken.create({ token, user: userId.toString(), expiresAt });
+  return token;
+};
+
+const parseCookies = (cookieHeader) => {
+  const cookies = {};
+  if (!cookieHeader) return cookies;
+  cookieHeader.split(';').forEach(cookie => {
+    const parts = cookie.split('=');
+    if (parts[0]) {
+      cookies[parts[0].trim()] = (parts[1] || '').trim();
+    }
+  });
+  return cookies;
+};
 
 const signToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
+
 
 const normalizePhone = (phone) => {
   if (!phone) return [];
@@ -247,6 +268,13 @@ exports.register = async (req, res, next) => {
       isHighRisk: isHighRiskFlag
     });
     const token = signToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id);
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
 
     // Welcome alerts
     if (user.email) {
@@ -263,7 +291,7 @@ exports.register = async (req, res, next) => {
       );
     }
 
-    res.status(201).json({ success: true, token, user: { id: user._id, name: user.name, username: user.username, tag: user.tag, role: user.role } });
+    res.status(201).json({ success: true, token, refreshToken, user: { id: user._id, name: user.name, username: user.username, tag: user.tag, role: user.role } });
   } catch (err) {
     next(err);
   }
@@ -434,9 +462,17 @@ exports.login = async (req, res, next) => {
     }
 
     const token = signToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id);
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
     res.json({
       success: true,
       token,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -491,9 +527,17 @@ exports.verify2FA = async (req, res) => {
     }
 
     const token = signToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id);
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
     res.json({
       success: true,
       token,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -797,9 +841,73 @@ exports.logout = async (req, res, next) => {
     const tokenBlacklist = require('../utils/tokenBlacklist');
     await tokenBlacklist.blacklist(token, ttl > 0 ? ttl : 604800);
 
+    res.clearCookie('refreshToken');
+    const cookies = parseCookies(req.headers.cookie);
+    const refreshToken = cookies.refreshToken || req.body.refreshToken;
+    if (refreshToken) {
+      await RefreshToken.findOneAndUpdate({ token: refreshToken }, { isRevoked: true });
+    }
+
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (err) {
     next(err);
   }
 };
+
+// POST /api/auth/refresh
+exports.refreshToken = async (req, res, next) => {
+  try {
+    const cookies = parseCookies(req.headers.cookie);
+    const token = cookies.refreshToken || req.body.refreshToken;
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Refresh token is required' });
+    }
+
+    const refreshTokenDoc = await RefreshToken.findOne({ token });
+    if (!refreshTokenDoc) {
+      return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    }
+
+    // Reuse detection
+    if (refreshTokenDoc.isRevoked) {
+      await RefreshToken.deleteMany({ user: refreshTokenDoc.user });
+      res.clearCookie('refreshToken');
+      return res.status(401).json({ success: false, message: 'Security Alert: Refresh token reuse detected. All sessions invalidated.' });
+    }
+
+    if (new Date() > refreshTokenDoc.expiresAt) {
+      return res.status(401).json({ success: false, message: 'Expired refresh token' });
+    }
+
+    const accessToken = signToken(refreshTokenDoc.user);
+    const newRefreshToken = crypto.randomBytes(40).toString('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    refreshTokenDoc.isRevoked = true;
+    refreshTokenDoc.replacedBy = newRefreshToken;
+    await refreshTokenDoc.save();
+
+    await RefreshToken.create({
+      token: newRefreshToken,
+      user: refreshTokenDoc.user,
+      expiresAt
+    });
+
+    res.cookie('refreshToken', newRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({
+      success: true,
+      token: accessToken,
+      refreshToken: newRefreshToken
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 

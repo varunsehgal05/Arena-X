@@ -5,6 +5,8 @@ const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { WalletTransaction, Scrim, PaymentRequest, KycRecord, TransactionAudit } = require('../models/index');
 const { checkIdempotency } = require('../utils/transactions');
+const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
+
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -120,6 +122,16 @@ router.patch('/me', protect, async (req, res) => {
     const currentUser = await User.findById(req.user.id);
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
 
+    if (updates.avatar) {
+      const fileData = getBufferFromDataUri(updates.avatar);
+      if (fileData) {
+        const isValid = validateMagicBytes(fileData.buffer, ['png', 'jpg', 'jpeg']);
+        if (!isValid) {
+          return res.status(400).json({ success: false, message: 'Invalid file signature. Only PNG and JPEG images are allowed.' });
+        }
+      }
+    }
+
     if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
       updates.isEmailVerified = false;
     }
@@ -158,6 +170,16 @@ router.patch('/:id', protect, async (req, res) => {
 
     const currentUser = await User.findById(req.params.id);
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (updates.avatar) {
+      const fileData = getBufferFromDataUri(updates.avatar);
+      if (fileData) {
+        const isValid = validateMagicBytes(fileData.buffer, ['png', 'jpg', 'jpeg']);
+        if (!isValid) {
+          return res.status(400).json({ success: false, message: 'Invalid file signature. Only PNG and JPEG images are allowed.' });
+        }
+      }
+    }
 
     if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
       updates.isEmailVerified = false;

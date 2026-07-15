@@ -5,6 +5,18 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const Module = require('module');
+
+const originalRequire = Module.prototype.require;
+Module.prototype.require = function(id) {
+  if (id === 'mongoose') {
+    const parentFile = this.filename || '';
+    if (!parentFile.includes('mongoose-mock.js')) {
+      return originalRequire.call(this, path.join(__dirname, '../mongoose-mock'));
+    }
+  }
+  return originalRequire.apply(this, arguments);
+};
 
 process.env.PORT = '5001';
 process.env.MOCK_DB = 'true';

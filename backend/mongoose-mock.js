@@ -88,7 +88,7 @@ function isFieldDefinition(obj) {
 }
 
 function isNestedSchema(definition) {
-  if (!definition || typeof definition !== 'object') return false;
+  if (!definition || typeof definition !== 'object' || Array.isArray(definition)) return false;
   if (isFieldDefinition(definition)) return false;
   return Object.values(definition).some(isFieldDefinition);
 }

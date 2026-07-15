@@ -172,6 +172,14 @@ const AdminAuditLogSchema = new mongoose.Schema({
   details:        { type: String },
 }, { timestamps: true });
 
+const RefreshTokenSchema = new mongoose.Schema({
+  token:          { type: String, required: true, unique: true, index: true },
+  user:           { type: String, ref: 'User', required: true },
+  expiresAt:      { type: Date, required: true },
+  isRevoked:      { type: Boolean, default: false },
+  replacedBy:     { type: String },
+}, { timestamps: true });
+
 // ─── Database Indexes ───────────────────────────────────────────────
 // Message indexes for DM and clan chat queries
 MessageSchema.index({ sender: 1, recipient: 1, channel: 1 });
@@ -199,5 +207,7 @@ module.exports = {
   TransactionAudit:   mongoose.model('TransactionAudit', TransactionAuditSchema),
   KycRecord:          mongoose.model('KycRecord', KycRecordSchema),
   AdminAuditLog:      mongoose.model('AdminAuditLog', AdminAuditLogSchema),
+  RefreshToken:       mongoose.model('RefreshToken', RefreshTokenSchema),
   GroupChat:          require('./GroupChat'),
 };
+

@@ -15,6 +15,7 @@ import {
   onSnapshot, 
   getDocs, 
   updateDoc, 
+  deleteDoc,
   limit, 
   serverTimestamp 
 } from "firebase/firestore";
@@ -391,7 +392,7 @@ export default function MessagesPage() {
 
     try {
       const chatId = [myId, activePartner._id].sort().join("_");
-      await addDoc(collection(db, "dms"), {
+      const docRef = await addDoc(collection(db, "dms"), {
         chatId,
         senderId: myId,
         recipientId: activePartner._id,
@@ -404,7 +405,14 @@ export default function MessagesPage() {
         recipientId: activePartner._id,
         channel: "dm",
         content,
-      }).catch(err => {
+      }).catch(async (err) => {
+        // Delete message from Firestore if validation fails
+        try {
+          await deleteDoc(docRef);
+        } catch (dbErr) {
+          console.error("Failed to delete safety violation from Firestore:", dbErr);
+        }
+
         if (err.violation) {
           setSafetyWarning({
             show: true,
@@ -429,7 +437,7 @@ export default function MessagesPage() {
     setSendingGroupMsg(true);
 
     try {
-      await addDoc(collection(db, "group_messages"), {
+      const docRef = await addDoc(collection(db, "group_messages"), {
         groupId: activeGroup._id,
         senderId: myId,
         senderName: me?.name || "Player",
@@ -439,7 +447,14 @@ export default function MessagesPage() {
         createdAt: serverTimestamp()
       });
       // Sync in background to MongoDB
-      api.groups.sendMessage(activeGroup._id, content).catch(err => {
+      api.groups.sendMessage(activeGroup._id, content).catch(async (err) => {
+        // Delete message from Firestore if validation fails
+        try {
+          await deleteDoc(docRef);
+        } catch (dbErr) {
+          console.error("Failed to delete safety violation from Firestore:", dbErr);
+        }
+
         if (err.violation) {
           setSafetyWarning({
             show: true,

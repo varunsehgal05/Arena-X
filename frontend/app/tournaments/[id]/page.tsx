@@ -151,18 +151,29 @@ export default function TournamentDetailPage() {
     if (rawTournament.matches && rawTournament.matches.length > 0) {
       const roundsMap: Record<number, any[]> = {};
       rawTournament.matches.forEach((m: any) => {
-        if (!roundsMap[m.round]) roundsMap[m.round] = [];
-        roundsMap[m.round].push(m);
+        if (m && typeof m.round === "number") {
+          if (!roundsMap[m.round]) roundsMap[m.round] = [];
+          roundsMap[m.round].push(m);
+        }
       });
       // Sort matches inside each round by id or date to ensure stability
       Object.keys(roundsMap).forEach((r: any) => {
-        roundsMap[r].sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)));
+        const roundNum = Number(r);
+        if (!isNaN(roundNum) && roundsMap[roundNum]) {
+          roundsMap[roundNum].sort((a: any, b: any) => {
+            const idA = a?.id || a?._id || "";
+            const idB = b?.id || b?._id || "";
+            return String(idA).localeCompare(String(idB));
+          });
+        }
       });
-      return Object.keys(roundsMap).sort((a, b) => Number(a) - Number(b)).map(r => ({
-        roundNum: Number(r),
-        title: Number(r) === 3 ? "Semifinals" : Number(r) === 4 ? "Finals" : `Round ${r}`,
-        matches: roundsMap[Number(r)]
-      }));
+      return Object.keys(roundsMap)
+        .sort((a, b) => Number(a) - Number(b))
+        .map(r => ({
+          roundNum: Number(r),
+          title: Number(r) === 3 ? "Semifinals" : Number(r) === 4 ? "Finals" : `Round ${r}`,
+          matches: roundsMap[Number(r)] || []
+        }));
     }
 
     // Otherwise, generate/simulate a deterministic bracket tree from registered teams
@@ -242,8 +253,10 @@ export default function TournamentDetailPage() {
         const mRight = prevRoundMatches[i * 2 + 1];
 
         const getWinnerTeam = (m: any) => {
-          if (m.winnerId) {
-            return m.team1?.id === m.winnerId ? m.team1 : m.team2;
+          if (m && m.winnerId) {
+            const t1Id = m.team1?.id || m.team1?._id || "";
+            const t2Id = m.team2?.id || m.team2?._id || "";
+            return String(t1Id) === String(m.winnerId) ? m.team1 : m.team2;
           }
           return null;
         };
@@ -259,7 +272,11 @@ export default function TournamentDetailPage() {
           const seed = (team1.name.length + team2.name.length + r) % 2;
           if (rawTournament.status === "completed") {
             const isWinner = (tId: string) => {
-              const teamObj = teams.find((tObj: any) => String(tObj._id || tObj.id) === tId);
+              if (!tId) return false;
+              const teamObj = teams.find((tObj: any) => {
+                const teamObjId = tObj?._id || tObj?.id;
+                return teamObjId && String(teamObjId) === String(tId);
+              });
               return teamObj?.result === "win";
             };
             
@@ -636,7 +653,7 @@ export default function TournamentDetailPage() {
         `}</style>
         <div className="tourney-grid">
           {/* Main Content */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
               <div className="glass gradient-border" style={{ padding: 32, marginBottom: 20, position: "relative", overflow: "hidden" }}>
                 <div className="bg-radial-purple" style={{ position: "absolute", inset: 0 }} />

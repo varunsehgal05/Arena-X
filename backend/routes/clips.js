@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, authorize } = require('../middleware/auth');
 const { VideoPost } = require('../models/index');
+const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
 
 // @desc    Get all clips
 // @route   GET /api/clips
@@ -28,6 +29,15 @@ router.post('/', protect, async (req, res, next) => {
     if (!title || !videoUrl) {
       return res.status(400).json({ success: false, message: 'Please provide title and video url' });
     }
+
+    const fileData = getBufferFromDataUri(videoUrl);
+    if (fileData) {
+      const isValid = validateMagicBytes(fileData.buffer, ['mp4']);
+      if (!isValid) {
+        return res.status(400).json({ success: false, message: 'Invalid file signature. Only MP4 videos are allowed.' });
+      }
+    }
+
 
     const clip = await VideoPost.create({
       author: req.user._id,

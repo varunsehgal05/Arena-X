@@ -11,7 +11,8 @@ const {
   sendRegistrationOTP, 
   sendRegistrationMobileOTP,
   sendProfileEmailOTP,
-  verifyProfileEmailOTP
+  verifyProfileEmailOTP,
+  refreshToken
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
@@ -23,6 +24,7 @@ router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 router.post('/login', login);
 router.post('/verify-2fa', verify2FA);
 router.post('/logout', protect, logout);
+router.post('/refresh', refreshToken);
 router.get('/me', protect, getMe);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);

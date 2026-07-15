@@ -175,6 +175,12 @@ All requests must supply `Authorization: Bearer <JWT_TOKEN>` headers for private
 ### 6. Token Blacklisting on Logout
 *   Decodes Bearer tokens upon `POST /api/auth/logout` and records them into a Redis/in-memory blacklist set for their remaining TTL. The `protect` middleware blocks all subsequent requests containing blacklisted tokens.
 
+### 7. Planned Security & Architecture Hardening
+*   **Webhook Signature Verification**: Incoming payment/UPI/gateway webhooks will require cryptographic signature verification to prevent spoofed "payment succeeded" payloads.
+*   **Refresh Token Rotation (RTR) & Reuse Detection**: Refresh tokens will rotate on each use. If an old/used token is presented, all sessions for the user will be instantly revoked.
+*   **Magic-Byte File Validation**: File upload routes will validate files by examining magic bytes / signatures server-side rather than trusting user-provided mime-types and extensions.
+*   **Audit Logging Backend**: Implement immutable logging for admin actions (bans, refunds, role updates) showing actor ID, target user ID, and timestamp.
+
 ---
 
 ## 5. Verification Suite & Test Matrix
@@ -232,3 +238,12 @@ cd frontend && npm run test:dom
 - [ ] **B20** Lock wallet balance checks on backend to prevent negative values (`backend/routes/wallet.js`)
 - [ ] **B21** Validate recipient existence on message dispatch (`backend/routes/messages.js`)
 - [ ] **B23** Filter out deleted users from scrim posts list queries (`backend/routes/scrims.js`)
+- [ ] **B24** Webhook signature verification for UPI/payment gateways (`backend/routes/payments.js`)
+- [ ] **B25** Refresh token rotation & token reuse session-wipe detection (`backend/routes/auth.js`)
+- [ ] **B26** Magic-byte / file signature validation on file uploads (`backend/utils/fileValidator.js`)
+- [ ] **B27** Admin action audit logging backend (`backend/utils/auditLogger.js`)
+- [ ] **B28** Add Firebase rules lockdown SDK violation test (`backend/tests/firebaseRules.test.js`)
+- [ ] **B29** Add concurrent wallet withdrawal underflow test (`backend/tests/walletIsolation.test.js`)
+- [ ] **B30** Add tournament cancellation refund idempotency test (`backend/tests/tournamentRefunds.test.js`)
+- [ ] **B31** Add last remaining member clan disbandment test (`backend/tests/clanOrphans.test.js`)
+- [ ] **B32** Add multi-device banned user session revocation test (`backend/tests/sessionRevocation.test.js`)
