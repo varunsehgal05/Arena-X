@@ -55,6 +55,21 @@ router.get('/stats', adminOnly, async (req, res, next) => {
   }
 });
 
+// @desc    Get administrative audit logs
+// @route   GET /api/admin/audit-logs
+// @access  Private/Admin
+router.get('/audit-logs', adminOnly, async (req, res, next) => {
+  try {
+    const logs = await AdminAuditLog.find()
+      .populate('admin', 'name username')
+      .sort({ createdAt: -1 })
+      .limit(100);
+    res.json({ success: true, data: logs });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // @desc    Get all reports (disputes)
 // @route   GET /api/admin/reports
 // @access  Private/Admin
@@ -193,6 +208,38 @@ router.post('/users/:id/ban', adminOnly, async (req, res, next) => {
     await logAdminAction(req.user._id, banned ? 'BAN_USER' : 'UNBAN_USER', 'User', user._id, `Reason: ${reason || 'No reason provided'}`);
 
     res.json({ success: true, message: `User has been ${banned ? 'banned' : 'unbanned'}`, data: user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Revoke all active sessions/refresh tokens for a user
+// @route   POST /api/admin/users/:id/revoke-sessions
+// @access  Private/Admin
+router.post('/users/:id/revoke-sessions', adminOnly, async (req, res, next) => {
+  try {
+    const userId = req.params.id;
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const { RefreshToken } = require('../models/index');
+    await RefreshToken.updateMany({ user: userId.toString() }, { isRevoked: true });
+
+    try {
+      const db = require('../utils/db');
+      await db.query('DELETE FROM refresh_tokens WHERE "userId" = $1', [userId.toString()]);
+    } catch (pgErr) {
+      console.warn("PostgreSQL refresh token deletion failed:", pgErr.message);
+    }
+
+    const pusher = require('../utils/pusher');
+    await pusher.trigger(`private-user-${userId}`, 'force-logout', {
+      reason: 'Your sessions have been revoked by an administrator.'
+    });
+
+    await logAdminAction(req.user._id, 'REVOKE_SESSIONS', 'User', userId, 'Revoked all active sessions');
+
+    res.json({ success: true, message: 'Sessions successfully revoked' });
   } catch (err) {
     next(err);
   }

@@ -398,6 +398,9 @@ export const api = {
     getUsers: () => apiFetch<any[]>("/admin/users", { method: "GET" }),
     getCommunityPosts: () => apiFetch<any[]>("/admin/posts", { method: "GET" }),
     deleteCommunityPost: (postId: string) => apiFetch<any>(`/admin/posts/${postId}`, { method: "DELETE" }),
+    getAuditLogs: () => apiFetch<any[]>("/admin/audit-logs", { method: "GET" }),
+    revokeSessions: (userId: string) => apiFetch<any>(`/admin/users/${userId}/revoke-sessions`, { method: "POST" }),
+    deletePlayer: (userId: string) => apiFetch<any>(`/admin/users/${userId}`, { method: "DELETE" }),
   },
 
   communities: {

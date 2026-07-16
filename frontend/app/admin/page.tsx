@@ -75,6 +75,10 @@ export default function AdminPage() {
     () => api.clips.getAll(),
     { interval: 30000 }
   );
+  const { data: auditLogsData, refresh: refreshAuditLogs } = useLiveData(
+    () => api.admin.getAuditLogs(),
+    { interval: 30000 }
+  );
 
   const tournaments = tournamentsData ?? [];
   const allClans = allClansData ?? [];
@@ -84,6 +88,7 @@ export default function AdminPage() {
   const allUsers = allUsersData ?? [];
   const communityPosts = communityPostsData ?? [];
   const clips = clipsData ?? [];
+  const auditLogs = auditLogsData ?? [];
 
   const handleApproveCreator = async (userId: string, name: string) => {
     if (confirm(`Approve ${name} as an official content creator?`)) {
@@ -112,7 +117,7 @@ export default function AdminPage() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<"overview" | "requests" | "users" | "content">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "requests" | "users" | "content" | "audit">("overview");
   const [contentSubTab, setContentSubTab] = useState<"posts" | "clips">("posts");
 
   const [userQuery, setUserQuery] = useState("");
@@ -201,6 +206,35 @@ export default function AdminPage() {
         refreshAllUsers();
       } catch (err: any) {
         alert(err.message || "Failed to toggle ban status");
+      }
+    }
+  };
+
+  const handleRevokeSessions = async (userId: string, name: string) => {
+    if (confirm(`Are you sure you want to revoke all active sessions for ${name}?`)) {
+      try {
+        await api.admin.revokeSessions(userId);
+        alert(`Sessions revoked successfully for ${name}`);
+        refreshStats();
+        refreshAllUsers();
+      } catch (err: any) {
+        alert(err.message || "Failed to revoke sessions");
+      }
+    }
+  };
+
+  const handleDeletePlayer = async (userId: string, name: string) => {
+    if (confirm(`CRITICAL WARNING: Are you sure you want to completely delete user ${name} and cascade delete all their data? This action is IRREVERSIBLE.`)) {
+      try {
+        await api.admin.deletePlayer(userId);
+        alert(`User ${name} has been deleted from the database.`);
+        if (userQuery.trim()) {
+          setSearchResults(prev => prev.filter(u => u._id !== userId && u.id !== userId));
+        }
+        refreshStats();
+        refreshAllUsers();
+      } catch (err: any) {
+        alert(err.message || "Failed to delete user");
       }
     }
   };
@@ -297,6 +331,7 @@ export default function AdminPage() {
     refreshAllUsers();
     refreshCommunityPosts();
     refreshClips();
+    refreshAuditLogs();
   };
 
   const labelStyle = {
@@ -344,7 +379,8 @@ export default function AdminPage() {
             { id: "overview", label: "Overview", icon: Shield },
             { id: "requests", label: "Requests & Payments", icon: CreditCard },
             { id: "users", label: "Users & Violations", icon: Users },
-            { id: "content", label: "Content Moderation", icon: FileText }
+            { id: "content", label: "Content Moderation", icon: FileText },
+            { id: "audit", label: "Audit Logs", icon: FileText }
           ] as const).map(tab => (
             <button
               key={tab.id}
@@ -623,7 +659,11 @@ export default function AdminPage() {
                         </div>
                         {user.banned && user.bannedReason && <div style={{ fontSize: "0.75rem", color: "#f87171", marginTop: 4 }}>Reason: {user.bannedReason}</div>}
                       </div>
-                      <button onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)} className="btn-ghost btn-sm" style={{ background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)", color: user.banned ? "#4ade80" : "#ef4444", borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>{user.banned ? "Unban" : "Ban User"}</button>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)} className="btn-ghost btn-sm" style={{ background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)", color: user.banned ? "#4ade80" : "#ef4444", borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>{user.banned ? "Unban" : "Ban User"}</button>
+                        <button onClick={() => handleRevokeSessions(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(188,19,254,0.1)", color: "var(--purple-glow)", borderColor: "rgba(188,19,254,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Revoke Sessions</button>
+                        <button onClick={() => handleDeletePlayer(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Delete Account</button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -724,18 +764,44 @@ export default function AdminPage() {
                           {user.warnings}
                         </td>
                         <td style={{ padding: "10px 16px" }}>
-                          <button
-                            onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)}
-                            style={{
-                              background: "transparent",
-                              border: "none",
-                              color: user.banned ? "#4ade80" : "#ef4444",
-                              cursor: "pointer",
-                              fontWeight: 600
-                            }}
-                          >
-                            {user.banned ? "Unban" : "Ban"}
-                          </button>
+                          <div style={{ display: "flex", gap: 12 }}>
+                            <button
+                              onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)}
+                              style={{
+                                background: "transparent",
+                                border: "none",
+                                color: user.banned ? "#4ade80" : "#ef4444",
+                                cursor: "pointer",
+                                fontWeight: 600
+                              }}
+                            >
+                              {user.banned ? "Unban" : "Ban"}
+                            </button>
+                            <button
+                              onClick={() => handleRevokeSessions(user._id || user.id, user.name)}
+                              style={{
+                                background: "transparent",
+                                border: "none",
+                                color: "var(--purple-glow)",
+                                cursor: "pointer",
+                                fontWeight: 600
+                              }}
+                            >
+                              Revoke
+                            </button>
+                            <button
+                              onClick={() => handleDeletePlayer(user._id || user.id, user.name)}
+                              style={{
+                                background: "transparent",
+                                border: "none",
+                                color: "#ef4444",
+                                cursor: "pointer",
+                                fontWeight: 600
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -854,6 +920,71 @@ export default function AdminPage() {
                 </div>
               </div>
             )}
+          </motion.div>
+        )}
+
+        {/* ==================== AUDIT LOGS TAB ==================== */}
+        {activeTab === "audit" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>🛡️ Administrative Audit Logs</h2>
+              <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Chronological log of admin actions</span>
+            </div>
+            <div className="glass" style={{ overflow: "hidden" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.8rem" }}>
+                <thead>
+                  <tr style={{ background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Admin</th>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Action</th>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Target Type</th>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Target ID</th>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Details</th>
+                    <th style={{ padding: "12px 16px", color: "var(--outline)" }}>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.length === 0 && (
+                    <tr>
+                      <td colSpan={6} style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No administrative actions logged yet</td>
+                    </tr>
+                  )}
+                  {auditLogs.map((log: any) => (
+                    <tr key={log._id || log.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                      <td style={{ padding: "14px 16px" }}>
+                        <div style={{ fontWeight: 600 }}>{log.admin?.name || "System"}</div>
+                        <div style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{log.admin?.username || "system"}</div>
+                      </td>
+                      <td style={{ padding: "14px 16px" }}>
+                        <span style={{
+                          textTransform: "capitalize",
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          background: log.action.includes("BAN") ? "rgba(239,68,68,0.15)" : log.action.includes("SEND") || log.action.includes("APPROVE") ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.04)",
+                          color: log.action.includes("BAN") ? "#f87171" : log.action.includes("SEND") || log.action.includes("APPROVE") ? "#4ade80" : "inherit",
+                          fontFamily: "var(--font-data)",
+                          fontSize: "0.7rem",
+                          fontWeight: 600
+                        }}>
+                          {log.action}
+                        </span>
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "var(--outline)" }}>
+                        {log.targetType}
+                      </td>
+                      <td style={{ padding: "14px 16px", fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)" }}>
+                        {log.targetId}
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "#fff", maxWidth: 250, wordBreak: "break-all" }}>
+                        {log.details || "—"}
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "var(--outline)" }}>
+                        {log.createdAt ? new Date(log.createdAt).toLocaleString("en-IN") : "Just now"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </motion.div>
         )}
       </div>
