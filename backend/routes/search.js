@@ -8,7 +8,7 @@ const { z } = require('zod');
 
 const searchSchema = z.object({
   q: z.string().max(100, "Search query is too long").default(''),
-  type: z.enum(['all', 'clan', 'people', 'pro', 'creator']).default('all'),
+  type: z.enum(['all', 'clan', 'people', 'pro', 'creator', 'user']).default('all'),
   limit: z.preprocess((val) => Number(val) || 30, z.number().int().min(1).max(50).default(30))
 });
 
@@ -55,7 +55,7 @@ router.get('/', async (req, res) => {
       }
     }
 
-    if (type === 'all' || type === 'people' || type === 'pro' || type === 'creator') {
+    if (type === 'all' || type === 'people' || type === 'pro' || type === 'creator' || type === 'user') {
       const userQuery = {
         $or: [{ name: regex }, { username: regex }, { tag: regex }],
         banned: { $ne: true },
@@ -65,7 +65,7 @@ router.get('/', async (req, res) => {
         userQuery['stats.wins'] = { $gte: 50 };
       } else if (type === 'creator') {
         userQuery.isCreator = true;
-      } else if (type === 'people') {
+      } else if (type === 'people' || type === 'user') {
         userQuery.isCreator = { $ne: true };
       }
 
@@ -81,7 +81,7 @@ router.get('/', async (req, res) => {
           itemType = 'pro';
         }
 
-        if (type !== 'all' && itemType !== type) continue;
+        if (type !== 'all' && type !== 'user' && itemType !== type) continue;
 
         if (itemType === 'creator') {
           results.push({
