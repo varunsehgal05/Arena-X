@@ -1,7 +1,7 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2 } from "lucide-react";
+import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2, Phone, PhoneOff, Video, Mic, MicOff, Volume2, VolumeX, PhoneCall } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -12,6 +12,8 @@ import {
   cardTap,
   fadeUpVariants
 } from "@/lib/animations";
+import { getCachedMessages, setCachedMessages, clearCachedMessages } from "@/lib/chatCache";
+import { patchCacheWithIncomingMessage } from "@/lib/chatCacheSync";
 
 function getMe(): any {
   if (typeof window === "undefined") return null;
@@ -52,7 +54,7 @@ export default function MessagesPage() {
   } | null>(null);
 
   // Tabs
-  const [sidebarTab, setSidebarTab] = useState<"dms" | "groups">("dms");
+  const [sidebarTab, setSidebarTab] = useState<"dms" | "groups" | "global">("dms");
   const [chatTab, setChatTab] = useState<"all" | "requests">("all");
 
   // DMs States
@@ -73,6 +75,13 @@ export default function MessagesPage() {
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [groupMsgsLoading, setGroupMsgsLoading] = useState(false);
 
+  // Global Chat States
+  const [activeGlobalSlot, setActiveGlobalSlot] = useState<string>("general");
+  const [globalMessages, setGlobalMessages] = useState<any[]>([]);
+  const [globalMsgInput, setGlobalMsgInput] = useState("");
+  const [globalMsgsLoading, setGlobalMsgsLoading] = useState(false);
+  const [sendingGlobalMsg, setSendingGlobalMsg] = useState(false);
+
   // Create Group Modal
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
@@ -89,6 +98,38 @@ export default function MessagesPage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+
+  // Call System States
+  const [callState, setCallState] = useState<"idle" | "calling" | "incoming" | "active">("idle");
+  const [callType, setCallType] = useState<"voice" | "video">("voice");
+  const [callId, setCallId] = useState<string | null>(null);
+  const [callPartner, setCallPartner] = useState<any>(null);
+  const [callDuration, setCallDuration] = useState(0);
+  const [activeGroupCall, setActiveGroupCall] = useState<any>(null);
+  const [callMuted, setCallMuted] = useState(false);
+  const [callSpeaker, setCallSpeaker] = useState(true);
+  const [addUserModalOpen, setAddUserModalOpen] = useState(false);
+  const [addUserSearchQuery, setAddUserSearchQuery] = useState("");
+  const [addUserSearchResults, setAddUserSearchResults] = useState<any[]>([]);
+  const [addUserSearchLoading, setAddUserSearchLoading] = useState(false);
+
+  useEffect(() => {
+    let timer: any = null;
+    if (callState === "active" || activeGroupCall) {
+      timer = setInterval(() => {
+        setCallDuration(prev => prev + 1);
+      }, 1000);
+    } else {
+      setCallDuration(0);
+    }
+    return () => clearInterval(timer);
+  }, [callState, activeGroupCall]);
+
+  const formatDuration = (seconds: number) => {
+    const mm = Math.floor(seconds / 60).toString().padStart(2, "0");
+    const ss = (seconds % 60).toString().padStart(2, "0");
+    return `${mm}:${ss}`;
+  };
 
   useEffect(() => {
     setOptionsOpen(false);
@@ -231,12 +272,21 @@ export default function MessagesPage() {
     if (!myId || !activePartner || sidebarTab !== "dms") return;
 
     let active = true;
-    setMsgsLoading(true);
+    const channelId = `dm:${activePartner._id}`;
+    const cached = getCachedMessages<any[]>(channelId);
+    if (cached) {
+      setMessages(cached);
+      setMsgsLoading(false);
+    } else {
+      setMsgsLoading(true);
+    }
 
     api.messages.getDm(activePartner._id)
       .then(data => {
         if (active) {
-          setMessages(Array.isArray(data) ? data : []);
+          const fetched = Array.isArray(data) ? data : [];
+          setMessages(fetched);
+          setCachedMessages(channelId, fetched);
           setMsgsLoading(false);
         }
       })
@@ -258,12 +308,21 @@ export default function MessagesPage() {
     if (!myId || !activeGroup || sidebarTab !== "groups") return;
 
     let active = true;
-    setGroupMsgsLoading(true);
+    const channelId = `group:${activeGroup._id}`;
+    const cached = getCachedMessages<any[]>(channelId);
+    if (cached) {
+      setGroupMessages(cached);
+      setGroupMsgsLoading(false);
+    } else {
+      setGroupMsgsLoading(true);
+    }
 
     api.groups.getMessages(activeGroup._id)
       .then(data => {
         if (active) {
-          setGroupMessages(Array.isArray(data) ? data : []);
+          const fetched = Array.isArray(data) ? data : [];
+          setGroupMessages(fetched);
+          setCachedMessages(channelId, fetched);
           setGroupMsgsLoading(false);
         }
       })
@@ -276,6 +335,80 @@ export default function MessagesPage() {
       active = false;
     };
   }, [myId, activeGroup, sidebarTab]);
+
+  // ─── Fetch Global Chat history ───
+  useEffect(() => {
+    if (!myId || sidebarTab !== "global" || !activeGlobalSlot) return;
+
+    let active = true;
+    const channelId = `global:${activeGlobalSlot}`;
+    const cached = getCachedMessages<any[]>(channelId);
+    if (cached) {
+      setGlobalMessages(cached);
+      setGlobalMsgsLoading(false);
+    } else {
+      setGlobalMsgsLoading(true);
+    }
+
+    api.messages.getGlobal(activeGlobalSlot)
+      .then(data => {
+        if (active) {
+          const fetched = Array.isArray(data) ? data : [];
+          setGlobalMessages(fetched);
+          setCachedMessages(channelId, fetched);
+          setGlobalMsgsLoading(false);
+        }
+      })
+      .catch(err => {
+        console.error("Failed to fetch global messages:", err);
+        if (active) setGlobalMsgsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [myId, activeGlobalSlot, sidebarTab]);
+
+  // ─── Pusher Listener for Global Chat ───
+  useEffect(() => {
+    if (!myId || sidebarTab !== "global" || !activeGlobalSlot) return;
+
+    const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY || "90534c3c45de5357aa9a";
+    const pusherCluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "ap2";
+    let pusherInstance: any = null;
+    let channel: any = null;
+
+    import("pusher-js").then(({ default: Pusher }) => {
+      pusherInstance = new Pusher(pusherKey, {
+        cluster: pusherCluster,
+        authEndpoint: `${process.env.NEXT_PUBLIC_API_URL || "https://arena-x-pn24.onrender.com/api"}/pusher/auth`,
+        auth: {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`
+          }
+        }
+      });
+
+      channel = pusherInstance.subscribe(`global-chat-${activeGlobalSlot}`);
+
+      channel.bind("message-received", (data: any) => {
+        const newMsg = data.message;
+        if (newMsg && newMsg.channel === "global" && newMsg.game === activeGlobalSlot) {
+          setGlobalMessages(prev => {
+            if (prev.some(m => m._id === newMsg._id)) return prev;
+            return [...prev, newMsg];
+          });
+        }
+      });
+    });
+
+    return () => {
+      if (channel && pusherInstance) {
+        channel.unbind_all();
+        pusherInstance.unsubscribe(`global-chat-${activeGlobalSlot}`);
+      }
+    };
+  }, [myId, sidebarTab, activeGlobalSlot]);
 
   // ─── Pusher Listener for Real-Time Messages ───
   useEffect(() => {
@@ -304,20 +437,33 @@ export default function MessagesPage() {
         const msgChannel = data.channel || newMsg.channel || "dm";
 
         if (msgChannel === "dm") {
-          if (activePartner && (newMsg.sender?._id === activePartner._id || newMsg.sender === activePartner._id)) {
+          const partnerId = newMsg.sender?._id === myId || newMsg.sender === myId
+            ? newMsg.recipient?._id || newMsg.recipient
+            : newMsg.sender?._id || newMsg.sender;
+
+          if (activePartner && activePartner._id === partnerId) {
             setMessages(prev => {
               if (prev.some(m => m._id === newMsg._id)) return prev;
-              return [...prev, newMsg];
+              const next = [...prev, newMsg];
+              setCachedMessages(`dm:${partnerId}`, next);
+              return next;
             });
             api.messages.read(activePartner._id).catch(() => {});
+          } else {
+            patchCacheWithIncomingMessage(newMsg, myId, activePartner ? `dm:${activePartner._id}` : null);
           }
           fetchPartners();
         } else if (msgChannel === "group") {
-          if (activeGroup && newMsg.group === activeGroup._id) {
+          const gId = newMsg.group?._id || newMsg.group;
+          if (activeGroup && activeGroup._id === gId) {
             setGroupMessages(prev => {
               if (prev.some(m => m._id === newMsg._id)) return prev;
-              return [...prev, newMsg];
+              const next = [...prev, newMsg];
+              setCachedMessages(`group:${gId}`, next);
+              return next;
             });
+          } else {
+            patchCacheWithIncomingMessage(newMsg, myId, activeGroup ? `group:${activeGroup._id}` : null);
           }
           fetchGroups();
         }
@@ -337,6 +483,90 @@ export default function MessagesPage() {
           );
         }
       });
+
+      // 1:1 Calling Events
+      channel.bind("call-initiated", (data: any) => {
+        setCallId(data.callId);
+        setCallType(data.type);
+        setCallPartner(data.initiator);
+        setCallState("incoming");
+      });
+
+      channel.bind("call-accepted", (data: any) => {
+        setCallState("active");
+        fetchPartners();
+      });
+
+      channel.bind("call-declined", (data: any) => {
+        setCallState("idle");
+        setCallId(null);
+        setCallPartner(null);
+        alert("Call declined");
+        fetchPartners();
+      });
+
+      channel.bind("call-ended", (data: any) => {
+        setCallState("idle");
+        setCallId(null);
+        setCallPartner(null);
+        fetchPartners();
+      });
+
+      channel.bind("call-escalated", (data: any) => {
+        const { groupId, activeCall, group } = data;
+        setCallState("idle");
+        setCallId(null);
+        setCallPartner(null);
+        setActiveGroupCall({
+          ...activeCall,
+          groupId
+        });
+        setActiveGroup(group);
+        setSidebarTab("groups");
+        fetchGroups();
+      });
+
+      // Group Calling Events
+      channel.bind("group-call-initiated", (data: any) => {
+        const { groupId, activeCall } = data;
+        setGroups(prev => prev.map(g => g._id === groupId ? { ...g, activeCall } : g));
+        if (activeGroup && activeGroup._id === groupId) {
+          setActiveGroup(prev => ({ ...prev, activeCall }));
+        }
+      });
+
+      channel.bind("group-call-member-joined", (data: any) => {
+        const { groupId, activeCall } = data;
+        setGroups(prev => prev.map(g => g._id === groupId ? { ...g, activeCall } : g));
+        if (activeGroup && activeGroup._id === groupId) {
+          setActiveGroup(prev => ({ ...prev, activeCall }));
+        }
+        if (activeGroupCall && activeGroupCall.groupId === groupId) {
+          setActiveGroupCall(activeCall);
+        }
+      });
+
+      channel.bind("group-call-member-left", (data: any) => {
+        const { groupId, activeCall } = data;
+        setGroups(prev => prev.map(g => g._id === groupId ? { ...g, activeCall } : g));
+        if (activeGroup && activeGroup._id === groupId) {
+          setActiveGroup(prev => ({ ...prev, activeCall }));
+        }
+        if (activeGroupCall && activeGroupCall.groupId === groupId) {
+          setActiveGroupCall(activeCall);
+        }
+      });
+
+      channel.bind("group-call-ended", (data: any) => {
+        const { groupId } = data;
+        setGroups(prev => prev.map(g => g._id === groupId ? { ...g, activeCall: null } : g));
+        if (activeGroup && activeGroup._id === groupId) {
+          setActiveGroup(prev => ({ ...prev, activeCall: null }));
+        }
+        if (activeGroupCall && activeGroupCall.groupId === groupId) {
+          setActiveGroupCall(null);
+        }
+      });
     });
 
     return () => {
@@ -345,12 +575,122 @@ export default function MessagesPage() {
         pusherInstance.unsubscribe(`private-user-${myId}`);
       }
     };
-  }, [myId, activePartner, activeGroup, fetchPartners, fetchGroups]);
+  }, [myId, activePartner, activeGroup, fetchPartners, fetchGroups, activeGroupCall]);
 
   // ─── Scroll to bottom ─────────────────────────────────────────────────────
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, groupMessages]);
+  }, [messages, groupMessages, globalMessages]);
+
+  // ─── Call Handlers ──────────────────────────────────────────────────────────
+  const initiateCall = async (type: "voice" | "video") => {
+    if (!activePartner) return;
+    try {
+      setCallState("calling");
+      setCallType(type);
+      setCallPartner({
+        _id: activePartner._id,
+        name: activePartner.name,
+        avatar: activePartner.avatar,
+        username: activePartner.username
+      });
+      const res = await api.messages.initiateDmCall(activePartner._id, type);
+      if (res && res.callId) {
+        setCallId(res.callId);
+      }
+    } catch (err: any) {
+      setCallState("idle");
+      setCallId(null);
+      setCallPartner(null);
+      alert(err.message || "Failed to initiate call");
+    }
+  };
+
+  const acceptCall = async () => {
+    if (!callPartner || !callId) return;
+    try {
+      await api.messages.acceptDmCall(callPartner._id, callId);
+      setCallState("active");
+      if (activePartner && activePartner._id === callPartner._id) {
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to accept call");
+    }
+  };
+
+  const declineCall = async () => {
+    if (!callPartner || !callId) return;
+    try {
+      await api.messages.declineDmCall(callPartner._id, callId);
+      setCallState("idle");
+      setCallId(null);
+      setCallPartner(null);
+      if (activePartner && activePartner._id === callPartner._id) {
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to decline call");
+    }
+  };
+
+  const endCall = async () => {
+    if (!callPartner || !callId) return;
+    try {
+      await api.messages.endDmCall(callPartner._id, callId);
+      setCallState("idle");
+      setCallId(null);
+      setCallPartner(null);
+      if (activePartner && activePartner._id === callPartner._id) {
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to end call");
+    }
+  };
+
+  const startGroupCall = async (type: "voice" | "video") => {
+    if (!activeGroup) return;
+    try {
+      const res = await api.groups.initiateGroupCall(activeGroup._id, type);
+      if (res && res.activeCall) {
+        setActiveGroupCall({
+          ...res.activeCall,
+          groupId: activeGroup._id
+        });
+        fetchGroups();
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to start group call");
+    }
+  };
+
+  const joinGroupCall = async () => {
+    if (!activeGroup || !activeGroup.activeCall) return;
+    try {
+      const res = await api.groups.joinGroupCall(activeGroup._id);
+      if (res && res.activeCall) {
+        setActiveGroupCall({
+          ...res.activeCall,
+          groupId: activeGroup._id
+        });
+        fetchGroups();
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to join group call");
+    }
+  };
+
+  const leaveGroupCall = async () => {
+    if (!activeGroupCall) return;
+    try {
+      await api.groups.leaveGroupCall(activeGroupCall.groupId);
+      setActiveGroupCall(null);
+      fetchGroups();
+    } catch (err: any) {
+      alert(err.message || "Failed to leave group call");
+    }
+  };
 
   // ─── Send message ─────────────────────────────────────────────────────────
   const sendMessage = async () => {
@@ -359,6 +699,30 @@ export default function MessagesPage() {
     setMsgInput("");
     setSendingMsg(true);
 
+    const optimisticId = `optimistic-${Date.now()}`;
+    const sender = {
+      _id: myId,
+      name: currentUser?.name || me?.name || "Me",
+      username: currentUser?.username || me?.username || "me",
+      avatar: currentUser?.avatar || me?.avatar || "",
+      tag: currentUser?.tag || me?.tag || "",
+      role: currentUser?.role || me?.role || "player",
+    };
+    const optimisticMsg = {
+      _id: optimisticId,
+      sender,
+      content,
+      createdAt: new Date().toISOString(),
+      channel: "dm",
+      recipient: activePartner._id,
+      sending: true,
+    };
+
+    const channelId = `dm:${activePartner._id}`;
+    setMessages(prev => [...prev, optimisticMsg]);
+    const currentCached = getCachedMessages<any[]>(channelId) || [];
+    setCachedMessages(channelId, [...currentCached, optimisticMsg]);
+
     try {
       const res = await api.messages.send({
         recipientId: activePartner._id,
@@ -366,12 +730,21 @@ export default function MessagesPage() {
         content,
       });
       const newMsg = res.data || res;
-      setMessages(prev => {
-        if (prev.some(m => m._id === newMsg._id)) return prev;
-        return [...prev, newMsg];
-      });
+      setMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.map(m => m._id === optimisticId ? newMsg : m)
+      );
       fetchPartners();
     } catch (err: any) {
+      setMessages(prev => prev.filter(m => m._id !== optimisticId));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.filter(m => m._id !== optimisticId)
+      );
+
       if (err.violation) {
         setSafetyWarning({
           show: true,
@@ -393,15 +766,48 @@ export default function MessagesPage() {
     setGroupMsgInput("");
     setSendingGroupMsg(true);
 
+    const optimisticId = `optimistic-${Date.now()}`;
+    const sender = {
+      _id: myId,
+      name: currentUser?.name || me?.name || "Me",
+      username: currentUser?.username || me?.username || "me",
+      avatar: currentUser?.avatar || me?.avatar || "",
+      tag: currentUser?.tag || me?.tag || "",
+      role: currentUser?.role || me?.role || "player",
+    };
+    const optimisticMsg = {
+      _id: optimisticId,
+      sender,
+      content,
+      createdAt: new Date().toISOString(),
+      channel: "group",
+      group: activeGroup._id,
+      sending: true,
+    };
+
+    const channelId = `group:${activeGroup._id}`;
+    setGroupMessages(prev => [...prev, optimisticMsg]);
+    const currentCached = getCachedMessages<any[]>(channelId) || [];
+    setCachedMessages(channelId, [...currentCached, optimisticMsg]);
+
     try {
       const res = await api.groups.sendMessage(activeGroup._id, content);
       const newMsg = res.data || res;
-      setGroupMessages(prev => {
-        if (prev.some(m => m._id === newMsg._id)) return prev;
-        return [...prev, newMsg];
-      });
+      setGroupMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.map(m => m._id === optimisticId ? newMsg : m)
+      );
       fetchGroups();
     } catch (err: any) {
+      setGroupMessages(prev => prev.filter(m => m._id !== optimisticId));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.filter(m => m._id !== optimisticId)
+      );
+
       if (err.violation) {
         setSafetyWarning({
           show: true,
@@ -417,6 +823,68 @@ export default function MessagesPage() {
     setSendingGroupMsg(false);
   };
 
+  const sendGlobalMessage = async () => {
+    if (!globalMsgInput.trim() || !activeGlobalSlot || sendingGlobalMsg) return;
+    const content = globalMsgInput.trim();
+    setGlobalMsgInput("");
+    setSendingGlobalMsg(true);
+
+    const optimisticId = `optimistic-${Date.now()}`;
+    const sender = {
+      _id: myId,
+      name: currentUser?.name || me?.name || "Me",
+      username: currentUser?.username || me?.username || "me",
+      avatar: currentUser?.avatar || me?.avatar || "",
+      tag: currentUser?.tag || me?.tag || "",
+      role: currentUser?.role || me?.role || "player",
+    };
+    const optimisticMsg = {
+      _id: optimisticId,
+      sender,
+      content,
+      createdAt: new Date().toISOString(),
+      channel: "global",
+      game: activeGlobalSlot,
+      sending: true,
+    };
+
+    const channelId = `global:${activeGlobalSlot}`;
+    setGlobalMessages(prev => [...prev, optimisticMsg]);
+    const currentCached = getCachedMessages<any[]>(channelId) || [];
+    setCachedMessages(channelId, [...currentCached, optimisticMsg]);
+
+    try {
+      const res = await api.messages.sendGlobal(content, activeGlobalSlot);
+      const newMsg = res.data || res;
+      setGlobalMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.map(m => m._id === optimisticId ? newMsg : m)
+      );
+    } catch (err: any) {
+      setGlobalMessages(prev => prev.filter(m => m._id !== optimisticId));
+      const freshCached = getCachedMessages<any[]>(channelId) || [];
+      setCachedMessages(
+        channelId,
+        freshCached.filter(m => m._id !== optimisticId)
+      );
+
+      if (err.violation) {
+        setSafetyWarning({
+          show: true,
+          type: err.violation.type,
+          warningNumber: err.violation.warningNumber,
+          isBanned: err.violation.isBanned,
+          message: err.message
+        });
+      } else {
+        alert(err.message || "Failed to send message");
+      }
+    }
+    setSendingGlobalMsg(false);
+  };
+
   // ─── Search users ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!searchQuery.trim()) { setSearchResults([]); return; }
@@ -430,6 +898,58 @@ export default function MessagesPage() {
     }, 300);
     return () => clearTimeout(t);
   }, [searchQuery, myId]);
+
+  useEffect(() => {
+    if (!addUserSearchQuery.trim()) { setAddUserSearchResults([]); return; }
+    setAddUserSearchLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const data = await api.users.search(addUserSearchQuery, 10);
+        setAddUserSearchResults((Array.isArray(data) ? data : []).filter((u: any) => u._id !== myId));
+      } catch {}
+      setAddUserSearchLoading(false);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [addUserSearchQuery, myId]);
+
+  const handleAddUserToCall = async (user: any) => {
+    if (!user) return;
+    try {
+      if (callState === "active" && callId && callPartner) {
+        // Escalate 1:1 call to group call
+        const res = await api.messages.addUserToCall(callId, callPartner._id, user._id);
+        if (res && res.groupId) {
+          setCallState("idle");
+          setCallId(null);
+          setCallPartner(null);
+          setActiveGroupCall({
+            ...res.activeCall,
+            groupId: res.groupId
+          });
+          setActiveGroup(res.group);
+          setSidebarTab("groups");
+          await fetchGroups();
+          setAddUserModalOpen(false);
+          setAddUserSearchQuery("");
+        }
+      } else if (activeGroupCall) {
+        // Add to active group call
+        const res = await api.groups.addUserToCall(activeGroupCall.groupId, user._id);
+        if (res && res.activeCall) {
+          setActiveGroupCall({
+            ...res.activeCall,
+            groupId: activeGroupCall.groupId
+          });
+          await fetchGroups();
+          alert(`Added ${user.name} to group call`);
+          setAddUserModalOpen(false);
+          setAddUserSearchQuery("");
+        }
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to add user to call");
+    }
+  };
 
   const startChatWith = (user: any) => {
     setActivePartner(user);
@@ -465,41 +985,43 @@ export default function MessagesPage() {
           <div>
             <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Communications</h1>
             <p style={{ margin: "4px 0 0", color: "var(--outline)", fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>
-              Direct messaging and Group chats
+              Direct messaging, Group chats, and Global chats
             </p>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              onClick={() => {
-                if (!isVerified) {
-                  alert("Verification Required: You must verify both your email and mobile number in your Profile before using the chat system.");
-                  return;
-                }
-                if (sidebarTab === "groups") setCreateGroupOpen(true);
-                else setSearchOpen(true);
-              }}
-              className="btn-primary btn-sm"
-              style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <Plus size={14} /> {sidebarTab === "groups" ? "Create Group" : "New Message"}
-            </button>
-            {sidebarTab === "groups" && (
+          {sidebarTab !== "global" && (
+            <div style={{ display: "flex", gap: 10 }}>
               <button
                 onClick={() => {
                   if (!isVerified) {
                     alert("Verification Required: You must verify both your email and mobile number in your Profile before using the chat system.");
                     return;
                   }
-                  setJoinInviteCode("");
-                  setJoinGroupOpen(true);
+                  if (sidebarTab === "groups") setCreateGroupOpen(true);
+                  else setSearchOpen(true);
                 }}
-                className="btn-ghost btn-sm"
-                style={{ borderColor: "rgba(0,238,252,0.3)", color: "var(--cyan-glow)" }}
+                className="btn-primary btn-sm"
+                style={{ display: "flex", alignItems: "center", gap: 6 }}
               >
-                Join with Invite Code
+                <Plus size={14} /> {sidebarTab === "groups" ? "Create Group" : "New Message"}
               </button>
-            )}
-          </div>
+              {sidebarTab === "groups" && (
+                <button
+                  onClick={() => {
+                    if (!isVerified) {
+                      alert("Verification Required: You must verify both your email and mobile number in your Profile before using the chat system.");
+                      return;
+                    }
+                    setJoinInviteCode("");
+                    setJoinGroupOpen(true);
+                  }}
+                  className="btn-ghost btn-sm"
+                  style={{ borderColor: "rgba(0,238,252,0.3)", color: "var(--cyan-glow)" }}
+                >
+                  Join with Invite Code
+                </button>
+              )}
+            </div>
+          )}
         </motion.div>
 
         {/* Create Group Modal */}
@@ -626,7 +1148,7 @@ export default function MessagesPage() {
         <div className="glass" style={{ display: "flex", height: 560, overflow: "hidden", borderRadius: 14 }}>
           {/* Left Panel: Sidebar list */}
           <div style={{ width: 280, borderRight: "1px solid rgba(188,19,254,0.1)", display: "flex", flexDirection: "column", flexShrink: 0 }}>
-            {/* Tab Selector: DMs vs Groups */}
+            {/* Tab Selector: DMs vs Groups vs Global */}
             <div style={{ display: "flex", background: "rgba(0,0,0,0.2)", borderBottom: "1px solid rgba(188,19,254,0.08)" }}>
               <button
                 onClick={() => setSidebarTab("dms")}
@@ -634,10 +1156,10 @@ export default function MessagesPage() {
                   flex: 1, padding: "12px 0", background: "transparent", border: "none",
                   borderBottom: sidebarTab === "dms" ? "2px solid var(--purple)" : "2px solid transparent",
                   color: sidebarTab === "dms" ? "#fff" : "var(--outline)",
-                  fontFamily: "var(--font-headline)", fontSize: "0.8rem", fontWeight: 700, cursor: "pointer",
+                  fontFamily: "var(--font-headline)", fontSize: "0.75rem", fontWeight: 750, cursor: "pointer",
                 }}
               >
-                Direct Messages
+                Direct
               </button>
               <button
                 onClick={() => setSidebarTab("groups")}
@@ -645,10 +1167,21 @@ export default function MessagesPage() {
                   flex: 1, padding: "12px 0", background: "transparent", border: "none",
                   borderBottom: sidebarTab === "groups" ? "2px solid var(--cyan-glow)" : "2px solid transparent",
                   color: sidebarTab === "groups" ? "#fff" : "var(--outline)",
-                  fontFamily: "var(--font-headline)", fontSize: "0.8rem", fontWeight: 700, cursor: "pointer",
+                  fontFamily: "var(--font-headline)", fontSize: "0.75rem", fontWeight: 750, cursor: "pointer",
                 }}
               >
-                Group Chats
+                Groups
+              </button>
+              <button
+                onClick={() => setSidebarTab("global")}
+                style={{
+                  flex: 1, padding: "12px 0", background: "transparent", border: "none",
+                  borderBottom: sidebarTab === "global" ? "2px solid #3b82f6" : "2px solid transparent",
+                  color: sidebarTab === "global" ? "#fff" : "var(--outline)",
+                  fontFamily: "var(--font-headline)", fontSize: "0.75rem", fontWeight: 750, cursor: "pointer",
+                }}
+              >
+                Global
               </button>
             </div>
 
@@ -724,7 +1257,7 @@ export default function MessagesPage() {
                       })}
                   </motion.div>
                 </>
-              ) : (
+              ) : sidebarTab === "groups" ? (
                 <>
                   {groupsLoading && <div style={{ textAlign: "center", padding: 32, color: "var(--outline)", fontSize: "0.8rem" }}><Loader2 size={20} style={{ animation: "spin 1s linear infinite", marginBottom: 8 }} /><br />Loading groups...</div>}
                   {!groupsLoading && groups.length === 0 && <div style={{ textAlign: "center", padding: 32 }}><Users size={28} color="var(--outline)" style={{ marginBottom: 10, opacity: 0.5 }} /><p style={{ color: "var(--outline)", fontSize: "0.8rem", margin: 0 }}>No group chats.</p></div>}
@@ -754,6 +1287,49 @@ export default function MessagesPage() {
                     })}
                   </motion.div>
                 </>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  {[
+                    { id: "general", name: "All Games", icon: "🌐", active: true },
+                    { id: "codm", name: "CODM", icon: "🎯", active: true },
+                    { id: "freefire", name: "Free Fire", icon: "🔥", active: false },
+                    { id: "bgmi", name: "BGMI", icon: "🪖", active: false },
+                    { id: "valorant", name: "Valorant", icon: "⚔️", active: false },
+                    { id: "pubgm", name: "PUBG Mobile", icon: "🎖️", active: false },
+                    { id: "apexm", name: "Apex Mobile", icon: "🦅", active: false }
+                  ].map(slot => {
+                    const isActive = activeGlobalSlot === slot.id;
+                    return (
+                      <motion.div
+                        key={slot.id}
+                        whileHover={{ background: slot.active ? "rgba(255,255,255,0.05)" : "transparent" }}
+                        onClick={() => {
+                          if (!slot.active) return;
+                          setActiveGlobalSlot(slot.id);
+                        }}
+                        style={{
+                          padding: "12px 14px", display: "flex", gap: 10, alignItems: "center",
+                          cursor: slot.active ? "pointer" : "default",
+                          opacity: slot.active ? 1 : 0.4,
+                          background: isActive ? "rgba(255,255,255,0.08)" : "transparent",
+                          borderLeft: isActive ? "2px solid #3b82f6" : "2px solid transparent",
+                        }}
+                      >
+                        <span style={{ fontSize: "1.2rem" }}>{slot.icon}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2" }}>
+                            {slot.name}
+                          </div>
+                          {!slot.active && (
+                            <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
+                              Coming Soon
+                            </span>
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
@@ -775,6 +1351,25 @@ export default function MessagesPage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>{activePartner.name}</div>
                       <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>@{activePartner.username}</div>
+                    </div>
+                    {/* Call Actions */}
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        onClick={() => initiateCall("voice")}
+                        className="btn-ghost"
+                        style={{ padding: 6, borderRadius: "50%", borderColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+                        title="Voice Call"
+                      >
+                        <Phone size={18} color="var(--purple-glow)" />
+                      </button>
+                      <button
+                        onClick={() => initiateCall("video")}
+                        className="btn-ghost"
+                        style={{ padding: 6, borderRadius: "50%", borderColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+                        title="Video Call"
+                      >
+                        <Video size={18} color="var(--purple-glow)" />
+                      </button>
                     </div>
                     {/* WhatsApp-style Options Menu */}
                     <div style={{ position: "relative" }}>
@@ -859,7 +1454,13 @@ export default function MessagesPage() {
                       const senderId = m.sender?._id || m.sender;
                       const isMine = senderId === myId;
                       return (
-                        <div key={m._id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}>
+                        <motion.div
+                          key={m._id}
+                          initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                          animate={{ opacity: m.sending ? 0.6 : 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                          style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}
+                        >
                           <div style={{
                             maxWidth: "70%",
                             padding: "10px 14px",
@@ -892,7 +1493,7 @@ export default function MessagesPage() {
                               )}
                             </div>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                     <div ref={messagesEndRef} />
@@ -921,7 +1522,7 @@ export default function MessagesPage() {
                   )}
                 </>
               )
-            ) : (
+            ) : sidebarTab === "groups" ? (
               // ─── Group Chats View ───
               !activeGroup ? (
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
@@ -941,6 +1542,48 @@ export default function MessagesPage() {
                         <button onClick={() => { navigator.clipboard.writeText(activeGroup.inviteCode); alert("Invite code copied!"); }} style={{ background: "transparent", border: "none", cursor: "pointer", marginLeft: 6, color: "var(--outline)" }} title="Copy invite code"><Copy size={10} /></button>
                       </div>
                     </div>
+                    {/* Group Call Actions */}
+                    {activeGroup.activeCall ? (
+                      <button
+                        onClick={joinGroupCall}
+                        className="btn-primary"
+                        style={{
+                          background: "var(--green-glow, #22c55e)",
+                          color: "#fff",
+                          padding: "6px 12px",
+                          borderRadius: 8,
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          cursor: "pointer"
+                        }}
+                      >
+                        <PhoneCall size={12} />
+                        Join Call ({activeGroup.activeCall.participants?.length || 0})
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => startGroupCall("voice")}
+                        className="btn-ghost"
+                        style={{
+                          borderColor: "rgba(0, 238, 252, 0.3)",
+                          color: "var(--cyan-glow)",
+                          padding: "6px 12px",
+                          borderRadius: 8,
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          cursor: "pointer"
+                        }}
+                      >
+                        <PhoneCall size={12} />
+                        Start Call
+                      </button>
+                    )}
                     {/* Leave Group Action */}
                     <button onClick={() => handleLeaveGroup(activeGroup._id)} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(248,113,113,0.3)", color: "#f87171" }} title="Leave Group"><LogOut size={14} /></button>
                   </div>
@@ -964,7 +1607,13 @@ export default function MessagesPage() {
                       }
 
                       return (
-                        <div key={m._id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}>
+                        <motion.div
+                          key={m._id}
+                          initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                          animate={{ opacity: m.sending ? 0.6 : 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                          style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}
+                        >
                           <div style={{
                             maxWidth: "70%",
                             padding: "10px 14px",
@@ -990,7 +1639,7 @@ export default function MessagesPage() {
                               {timeAgo(m.createdAt)}
                             </div>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                     <div ref={messagesEndRef} />
@@ -1007,6 +1656,102 @@ export default function MessagesPage() {
                     <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", gap: 10 }}>
                       <input value={groupMsgInput} onChange={e => setGroupMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGroupMessage()} placeholder={`Message in ${activeGroup.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
                       <button onClick={sendGroupMessage} disabled={!groupMsgInput.trim() || sendingGroupMsg} className="btn-primary btn-sm" style={{ background: "var(--cyan-glow)", color: "#000" }}>{sendingGroupMsg ? "..." : <Send size={14} />}</button>
+                    </div>
+                  )}
+                </>
+              )
+            ) : (
+              // ─── Global Chat View ───
+              !activeGlobalSlot ? (
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
+                  <MessageSquare size={48} color="var(--outline)" style={{ opacity: 0.3 }} />
+                  <h3 style={{ margin: "0 0 8px", color: "#e2e2e2", fontSize: "1rem" }}>Select a global chat</h3>
+                </div>
+              ) : (
+                <>
+                  {/* Global Chat Header */}
+                  <div style={{ padding: "12px 18px", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.05)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem" }}>
+                      {activeGlobalSlot === "general" ? "🌐" : "🎯"}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>
+                        {activeGlobalSlot === "general" ? "All Games Chat" : "CODM Chat"}
+                      </div>
+                      <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>
+                        Global chat for {activeGlobalSlot === "general" ? "all games" : "Call of Duty: Mobile"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Global Message Stream */}
+                  <div style={{ flex: 1, overflowY: "auto", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+                    {globalMsgsLoading && <div style={{ textAlign: "center", padding: 20, color: "var(--outline)" }}>Loading messages...</div>}
+                    {!globalMsgsLoading && globalMessages.length === 0 && (
+                      <div style={{ textAlign: "center", padding: 20, color: "var(--outline)", fontSize: "0.8rem" }}>
+                        No messages yet. Say hello!
+                      </div>
+                    )}
+                    {globalMessages.map(m => {
+                      const senderId = m.sender?._id || m.sender;
+                      const isMine = senderId === myId;
+                      const senderName = m.sender?.name || "Player";
+                      const role = m.sender?.role || "player";
+                      const avatar = m.sender?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(senderName)}&background=bc13fe&color=fff`;
+
+                      return (
+                        <motion.div
+                          key={m._id}
+                          initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                          animate={{ opacity: m.sending ? 0.6 : 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                          style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}
+                        >
+                          {!isMine && (
+                            <img src={avatar} alt={senderName} style={{ width: 28, height: 28, borderRadius: "50%", alignSelf: "flex-end", objectFit: "cover" }} />
+                          )}
+                          <div style={{
+                            maxWidth: "70%",
+                            padding: "10px 14px",
+                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                            background: isMine ? "linear-gradient(135deg, #3b82f6, #1d4ed8)" : "rgba(30, 30, 38, 0.85)",
+                            border: isMine ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: "#ffffff",
+                            fontSize: "0.85rem",
+                            boxShadow: isMine ? "0 4px 12px rgba(59, 130, 246, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
+                          }}>
+                            {!isMine && (
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                                <span style={{ fontWeight: 700, fontSize: "0.75rem", color: "var(--cyan-glow)" }}>{senderName}</span>
+                                <span style={{ fontSize: "0.55rem", fontWeight: 700, padding: "1px 4px", borderRadius: 3, background: `${getRoleColor(role)}18`, color: getRoleColor(role) }}>{getRoleBadge(role)}</span>
+                              </div>
+                            )}
+                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                            <div style={{
+                              fontSize: "0.65rem",
+                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                              marginTop: 6
+                            }}>
+                              {timeAgo(m.createdAt)}
+                            </div>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Global Input Block */}
+                  {!isVerified ? (
+                    <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
+                      <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
+                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: 10 }}>
+                      <input value={globalMsgInput} onChange={e => setGlobalMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGlobalMessage()} placeholder={`Message in global chat...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
+                      <button onClick={sendGlobalMessage} disabled={!globalMsgInput.trim() || sendingGlobalMsg} className="btn-primary btn-sm" style={{ background: "#3b82f6", color: "#fff" }}>{sendingGlobalMsg ? "..." : <Send size={14} />}</button>
                     </div>
                   )}
                 </>
@@ -1067,6 +1812,460 @@ export default function MessagesPage() {
                 >
                   {safetyWarning.isBanned ? "Exit to Login" : "I Understand"}
                 </button>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* Call Overlay Modal (Direct DMs / Groups) */}
+        <AnimatePresence>
+          {((callState !== "idle" && callPartner) || activeGroupCall) && (
+            <>
+              {callState !== "incoming" && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  style={{
+                    position: "fixed",
+                    inset: 0,
+                    background: "rgba(10, 10, 12, 0.8)",
+                    zIndex: 250,
+                    backdropFilter: "blur(14px)"
+                  }}
+                />
+              )}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: callState === "incoming" ? -100 : "-35%" }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  y: callState === "incoming" ? 0 : "-50%",
+                  boxShadow: callState === "incoming" || callState === "calling"
+                    ? [
+                        "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)",
+                        "0 15px 40px rgba(0,0,0,0.6), 0 0 25px rgba(188, 19, 254, 0.5)",
+                        "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)"
+                      ]
+                    : "0 25px 60px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.1)"
+                }}
+                exit={{ opacity: 0, scale: 0.9, y: callState === "incoming" ? -100 : "-35%" }}
+                transition={{
+                  y: { type: "spring", stiffness: 300, damping: 25 },
+                  boxShadow: { repeat: Infinity, duration: 2, ease: "easeInOut" }
+                }}
+                style={{
+                  position: "fixed",
+                  top: callState === "incoming" ? 24 : "50%",
+                  left: "50%",
+                  x: "-50%",
+                  width: activeGroupCall || (callState === "active" && callType === "video") ? 640 : 400,
+                  background: "rgba(20, 20, 25, 0.85)",
+                  border: "1px solid rgba(188,19,254,0.3)",
+                  borderRadius: 20,
+                  padding: 28,
+                  zIndex: 251,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center"
+                }}
+              >
+                {/* Outgoing or Incoming Call View */}
+                {!activeGroupCall && callState !== "active" && (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+                    <div style={{ position: "relative", marginBottom: 24 }}>
+                      <motion.div
+                        animate={{ scale: [1, 1.4, 1], opacity: [0.6, 0, 0.6] }}
+                        transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                        style={{
+                          position: "absolute",
+                          inset: -12,
+                          borderRadius: "50%",
+                          background: callState === "calling" ? "rgba(188, 19, 254, 0.25)" : "rgba(34, 197, 94, 0.25)"
+                        }}
+                      />
+                      <img
+                        src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                        alt={callPartner.name}
+                        style={{ width: 110, height: 110, borderRadius: "50%", border: "3px solid var(--purple)", objectFit: "cover", position: "relative", zIndex: 1 }}
+                      />
+                    </div>
+
+                    <h3 style={{ margin: "0 0 4px", fontSize: "1.35rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)" }}>{callPartner.name}</h3>
+                    <p style={{ margin: "0 0 24px", fontSize: "0.8rem", color: "var(--outline)" }}>@{callPartner.username}</p>
+
+                    <div style={{ fontSize: "0.95rem", color: "#e2e2e2", marginBottom: 36, fontWeight: 500, letterSpacing: "0.03em" }}>
+                      {callState === "calling" ? "Calling..." : `Incoming ${callType} call...`}
+                    </div>
+
+                    <div style={{ display: "flex", gap: 20 }}>
+                      {callState === "incoming" && (
+                        <button
+                          onClick={acceptCall}
+                          style={{
+                            background: "#22c55e",
+                            color: "#fff",
+                            border: "none",
+                            width: 60,
+                            height: 60,
+                            borderRadius: "50%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            boxShadow: "0 8px 20px rgba(34,197,94,0.3)"
+                          }}
+                          title="Accept Call"
+                        >
+                          <Phone size={24} />
+                        </button>
+                      )}
+                      <button
+                        onClick={callState === "calling" ? () => endCall() : declineCall}
+                        style={{
+                          background: "#ef4444",
+                          color: "#fff",
+                          border: "none",
+                          width: 60,
+                          height: 60,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          boxShadow: "0 8px 20px rgba(239,68,68,0.3)"
+                        }}
+                        title={callState === "calling" ? "Cancel Call" : "Decline Call"}
+                      >
+                        <PhoneOff size={24} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Active 1:1 Call View */}
+                {!activeGroupCall && callState === "active" && (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+                    {callType === "video" ? (
+                      /* Premium Simulated Video Streams */
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, width: "100%", height: 260, marginBottom: 24 }}>
+                        {/* Remote Video */}
+                        <div style={{ position: "relative", background: "linear-gradient(45deg, #1f122e, #0f1c24)", borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <img
+                            src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                            alt={callPartner.name}
+                            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", opacity: 0.6, border: "2px solid var(--purple)" }}
+                          />
+                          <div style={{ position: "absolute", bottom: 12, left: 12, fontSize: "0.75rem", background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 6, color: "#fff" }}>
+                            {callPartner.name} (Remote)
+                          </div>
+                          {/* Animated grid filter overlay to look premium */}
+                          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(rgba(188,19,254,0.05) 50%, rgba(0,0,0,0.2) 50%)", backgroundSize: "100% 4px", pointerEvents: "none" }} />
+                        </div>
+                        {/* Local Video */}
+                        <div style={{ position: "relative", background: "linear-gradient(45deg, #0f1c24, #1f122e)", borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <img
+                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            alt="Me"
+                            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", opacity: 0.6, border: "2px solid var(--cyan-glow)" }}
+                          />
+                          <div style={{ position: "absolute", bottom: 12, left: 12, fontSize: "0.75rem", background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 6, color: "#fff" }}>
+                            You
+                          </div>
+                          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(rgba(0,238,252,0.05) 50%, rgba(0,0,0,0.2) 50%)", backgroundSize: "100% 4px", pointerEvents: "none" }} />
+                        </div>
+                      </div>
+                    ) : (
+                      /* Premium Voice Call View with audio bars */
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
+                        <div style={{ display: "flex", gap: 32, alignItems: "center", marginBottom: 24 }}>
+                          <img
+                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            alt="Me"
+                            style={{ width: 70, height: 70, borderRadius: "50%", border: "2.5px solid var(--cyan-glow)", objectFit: "cover" }}
+                          />
+                          {/* Animated voice bars */}
+                          <div style={{ display: "flex", gap: 4, alignItems: "center", height: 30 }}>
+                            {[1, 2, 3, 4, 5, 4, 3, 2, 1].map((x, idx) => (
+                              <motion.div
+                                key={idx}
+                                animate={{ height: [10, 30, 10] }}
+                                transition={{ repeat: Infinity, duration: 1 + (idx * 0.1), ease: "easeInOut" }}
+                                style={{ width: 3, background: "var(--purple-glow)", borderRadius: 1.5 }}
+                              />
+                            ))}
+                          </div>
+                          <img
+                            src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                            alt={callPartner.name}
+                            style={{ width: 70, height: 70, borderRadius: "50%", border: "2.5px solid var(--purple)", objectFit: "cover" }}
+                          />
+                        </div>
+                        <h3 style={{ margin: "0 0 4px", fontSize: "1.2rem", color: "#fff" }}>{callPartner.name}</h3>
+                        <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--outline)" }}>Direct {callType} call active</p>
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: "1.1rem", fontFamily: "var(--font-data)", color: "var(--cyan-glow)", marginBottom: 32, fontWeight: 700 }}>
+                      {formatDuration(callDuration)}
+                    </div>
+
+                    {/* Controls Bar */}
+                    <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                      <button
+                        onClick={() => setCallMuted(!callMuted)}
+                        style={{
+                          background: callMuted ? "#ef4444" : "rgba(255,255,255,0.06)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          transition: "all 0.2s"
+                        }}
+                        title={callMuted ? "Unmute Mic" : "Mute Mic"}
+                      >
+                        {callMuted ? <MicOff size={20} /> : <Mic size={20} />}
+                      </button>
+                      <button
+                        onClick={() => endCall()}
+                        style={{
+                          background: "#ef4444",
+                          color: "#fff",
+                          border: "none",
+                          width: 56,
+                          height: 56,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          boxShadow: "0 8px 20px rgba(239,68,68,0.3)"
+                        }}
+                        title="End Call"
+                      >
+                        <PhoneOff size={22} />
+                      </button>
+                      <button
+                        onClick={() => setCallSpeaker(!callSpeaker)}
+                        style={{
+                          background: !callSpeaker ? "rgba(255,255,255,0.06)" : "rgba(34,197,94,0.15)",
+                          color: !callSpeaker ? "#fff" : "#22c55e",
+                          border: !callSpeaker ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(34,197,94,0.3)",
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          transition: "all 0.2s"
+                        }}
+                        title="Toggle Speaker"
+                      >
+                        {callSpeaker ? <Volume2 size={20} /> : <VolumeX size={20} />}
+                      </button>
+                      <button
+                        onClick={() => setAddUserModalOpen(true)}
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          transition: "all 0.2s"
+                        }}
+                        title="Add Player"
+                      >
+                        <Plus size={20} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Group Call View */}
+                {activeGroupCall && (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+                    <h3 style={{ margin: "0 0 4px", fontSize: "1.25rem", color: "#fff", fontFamily: "var(--font-headline)" }}>{activeGroup?.name}</h3>
+                    <p style={{ margin: "0 0 24px", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>Active Group Call</p>
+
+                    {/* Participant Grid */}
+                    <div style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))",
+                      gap: 16,
+                      width: "100%",
+                      maxHeight: 280,
+                      overflowY: "auto",
+                      background: "rgba(0,0,0,0.2)",
+                      borderRadius: 14,
+                      padding: 16,
+                      marginBottom: 24,
+                      border: "1px solid rgba(255,255,255,0.04)"
+                    }}>
+                      {/* Self participant */}
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                        <div style={{ position: "relative" }}>
+                          <img
+                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            alt="You"
+                            style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid var(--cyan-glow)", objectFit: "cover" }}
+                          />
+                          <span style={{ position: "absolute", bottom: 0, right: 0, width: 12, height: 12, borderRadius: "50%", background: "#22c55e", border: "2px solid #14161a" }} />
+                        </div>
+                        <span style={{ fontSize: "0.75rem", color: "#fff", fontWeight: 600, textAlign: "center", width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>You</span>
+                      </div>
+
+                      {/* Other participants */}
+                      {(activeGroup?.members || [])
+                        .filter((m: any) => (m._id || m.id) !== myId && activeGroupCall.participants?.includes((m._id || m.id)?.toString()))
+                        .map((m: any) => (
+                          <div key={m._id || m.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                            <div style={{ position: "relative" }}>
+                              <img
+                                src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=bc13fe&color=fff`}
+                                alt={m.name}
+                                style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid var(--purple)", objectFit: "cover" }}
+                              />
+                              <span style={{ position: "absolute", bottom: 0, right: 0, width: 12, height: 12, borderRadius: "50%", background: "#22c55e", border: "2px solid #14161a" }} />
+                            </div>
+                            <span style={{ fontSize: "0.75rem", color: "#e2e2e2", fontWeight: 500, textAlign: "center", width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
+                          </div>
+                        ))}
+                    </div>
+
+                    <div style={{ fontSize: "1.1rem", fontFamily: "var(--font-data)", color: "var(--cyan-glow)", marginBottom: 28, fontWeight: 700 }}>
+                      {formatDuration(callDuration)}
+                    </div>
+
+                    {/* Group Call Controls */}
+                    <div style={{ display: "flex", gap: 16 }}>
+                      <button
+                        onClick={() => setCallMuted(!callMuted)}
+                        style={{
+                          background: callMuted ? "#ef4444" : "rgba(255,255,255,0.06)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer"
+                        }}
+                        title={callMuted ? "Unmute Mic" : "Mute Mic"}
+                      >
+                        {callMuted ? <MicOff size={20} /> : <Mic size={20} />}
+                      </button>
+                      <button
+                        onClick={leaveGroupCall}
+                        style={{
+                          background: "#ef4444",
+                          color: "#fff",
+                          border: "none",
+                          padding: "0 24px",
+                          height: 48,
+                          borderRadius: 24,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          fontWeight: 700,
+                          fontSize: "0.85rem",
+                          cursor: "pointer",
+                          boxShadow: "0 8px 20px rgba(239,68,68,0.3)"
+                        }}
+                      >
+                        <PhoneOff size={16} /> Disconnect
+                      </button>
+                      <button
+                        onClick={() => setAddUserModalOpen(true)}
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.1)",
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          transition: "all 0.2s"
+                        }}
+                        title="Add Player"
+                      >
+                        <Plus size={20} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* Add User to Call Modal */}
+        <AnimatePresence>
+          {addUserModalOpen && (
+            <>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setAddUserModalOpen(false); setAddUserSearchQuery(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 300 }} />
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{
+                position: "fixed", top: "20%", left: "50%", transform: "translateX(-50%)",
+                width: 420, background: "#14161a", border: "1px solid rgba(188,19,254,0.3)",
+                borderRadius: 14, padding: 24, zIndex: 301, boxShadow: "0 20px 60px rgba(0,0,0,0.8)"
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                  <h3 style={{ margin: 0, fontFamily: "var(--font-headline)", fontSize: "1rem", color: "#e2e2e2" }}>Add Player to Call</h3>
+                  <button onClick={() => { setAddUserModalOpen(false); setAddUserSearchQuery(""); }} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
+                </div>
+                <div style={{ position: "relative", marginBottom: 12 }}>
+                  <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
+                  <input
+                    autoFocus
+                    value={addUserSearchQuery}
+                    onChange={e => setAddUserSearchQuery(e.target.value)}
+                    placeholder="Search by name or username..."
+                    style={{
+                      width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(188,19,254,0.2)",
+                      borderRadius: 8, padding: "10px 12px 10px 34px", color: "#e2e2e2", fontSize: "0.875rem", outline: "none", boxSizing: "border-box"
+                    }}
+                  />
+                  {addUserSearchLoading && <Loader2 size={14} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)", animation: "spin 1s linear infinite" }} />}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
+                  {addUserSearchQuery && addUserSearchResults.length === 0 && !addUserSearchLoading && <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 20 }}>No users found for &quot;{addUserSearchQuery}&quot;</div>}
+                  {!addUserSearchQuery && <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.75rem", padding: 20 }}>Type a name or username to search players</div>}
+                  {addUserSearchResults.map(u => (
+                    <button
+                      key={u._id}
+                      onClick={() => handleAddUserToCall(u)}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 12, padding: "10px 12px",
+                        background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)",
+                        borderRadius: 8, cursor: "pointer", textAlign: "left", transition: "all 0.2s", width: "100%"
+                      }}
+                      onMouseEnter={e => (e.currentTarget.style.background = "rgba(188,19,254,0.08)")}
+                      onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                    >
+                      <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt={u.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "#e2e2e2" }}>{u.name}</div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>@{u.username} • {u.tag}</div>
+                      </div>
+                      <span style={{ fontSize: "0.6rem", fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: `${getRoleColor(u.role)}18`, border: `1px solid ${getRoleColor(u.role)}40`, color: getRoleColor(u.role), fontFamily: "var(--font-data)" }}>{getRoleBadge(u.role)}</span>
+                    </button>
+                  ))}
+                </div>
               </motion.div>
             </>
           )}

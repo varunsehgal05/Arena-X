@@ -910,4 +910,67 @@ exports.refreshToken = async (req, res, next) => {
   }
 };
 
+// POST /api/auth/google
+exports.googleLogin = async (req, res, next) => {
+  try {
+    const { email, name } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required from Google' });
+    }
+
+    let user = await User.findOne({ email: email.toLowerCase() });
+    
+    if (!user) {
+      // Create new user
+      let username = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+      let existingUser = await User.findOne({ username });
+      if (existingUser) {
+        username = `${username}_${crypto.randomInt(100, 999)}`;
+      }
+
+      // Generate random safe password
+      const randomPassword = crypto.randomBytes(16).toString('hex');
+
+      user = await User.create({
+        name: name || username,
+        username,
+        email: email.toLowerCase(),
+        password: randomPassword,
+        isEmailVerified: true
+      });
+    }
+
+    if (user.banned) {
+      return res.status(403).json({ success: false, message: 'Account banned' });
+    }
+
+    const token = signToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id);
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+
+    res.json({
+      success: true,
+      token,
+      refreshToken,
+      user: {
+        id: user._id,
+        name: user.name,
+        username: user.username,
+        tag: user.tag,
+        role: user.role,
+        avatar: user.avatar,
+        walletBalance: user.walletBalance,
+        twoFactorEnabled: user.twoFactorEnabled
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 

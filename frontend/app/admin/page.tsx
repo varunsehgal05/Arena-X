@@ -1,6 +1,7 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import { tabContentVariants } from "@/lib/animations";
 import {
   ShieldAlert,
   Users,
@@ -23,13 +24,21 @@ import {
   AlertTriangle,
   FileText
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { formatINR } from "@/lib/config";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 
 export default function AdminPage() {
     if (typeof window !== 'undefined') window.confirm = () => true;
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  useEffect(() => {
+    const local = localStorage.getItem("user");
+    if (local) {
+      setCurrentUser(JSON.parse(local));
+    }
+  }, []);
+
   const { data: stats, loading: statsLoading, refresh: refreshStats } = useLiveData(
     () => api.admin.getStats(),
     
@@ -132,12 +141,18 @@ export default function AdminPage() {
   const reports = reportsData ?? [];
   const clans = clansData ?? [];
 
-  const platformStats = useMemo(() => [
-    { label: "Active Users", val: stats?.activeUsers?.toLocaleString?.() ?? stats?.activeUsers ?? "—", icon: Users, col: "var(--cyan)" },
-    { label: "Pending Disputes", val: String(stats?.pendingDisputes ?? "—"), icon: ShieldAlert, col: "var(--purple)" },
-    { label: "Clans Registered", val: String(stats?.registeredClans ?? "—"), icon: Award, col: "var(--cyan)" },
-    { label: "Pending Payments", val: String(stats?.pendingPayments ?? "—"), icon: CreditCard, col: "#fbbf24" },
-  ], [stats]);
+  const platformStats = useMemo(() => {
+    const list = [
+      { label: "Active Users", val: stats?.activeUsers?.toLocaleString?.() ?? stats?.activeUsers ?? "—", icon: Users, col: "var(--cyan)" },
+      { label: "Pending Disputes", val: String(stats?.pendingDisputes ?? "—"), icon: ShieldAlert, col: "var(--purple)" },
+      { label: "Clans Registered", val: String(stats?.registeredClans ?? "—"), icon: Award, col: "var(--cyan)" },
+      { label: "Pending Payments", val: String(stats?.pendingPayments ?? "—"), icon: CreditCard, col: "#fbbf24" },
+    ];
+    if (currentUser?.role === "sub_admin") {
+      return list.filter(item => item.label !== "Pending Payments");
+    }
+    return list;
+  }, [stats, currentUser]);
 
   const resolveReport = async (id: string, action: string) => {
     await api.admin.resolveReport(id, action);
@@ -375,23 +390,28 @@ export default function AdminPage() {
 
         {/* Tab Buttons */}
         <div style={{ display: "flex", gap: 10, borderBottom: "1px solid rgba(255,255,255,0.08)", marginBottom: 28, paddingBottom: 2 }}>
-          {([
-            { id: "overview", label: "Overview", icon: Shield },
-            { id: "requests", label: "Requests & Payments", icon: CreditCard },
-            { id: "users", label: "Users & Violations", icon: Users },
-            { id: "content", label: "Content Moderation", icon: FileText },
-            { id: "audit", label: "Audit Logs", icon: FileText }
-          ] as const).map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 20px",
-                background: activeTab === tab.id ? "rgba(0,238,252,0.1)" : "transparent",
-                color: activeTab === tab.id ? "var(--cyan-glow)" : "var(--outline)",
+          {(() => {
+            const items = [
+              { id: "overview", label: "Overview", icon: Shield },
+              { id: "requests", label: "Requests & Payments", icon: CreditCard },
+              { id: "users", label: "Users & Violations", icon: Users },
+              { id: "content", label: "Content Moderation", icon: FileText },
+              { id: "audit", label: "Audit Logs", icon: FileText }
+            ] as const;
+            const filtered = currentUser?.role === "sub_admin"
+              ? items.filter(item => item.id !== "requests")
+              : items;
+            return filtered.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 20px",
+                  background: activeTab === tab.id ? "rgba(0,238,252,0.1)" : "transparent",
+                  color: activeTab === tab.id ? "var(--cyan-glow)" : "var(--outline)",
                 border: "none",
                 borderBottom: `2px solid ${activeTab === tab.id ? "var(--cyan)" : "transparent"}`,
                 cursor: "pointer",
@@ -405,12 +425,20 @@ export default function AdminPage() {
               <tab.icon size={14} />
               {tab.label}
             </button>
-          ))}
+            ));
+          })()}
         </div>
 
-        {/* ==================== OVERVIEW TAB ==================== */}
-        {activeTab === "overview" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        <AnimatePresence mode="wait">
+          {/* ==================== OVERVIEW TAB ==================== */}
+          {activeTab === "overview" && (
+            <motion.div
+              key="overview"
+              variants={tabContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
             {/* Stats Cards */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 18, marginBottom: 28 }}>
               {platformStats.map((stat, i) => (
@@ -504,12 +532,19 @@ export default function AdminPage() {
                 </div>
               </div>
             </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
 
-        {/* ==================== REQUESTS & PAYMENTS TAB ==================== */}
-        {activeTab === "requests" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 24 }}>
+          {/* ==================== REQUESTS & PAYMENTS TAB ==================== */}
+          {activeTab === "requests" && currentUser?.role !== "sub_admin" && (
+            <motion.div
+              key="requests"
+              variants={tabContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 24 }}
+            >
             {/* Left Column: Payments */}
             <div>
               <div style={{ marginBottom: 16 }}>
@@ -629,12 +664,19 @@ export default function AdminPage() {
                 </div>
               </div>
             </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
 
-        {/* ==================== USERS & VIOLATIONS TAB ==================== */}
-        {activeTab === "users" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 28 }}>
+          {/* ==================== USERS & VIOLATIONS TAB ==================== */}
+          {activeTab === "users" && (
+            <motion.div
+              key="users"
+              variants={tabContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              style={{ display: "grid", gridTemplateColumns: "1fr", gap: 28 }}
+            >
             {/* Quick Warning / Ban Search */}
             <div className="glass" style={{ padding: 24 }}>
               <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 16, marginTop: 0 }}>User Warning & Ban Management</h2>
@@ -809,12 +851,18 @@ export default function AdminPage() {
                 </table>
               </div>
             </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
 
-        {/* ==================== CONTENT MODERATION TAB ==================== */}
-        {activeTab === "content" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          {/* ==================== CONTENT MODERATION TAB ==================== */}
+          {activeTab === "content" && (
+            <motion.div
+              key="content"
+              variants={tabContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
             {/* Sub Tabs */}
             <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
               {(["posts", "clips"] as const).map(subTab => (
@@ -920,12 +968,18 @@ export default function AdminPage() {
                 </div>
               </div>
             )}
-          </motion.div>
-        )}
+            </motion.div>
+          )}
 
-        {/* ==================== AUDIT LOGS TAB ==================== */}
-        {activeTab === "audit" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          {/* ==================== AUDIT LOGS TAB ==================== */}
+          {activeTab === "audit" && (
+            <motion.div
+              key="audit"
+              variants={tabContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
             <div style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>🛡️ Administrative Audit Logs</h2>
               <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Chronological log of admin actions</span>
@@ -985,8 +1039,9 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Screenshot lightbox */}

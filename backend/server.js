@@ -2,6 +2,20 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
+if (process.env.MOCK_DB === 'true') {
+  const Module = require('module');
+  const originalRequire = Module.prototype.require;
+  Module.prototype.require = function(id) {
+    if (id === 'mongoose') {
+      const parentFile = this.filename || '';
+      if (!parentFile.includes('mongoose-mock.js')) {
+        return originalRequire.call(this, path.join(__dirname, 'mongoose-mock'));
+      }
+    }
+    return originalRequire.apply(this, arguments);
+  };
+}
+
 // Validate environment variables before starting
 const { validateEnv } = require('./utils/envValidator');
 validateEnv();

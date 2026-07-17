@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const { protect, authorize, requireVerification } = require('../middleware/auth');
 const Clan = require('../models/Clan');
 const User = require('../models/User');
+const { invalidateClan } = require('../utils/chatCache');
 
 // GET /api/clans
 router.get('/', async (req, res) => {
@@ -70,10 +71,10 @@ router.post('/:id/join', protect, requireVerification, async (req, res) => {
     if (clan.members.length >= clan.maxMembers) return res.status(400).json({ success: false, message: 'Clan is full' });
     const memberIds = (clan.members || []).map((m) => m.toString());
     const userId = req.user._id?.toString() || req.user.id?.toString();
-    if (memberIds.includes(userId)) return res.status(400).json({ success: false, message: 'Already a member' });
     clan.members.push(userId);
     await clan.save();
     await User.findByIdAndUpdate(userId, { clan: clan._id });
+    await invalidateClan(clan._id);
     res.json({ success: true, message: 'Joined clan!', data: clan });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -110,6 +111,7 @@ router.post('/:id/leave', protect, async (req, res) => {
       // If they are the only member, disband the clan
       await User.findByIdAndUpdate(userId, { clan: null, role: 'player' });
       await Clan.findByIdAndDelete(clan._id);
+      await invalidateClan(clan._id);
       return res.json({ success: true, message: 'You were the last member. Clan disbanded successfully.' });
     }
 
@@ -118,6 +120,7 @@ router.post('/:id/leave', protect, async (req, res) => {
     await clan.save();
 
     await User.findByIdAndUpdate(userId, { clan: null, role: 'player' });
+    await invalidateClan(clan._id);
     res.json({ success: true, message: 'Successfully left the clan' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -201,6 +204,7 @@ router.post('/:id/kick/:userId', protect, async (req, res) => {
 
     // Update kicked user document
     await User.findByIdAndUpdate(userId, { clan: null, role: 'player' });
+    await invalidateClan(clan._id);
 
     res.json({ success: true, message: 'Member kicked successfully', data: clan });
   } catch (err) {
@@ -376,6 +380,7 @@ router.delete('/:id', protect, async (req, res) => {
 
     // Delete the clan document
     await Clan.findByIdAndDelete(clan._id);
+    await invalidateClan(clan._id);
 
     res.json({ success: true, message: 'Clan has been successfully deleted/disbanded' });
   } catch (err) {

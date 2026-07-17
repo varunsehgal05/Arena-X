@@ -80,6 +80,43 @@ export default function AuthPage() {
     }
   };
 
+  const handleGoogleLogin = () => {
+    setError("");
+    setSuccess("");
+    const width = 500;
+    const height = 600;
+    if (typeof window === "undefined") return;
+    const left = window.screen.width / 2 - width / 2;
+    const top = window.screen.height / 2 - height / 2;
+    
+    const popup = window.open(
+      "/auth/google-mock",
+      "Google Sign-In",
+      `width=${width},height=${height},top=${top},left=${left},scrollbars=no,resizable=no`
+    );
+
+    const messageListener = (event: MessageEvent) => {
+      if (event.data && event.data.type === "google-success") {
+        const { token, user } = event.data;
+        localStorage.setItem("token", token);
+        document.cookie = `access_token=${token}; path=/; max-age=604800; SameSite=Lax; Secure`;
+        localStorage.setItem("user", JSON.stringify(user));
+        setSuccess("Google Sign-In successful! Redirecting...");
+        window.removeEventListener("message", messageListener);
+        setTimeout(() => router.push("/dashboard"), 800);
+      }
+    };
+
+    window.addEventListener("message", messageListener);
+
+    const timer = setInterval(() => {
+      if (!popup || popup.closed) {
+        clearInterval(timer);
+        window.removeEventListener("message", messageListener);
+      }
+    }, 1000);
+  };
+
   const handleVerify2FA = async () => {
     setError("");
     setSuccess("");
@@ -462,6 +499,45 @@ export default function AuthPage() {
                             </motion.div>
                           ) : <Zap size={16} />}
                           {loading ? "Signing In..." : "Sign In"}
+                        </motion.button>
+
+                        <div style={{ display: "flex", alignItems: "center", margin: "8px 0", gap: 10 }}>
+                          <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.06)" }} />
+                          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)" }}>OR</span>
+                          <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.06)" }} />
+                        </div>
+
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.02, background: "rgba(255,255,255,0.08)" }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={handleGoogleLogin}
+                          disabled={loading}
+                          style={{
+                            width: "100%",
+                            background: "rgba(255,255,255,0.04)",
+                            border: "1px solid rgba(255,255,255,0.08)",
+                            borderRadius: 10,
+                            padding: "13px 0",
+                            color: "#fff",
+                            fontFamily: "var(--font-headline)",
+                            fontWeight: 700,
+                            fontSize: "0.85rem",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 10,
+                            boxSizing: "border-box"
+                          }}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.68 1.54 14.98 1 12 1 7.35 1 3.37 3.67 1.41 7.56l3.82 2.96c.92-2.76 3.49-4.48 6.77-4.48z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.34H12v4.51h6.46c-.29 1.48-1.14 2.73-2.42 3.58v2.96h3.9c2.28-2.1 3.55-5.19 3.55-8.71z"/>
+                            <path fill="#FBBC05" d="M5.23 14.52c-.24-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27L1.41 7.02C.51 8.81 0 10.81 0 13s.51 4.19 1.41 5.98l3.82-2.96z"/>
+                            <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.92l-3.9-2.96c-1.08.72-2.47 1.16-4.06 1.16-3.28 0-5.85-1.72-6.77-4.48L1.41 16.7C3.37 20.59 7.35 23 12 23z"/>
+                          </svg>
+                          Continue with Google
                         </motion.button>
                       </>
                     )}

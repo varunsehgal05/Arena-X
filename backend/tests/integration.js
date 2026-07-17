@@ -1181,6 +1181,154 @@ async function main() {
     assert.ok(audit.details.includes('300'));
   });
 
+  // ── Feature 10: 1:1 and Group Calling (TC105-TC112) ──
+  let activeCallId;
+  await run(nextId() + ' Initiate 1:1 call between User B and User C', async () => {
+    const { status, json } = await req('POST', `/messages/dm/${userC.user.id}/call/initiate`, {
+      token: tokenB,
+      body: { type: 'video' }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+    assert.ok(json.data.callId);
+    activeCallId = json.data.callId;
+  });
+
+  await run(nextId() + ' Accept 1:1 call from User B', async () => {
+    const { status, json } = await req('POST', `/messages/dm/${userB.user.id}/call/accept`, {
+      token: tokenC,
+      body: { callId: activeCallId }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+  });
+
+  await run(nextId() + ' Decline 1:1 call from User B', async () => {
+    // Initiate another call first
+    const initRes = await req('POST', `/messages/dm/${userC.user.id}/call/initiate`, {
+      token: tokenB,
+      body: { type: 'voice' }
+    });
+    assert.strictEqual(initRes.status, 200);
+    const newCallId = initRes.json.data.callId;
+
+    const { status, json } = await req('POST', `/messages/dm/${userB.user.id}/call/decline`, {
+      token: tokenC,
+      body: { callId: newCallId }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+  });
+
+  await run(nextId() + ' End 1:1 call between User B and User C', async () => {
+    const { status, json } = await req('POST', `/messages/dm/${userC.user.id}/call/end`, {
+      token: tokenB,
+      body: { callId: activeCallId }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+  });
+
+  let testGroupId;
+  await run(nextId() + ' Create group chat and initiate group call', async () => {
+    const groupRes = await req('POST', '/groups', {
+      token: tokenB,
+      body: { name: 'Calling Test Group' }
+    });
+    assert.strictEqual(groupRes.status, 201);
+    testGroupId = groupRes.json.group._id;
+    assert.ok(testGroupId);
+
+    const callRes = await req('POST', `/groups/${testGroupId}/call/initiate`, {
+      token: tokenB,
+      body: { type: 'video' }
+    });
+    assert.strictEqual(callRes.status, 200);
+    assert.ok(callRes.json.success);
+    assert.ok(callRes.json.data.activeCall);
+  });
+
+  await run(nextId() + ' Join group call', async () => {
+    // Join the group first
+    const group = await require('../models/GroupChat').findById(testGroupId);
+    group.members.push(userC.user.id);
+    await group.save();
+
+    const { status, json } = await req('POST', `/groups/${testGroupId}/call/join`, {
+      token: tokenC
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+    assert.ok(json.data.activeCall.participants.includes(userC.user.id.toString()));
+  });
+
+  await run(nextId() + ' Leave group call', async () => {
+    const { status, json } = await req('POST', `/groups/${testGroupId}/call/leave`, {
+      token: tokenC
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+    // Since User C leaves, User B is still in the call, so the call does not end yet
+    assert.ok(json.data.activeCall);
+    assert.ok(!json.data.activeCall.participants.includes(userC.user.id.toString()));
+  });
+
+  await run(nextId() + ' End group call', async () => {
+    const { status, json } = await req('POST', `/groups/${testGroupId}/call/end`, {
+      token: tokenB
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+
+    // Verify group activeCall is cleared
+    const group = await require('../models/GroupChat').findById(testGroupId);
+    assert.ok(!group.activeCall || !group.activeCall.id);
+  });
+
+  let escalatedGroupId;
+  await run(nextId() + ' Escalate 1:1 call to group call', async () => {
+    // Initiate active 1:1 call between User B and User C
+    const initRes = await req('POST', `/messages/dm/${userC.user.id}/call/initiate`, {
+      token: tokenB,
+      body: { type: 'voice' }
+    });
+    assert.strictEqual(initRes.status, 200);
+    const callId = initRes.json.callId;
+
+    // Escalate the call by adding User A
+    const { status, json } = await req('POST', '/messages/call/add-user', {
+      token: tokenB,
+      body: { callId, recipientId: userC.user.id, addUserId: userA.user.id }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+    assert.ok(json.groupId);
+    escalatedGroupId = json.groupId;
+
+    // Verify group has 3 members and active call has 3 participants
+    const group = await require('../models/GroupChat').findById(json.groupId);
+    assert.strictEqual(group.members.length, 3);
+    assert.strictEqual(group.activeCall.participants.length, 3);
+    assert.ok(group.activeCall.participants.includes(userA.user.id.toString()));
+    assert.ok(group.activeCall.participants.includes(userB.user.id.toString()));
+    assert.ok(group.activeCall.participants.includes(userC.user.id.toString()));
+  });
+
+  await run(nextId() + ' Add User to active group call (4th participant)', async () => {
+    const { status, json } = await req('POST', `/groups/${escalatedGroupId}/call/add-user`, {
+      token: tokenB,
+      body: { addUserId: adminUser.user.id }
+    });
+    assert.strictEqual(status, 200);
+    assert.ok(json.success);
+
+    // Verify group has 4 members and active call has 4 participants
+    const group = await require('../models/GroupChat').findById(escalatedGroupId);
+    assert.strictEqual(group.members.length, 4);
+    assert.strictEqual(group.activeCall.participants.length, 4);
+    assert.ok(group.activeCall.participants.includes(adminUser.user.id.toString()));
+  });
+
   console.log('\n────────────────────────────────');
   console.log(`Results: ${passed} passed, ${failed} failed (${tc} total)`);
   console.log('────────────────────────────────\n');

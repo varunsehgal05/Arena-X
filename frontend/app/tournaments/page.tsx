@@ -1,12 +1,13 @@
 "use client";
-import { motion, AnimatePresence } from "motion/react";
-import { Trophy, Filter, Search, ChevronRight, ChevronLeft, Zap, Clock, Users, ShieldAlert, Gamepad2 } from "lucide-react";
+import { motion } from "motion/react";
+import { Trophy, Search, ChevronRight, ChevronLeft, Zap, Clock, ShieldAlert, Gamepad2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { SUPPORTED_GAMES, formatINR, timeUntil } from "@/lib/config";
+import { SUPPORTED_GAMES, formatINR } from "@/lib/config";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
+import { staggerContainerVariants, staggerItemVariants } from "@/lib/animations";
 
 const MODES = ["All", "Hardpoint", "SND", "Control", "TDM", "Domination", "BR Squad"];
 const STATUS_FILTERS = ["All", "Live", "Open", "Upcoming", "Pending"];
@@ -44,12 +45,13 @@ function LobbyCountdown({ startsAt }: { startsAt: string }) {
 
 export default function TournamentsPage() {
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
+  const [hoveredGame, setHoveredGame] = useState<string | null>(null);
   const [mode, setMode] = useState("All");
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [now, setNow] = useState(Date.now());
 
-  const { data: apiTournaments, loading, error, refresh } = useLiveData(
+  const { data: apiTournaments } = useLiveData(
     () => api.tournaments.getAll(),
     { interval: 30000 }
   );
@@ -131,42 +133,51 @@ export default function TournamentsPage() {
           }}>
             {SUPPORTED_GAMES.map((game, i) => {
               const count = gameCounts[game.shortName] || 0;
+              const isCodm = game.id === "codm";
+              const isHovered = hoveredGame === game.id;
               return (
                 <motion.div
                   key={game.id}
                   initial={{ opacity: 0, y: 30, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ type: "spring", stiffness: 350, damping: 25, delay: i * 0.05 }}
-                  onClick={() => setSelectedGame(game.id)}
-                  whileHover={{ 
-                    scale: 1.05, 
-                    y: -8,
-                    boxShadow: `0 12px 40px 0 ${game.color}25`
+                  onMouseEnter={() => setHoveredGame(game.id)}
+                  onMouseLeave={() => setHoveredGame(null)}
+                  onClick={() => {
+                    if (isCodm) setSelectedGame(game.id);
                   }}
-                  whileTap={{ scale: 0.98 }}
-                  style={{ cursor: "pointer", flex: "0 0 280px", scrollSnapAlign: "start" }}
+                  whileHover={{ 
+                    scale: isCodm ? 1.05 : 1.0, 
+                    y: isCodm ? -8 : 0,
+                    boxShadow: isCodm ? `0 12px 40px 0 ${game.color}25` : "none"
+                  }}
+                  whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
+                  style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px", scrollSnapAlign: "start" }}
                 >
                   <div className="glass" style={{
                     padding: "36px 24px",
                     textAlign: "center",
-                    borderColor: `${game.color}33`,
+                    borderColor: isCodm ? `${game.color}33` : "rgba(255,255,255,0.05)",
                     position: "relative",
                     overflow: "hidden",
                     backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(13, 15, 15, 0.95) 100%), url('/${game.id}_bg.png')`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     borderRadius: "12px",
-                    transition: "border-color 0.3s",
+                    filter: (isCodm || isHovered) ? "grayscale(0)" : "grayscale(1)",
+                    transition: "border-color 0.3s, filter 0.3s ease",
                   }}>
                     {/* Glow background */}
-                    <div style={{
-                      position: "absolute", top: -30, right: -30,
-                      width: 100, height: 100,
-                      borderRadius: "50%",
-                      background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
-                      filter: "blur(20px)",
-                      pointerEvents: "none",
-                    }} />
+                    {isCodm && (
+                      <div style={{
+                        position: "absolute", top: -30, right: -30,
+                        width: 100, height: 100,
+                        borderRadius: "50%",
+                        background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
+                        filter: "blur(20px)",
+                        pointerEvents: "none",
+                      }} />
+                    )}
                     
                     {/* Icon */}
                     <div style={{
@@ -175,7 +186,7 @@ export default function TournamentsPage() {
                     }}>
                       {game.icon}
                     </div>
-
+ 
                     {/* Name */}
                     <h3 style={{
                       fontFamily: "var(--font-headline)", fontWeight: 700,
@@ -192,31 +203,50 @@ export default function TournamentsPage() {
                     }}>
                       {game.name}
                     </p>
-
+ 
                     {/* Tournament count badge */}
-                    <div style={{
-                      display: "inline-flex", alignItems: "center", gap: 6,
-                      background: game.bg,
-                      border: `1px solid ${game.color}44`,
-                      borderRadius: 99,
-                      padding: "5px 14px",
-                    }}>
-                      <Trophy size={12} color={game.color} />
-                      <span style={{
-                        fontFamily: "var(--font-data)", fontSize: "0.75rem",
-                        fontWeight: 700, color: game.color,
+                    {isCodm ? (
+                      <div style={{
+                        display: "inline-flex", alignItems: "center", gap: 6,
+                        background: game.bg,
+                        border: `1px solid ${game.color}44`,
+                        borderRadius: 99,
+                        padding: "5px 14px",
                       }}>
-                        {count} {count === 1 ? "Tournament" : "Tournaments"}
-                      </span>
-                    </div>
-
+                        <Trophy size={12} color={game.color} />
+                        <span style={{
+                          fontFamily: "var(--font-data)", fontSize: "0.75rem",
+                          fontWeight: 700, color: game.color,
+                        }}>
+                          {count} {count === 1 ? "Tournament" : "Tournaments"}
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{
+                        display: "inline-flex", alignItems: "center", gap: 6,
+                        background: "rgba(255,255,255,0.05)",
+                        border: `1px solid rgba(255,255,255,0.08)`,
+                        borderRadius: 99,
+                        padding: "5px 14px",
+                      }}>
+                        <span style={{
+                          fontFamily: "var(--font-data)", fontSize: "0.75rem",
+                          fontWeight: 700, color: "var(--outline)",
+                        }}>
+                          Coming Soon
+                        </span>
+                      </div>
+                    )}
+ 
                     {/* Arrow */}
-                    <div style={{
-                      position: "absolute", bottom: 12, right: 14,
-                      color: "var(--outline)", opacity: 0.4,
-                    }}>
-                      <ChevronRight size={16} />
-                    </div>
+                    {isCodm && (
+                      <div style={{
+                        position: "absolute", bottom: 12, right: 14,
+                        color: "var(--outline)", opacity: 0.4,
+                      }}>
+                        <ChevronRight size={16} />
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               );
@@ -352,13 +382,17 @@ export default function TournamentsPage() {
             <p style={{ margin: 0, fontSize: "0.95rem" }}>No tournaments found matching these filters.</p>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {filtered.map((t, i) => (
+          <motion.div
+            variants={staggerContainerVariants}
+            initial="hidden"
+            animate="visible"
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
+          >
+            {filtered.map((t) => (
               <motion.div
                 key={t.id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i * 0.05 + 0.1, 0.4) }}
+                variants={staggerItemVariants}
+                whileHover={{ y: -4, transition: { duration: 0.15 } }}
               >
                 <Link href={`/tournaments/${t.id}`} style={{ textDecoration: "none" }}>
                   <div className="glass glass-hover" style={{
@@ -473,7 +507,7 @@ export default function TournamentsPage() {
                 </Link>
               </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
     </AppLayout>

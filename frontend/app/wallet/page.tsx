@@ -202,7 +202,14 @@ export default function WalletPage() {
           balance={balance}
           balanceHistory={balanceHistory}
           onDepositClick={() => { resetModal(); setModal("deposit"); }}
-          onWithdrawClick={() => { resetModal(); setModal("withdraw"); }}
+          onWithdrawClick={() => {
+            if (balance <= 0) {
+              alert("You must have money in your wallet to request a withdrawal.");
+              return;
+            }
+            resetModal();
+            setModal("withdraw");
+          }}
         />
 
         {/* Stats */}
@@ -268,68 +275,38 @@ export default function WalletPage() {
       {/* ===== DEPOSIT MODAL ===== */}
       <AnimatePresence>
         {modal === "deposit" && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          >
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
               <button onClick={resetModal} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
 
-              {step === 1 && (<>
-                <h3 className="headline-md" style={{ marginBottom: 6 }}><Plus size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Add Money</h3>
-                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 20 }}>Select or enter amount to deposit via UPI</p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
-                  {PRESET_AMOUNTS.map(a => (
-                    <button key={a} onClick={() => setAmount(String(a))} style={{ padding: "12px 0", borderRadius: 8, border: amount === String(a) ? "1px solid var(--purple)" : "1px solid rgba(255,255,255,0.08)", background: amount === String(a) ? "rgba(188,19,254,0.15)" : "rgba(255,255,255,0.03)", color: amount === String(a) ? "var(--purple-glow)" : "#e2e2e2", fontFamily: "var(--font-data)", fontSize: "1rem", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}>{formatINR(a)}</button>
-                  ))}
-                </div>
-                <input type="number" min="10" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Custom amount (min ₹10)" style={{ ...inputStyle, marginBottom: 12 }} />
-                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
-                <button className="btn-primary" style={{ width: "100%" }} onClick={handleDepositStep1} disabled={submitting}>
-                  {submitting ? <Loader2 size={14} className="animate-spin" /> : <QrCode size={14} />} Generate QR Code
-                </button>
-              </>)}
-
-              {step === 2 && depositData && (<>
-                <h3 className="headline-md" style={{ marginBottom: 6 }}>Pay {formatINR(depositData.amount)}</h3>
-                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 16 }}>Scan QR or pay to UPI ID below</p>
-                <div style={{ textAlign: "center", marginBottom: 16 }}>
-                  <img src={depositData.qrUrl} alt="UPI QR Code" style={{ width: 200, height: 200, borderRadius: 12, background: "#fff", padding: 8 }} />
-                </div>
-                <div className="glass" style={{ padding: "12px 16px", marginBottom: 16, textAlign: "center" }}>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 4 }}>PAY TO UPI ID</div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "1.1rem", fontWeight: 700, color: "var(--cyan-glow)" }}>{depositData.merchantUpi}</div>
-                </div>
-                <label style={labelStyle}>YOUR UPI ID (that you paid from) *</label>
-                <input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="yourname@upi" style={{ ...inputStyle, marginBottom: 12 }} />
-                <label style={labelStyle}>PAYMENT SCREENSHOT (optional)</label>
-                <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} style={{ display: "none" }} />
-                <button onClick={() => fileRef.current?.click()} className="btn-ghost btn-sm" style={{ width: "100%", marginBottom: 4, justifyContent: "center", display: "flex", gap: 6 }}>
-                  <Upload size={14} /> {screenshotName || "Upload Screenshot"}
-                </button>
-                {screenshot && <div style={{ fontSize: "0.7rem", color: "#4ade80", marginBottom: 12, textAlign: "center" }}>✓ Screenshot attached</div>}
-                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
-                <button className="btn-primary" style={{ width: "100%", marginTop: 8 }} onClick={handleDepositStep2} disabled={submitting}>
-                  {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} Submit for Review
-                </button>
-              </>)}
-
-              {step === 3 && (<>
-                <div style={{ textAlign: "center", padding: "20px 0" }}>
-                  <div style={{ fontSize: "3rem", marginBottom: 16 }}>✅</div>
-                  <h3 className="headline-md" style={{ marginBottom: 8 }}>Payment Submitted!</h3>
-                  <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 8 }}>Your deposit of <strong style={{ color: "var(--cyan-glow)" }}>{formatINR(Number(amount))}</strong> is under review.</p>
-                  <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 24 }}>Your balance will be updated within <strong style={{ color: "#fbbf24" }}>24 hours</strong>.</p>
-                  <button className="btn-primary" onClick={resetModal}>Done</button>
-                </div>
-              </>)}
+              <div style={{ textAlign: "center", padding: "20px 0" }}>
+                <div style={{ fontSize: "3rem", marginBottom: 16 }}>💳</div>
+                <h3 className="headline-md" style={{ marginBottom: 8 }}>Deposits Coming Soon</h3>
+                <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 24, lineHeight: 1.5 }}>
+                  Online payment integrations are undergoing verification. Direct UPI deposits will be activated shortly. Thank you for your patience!
+                </p>
+                <button className="btn-primary" style={{ width: "100%" }} onClick={resetModal}>Close</button>
+              </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* ===== WITHDRAW MODAL ===== */}
       <AnimatePresence>
         {modal === "withdraw" && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          >
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
               <button onClick={resetModal} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
 
               {step === 1 && (<>
@@ -370,7 +347,7 @@ export default function WalletPage() {
                 </div>
               </>)}
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </AppLayout>

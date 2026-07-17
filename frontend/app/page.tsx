@@ -415,20 +415,29 @@ export default function HomePage() {
           ].map(col => (
             <div key={col.title}>
               <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>{col.title}</div>
-              {col.links.map(l => (
-                <div key={l} style={{ marginBottom: 8 }}>
-                  <a href="#" style={{ color: "var(--on-surface-variant)", textDecoration: "none", fontSize: "0.875rem", transition: "color 0.2s" }}>{l}</a>
-                </div>
-              ))}
+              {col.links.map(l => {
+                const href = l === "Tournament Rules" ? "/rules" :
+                             l === "Tournaments" ? "/tournaments" :
+                             l === "Clans" ? "/clans" :
+                             l === "Leaderboards" ? "/leaderboard" : "#";
+                return (
+                  <div key={l} style={{ marginBottom: 8 }}>
+                    <Link href={href} style={{ color: "var(--on-surface-variant)", textDecoration: "none", fontSize: "0.875rem", transition: "color 0.2s" }}>{l}</Link>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
         <div style={{ borderTop: "1px solid rgba(80,66,84,0.3)", marginTop: 40, paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>© 2026 ARENA X GLOBAL. ALL RIGHTS RESERVED.</span>
           <div style={{ display: "flex", gap: 20 }}>
-            {["Privacy Policy", "Terms of Service", "Tournament Rules", "Brand Kit"].map(l => (
-              <a key={l} href="#" style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", textDecoration: "none" }}>{l}</a>
-            ))}
+            {["Privacy Policy", "Terms of Service", "Tournament Rules", "Brand Kit"].map(l => {
+              const href = l === "Tournament Rules" ? "/rules" : "#";
+              return (
+                <Link key={l} href={href} style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", textDecoration: "none" }}>{l}</Link>
+              );
+            })}
           </div>
         </div>
       </footer>

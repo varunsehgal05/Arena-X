@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { api } from "@/lib/api";
+import { staggerContainerVariants, staggerItemVariants } from "@/lib/animations";
 
 export default function ClansPage() {
   const [search, setSearch] = useState("");
@@ -138,12 +139,16 @@ export default function ClansPage() {
             }}>{f === "all" ? "All Clans" : "Recruiting"}</button>
           ))}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>          {filtered.map((clan, i) => (
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          animate="visible"
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
+        >
+          {filtered.map((clan) => (
             <motion.div
               key={clan._id || clan.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 350, damping: 25, delay: Math.min(i * 0.05, 0.3) }}
+              variants={staggerItemVariants}
               whileHover={{ y: -4, transition: { duration: 0.15 } }}
             >
               <Link href={`/clans/${clan._id || clan.id}`} style={{ textDecoration: "none" }}>
@@ -207,7 +212,7 @@ export default function ClansPage() {
               </Link>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </AppLayout>
   );

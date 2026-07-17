@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Trophy, Zap, Calendar, Users, MapPin, FileText, DollarSign, Tag, X, AlertCircle } from "lucide-react";
 import { useState } from "react";

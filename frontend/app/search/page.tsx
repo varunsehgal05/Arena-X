@@ -151,7 +151,7 @@ function SearchContent() {
                       <span>Role: {(item as any).role}</span>
                     </div>
                   </div>
-                  <Link href="/profile" className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <Link href={`/profile?id=${item.id}`} className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     View Profile <ChevronRight size={14} />
                   </Link>
                 </div>
@@ -171,7 +171,7 @@ function SearchContent() {
                       <span>Role: {(item as any).role}</span>
                     </div>
                   </div>
-                  <Link href="/profile" className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <Link href={`/profile?id=${item.id}`} className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     View Profile <ChevronRight size={14} />
                   </Link>
                 </div>

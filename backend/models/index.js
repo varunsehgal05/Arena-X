@@ -59,6 +59,7 @@ const MessageSchema = new mongoose.Schema({
   channel:   { type: String, enum: ['global', 'clan', 'dm', 'group', 'tournament'], default: 'dm' },
   content:   { type: String, required: true },
   read:      { type: Boolean, default: false },
+  game:      { type: String, default: 'codm' },
 
   // Group DM attributes
   isGroup:         { type: Boolean, default: false },

@@ -1,0 +1,93 @@
+================================================================================
+                      ARENA X — SECURITY & QA HARDENING CHECKLIST
+================================================================================
+
+This document tracks all remaining security gaps, architectural design updates,
+and specialized quality assurance test cases for the Arena X platform.
+
+--------------------------------------------------------------------------------
+1. SECURITY & ARCHITECTURE HARDENING TASKS
+--------------------------------------------------------------------------------
+
+[ ] SEC-01: Webhook Signature Verification
+    - Description: Incoming payment/UPI/gateway webhooks must be cryptographically
+      verified. Verify signatures to prevent spoofed "payment succeeded" payloads
+      sent directly to webhook endpoints.
+    - Implementation: Server-side validation check using public keys or shared
+      webhook secrets.
+
+[ ] SEC-02: Refresh Token Rotation & Reuse Detection
+    - Description: Implement refresh token rotation (RTR) where a new refresh token
+      is issued with every token refresh request.
+    - Guard: Detect if an old/used refresh token is presented again (indicating
+      token reuse/theft) and immediately invalidate all active sessions/refresh
+      tokens for the corresponding user.
+
+[ ] SEC-03: Magic-Byte & File Signature Validation
+    - Description: Protect upload endpoints (e.g., clips, avatars) from spoofed
+      malicious files. Extension and MIME-type headers must not be trusted.
+    - Implementation: Verify file integrity server-side by inspecting magic bytes
+      (file signatures) before storing uploads.
+
+[ ] SEC-04: Admin Action Audit Logging (Prerequisite)
+    - Description: Develop an immutable system audit logging backend.
+    - Fields: Log every administrative action (bans, refunds, role promotions)
+      recording: actor ID, target user ID, action type, reason, and timestamp.
+
+--------------------------------------------------------------------------------
+2. COMPREHENSIVE QA TEST SUITE & CORNER CASES
+--------------------------------------------------------------------------------
+
+[ ] TEST-01: Firebase Rules Lockdown Check
+    - Test Flow: Authenticate as User A. Attempt to read or write User B's private
+      data directly using the client SDK with User B's UID.
+    - Expected Result: Permission denied (403/Forbidden) from Firebase.
+
+[ ] TEST-02: Wallet Underflow via Transaction Isolation
+    - Test Flow: Issue two concurrent withdrawal requests for a user whose wallet
+      balance is just enough for a single withdrawal.
+    - Expected Result: The database transaction isolation level (or atomic lock)
+      must prevent the double-withdrawal, ensuring only one request succeeds
+      and the second fails gracefully without driving the balance negative.
+
+[ ] TEST-03: Refund Idempotency on Repeated Tournament Deletion
+    - Test Flow: Execute duplicate/repeated requests to delete/cancel a tournament,
+      simulating rapid double-clicking by a host or API retry loops.
+    - Expected Result: Entry fee refunds must only trigger once per joined player.
+      Subsequent cancellation requests must return a conflict or no-op code.
+
+[ ] TEST-04: Last remaining Member leaving Clan (Orphaned Clan)
+    - Test Flow: The clan leader (and last remaining member) leaves the clan or
+      gets kicked/deleted from the platform.
+    - Expected Result: The system must automatically disband the clan or handle the
+      ownership transition cleanly, preventing zero-member ghost entries in directories.
+
+[ ] TEST-05: Admin Action Audit Logging verification
+    - Test Flow: Perform admin actions (ban a user, refund a payment, change roles).
+      Query the audit logs table/collection.
+    - Expected Result: Verifiable audit entries exist with correct actor IDs,
+      target IDs, actions, and timestamps.
+
+[ ] TEST-06: Multi-Device Session Kill Test
+    - Test Flow: Log a user in on Device A and Device B simultaneously. Admin bans
+      the user or triggers session revocation from the admin panel.
+    - Expected Result: All active JWTs/sessions for the user are blacklisted, and
+      access is denied in real time on both devices upon their next request.
+
+--------------------------------------------------------------------------------
+3. REMAINING FRONTEND & BACKEND BACKLOG (From Master Plan)
+--------------------------------------------------------------------------------
+
+[ ] B11: Login form error message displays verification (frontend/app/auth/page.tsx)
+[ ] B12: OTP input paste autocompletes focus (frontend/components/OTPInput.tsx)
+[ ] B13: Community posts loading state skeleton (frontend/app/communities/[id]/page.tsx)
+[ ] B14: Profile avatar upload progress indicators (frontend/app/profile/page.tsx)
+[ ] B15: Tournament bracket layout responsiveness on mobile (frontend/app/tournaments/[id]/page.tsx)
+[ ] B16: Verify Pusher/socket channels send private notification objects properly
+[ ] B17: Cascade delete implementation for user accounts (backend/routes/admin.js)
+[ ] B18: Permission locks preventing regular members from deleting clans (backend/routes/clans.js)
+[ ] B19: Setup database indexes on primary query columns (email, username, phone)
+[ ] B20: Lock wallet balance checks on backend to prevent negative values (backend/routes/wallet.js)
+[ ] B21: Validate recipient existence on message dispatch (backend/routes/messages.js)
+[ ] B23: Filter out deleted users from scrim posts list queries (backend/routes/scrims.js)
+================================================================================

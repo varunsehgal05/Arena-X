@@ -28,6 +28,24 @@ const TwitchIcon = ({ size = 16, color = "#9146ff" }: { size?: number; color?: s
 
 export default function ProfilePage() {
   const router = useRouter();
+  const [isOtherUser, setIsOtherUser] = useState(false);
+
+  const maskEmail = (email?: string) => {
+    if (!email) return "N/A";
+    const parts = email.split("@");
+    if (parts.length < 2) return "*****";
+    const name = parts[0];
+    const domain = parts[1];
+    if (name.length <= 2) return `*@${domain}`;
+    return `${name[0]}***${name[name.length - 1]}@${domain}`;
+  };
+
+  const maskPhone = (phone?: string) => {
+    if (!phone) return "Not set";
+    if (phone.length < 4) return "****";
+    return `${phone.substring(0, 3)}*****${phone.substring(phone.length - 2)}`;
+  };
+
   // Stateful User profile
   const [user, setUser] = useState<any>({
     name: "",
@@ -40,26 +58,50 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const searchId = new URLSearchParams(window.location.search).get("id");
+
     api.auth.getProfile().then(profile => {
-      if (profile) {
-        setUser((prev: any) => ({
-          ...prev,
-          ...profile,
-          socials: { ...prev.socials, ...(profile.socials || {}) },
-        }));
-        if (profile.games && profile.games.length > 0) {
-          setGames(profile.games);
-        } else if (profile.codm && profile.codm.linked) {
-          setGames([
-            { id: "g-codm", game: "CODM", uid: profile.codm.uid, ign: profile.name, rank: profile.codm.rank, level: profile.codm.level, kd: profile.codm.kd, verified: true }
-          ]);
-        } else {
-          setGames([]);
+      const myId = profile?._id || profile?.id;
+      if (searchId && searchId !== myId) {
+        setIsOtherUser(true);
+        api.users.getById(searchId).then(targetProfile => {
+          if (targetProfile) {
+            setUser((prev: any) => ({
+              ...prev,
+              ...targetProfile,
+              socials: { ...prev.socials, ...(targetProfile.socials || {}) },
+            }));
+            if (targetProfile.games && targetProfile.games.length > 0) {
+              setGames(targetProfile.games);
+            } else if (targetProfile.codm && targetProfile.codm.linked) {
+              setGames([
+                { id: "g-codm", game: "CODM", uid: targetProfile.codm.uid, ign: targetProfile.name, rank: targetProfile.codm.rank, level: targetProfile.codm.level, kd: targetProfile.codm.kd, verified: true }
+              ]);
+            } else {
+              setGames([]);
+            }
+          }
+        }).catch(() => {});
+      } else {
+        setIsOtherUser(false);
+        if (profile) {
+          setUser((prev: any) => ({
+            ...prev,
+            ...profile,
+            socials: { ...prev.socials, ...(profile.socials || {}) },
+          }));
+          if (profile.games && profile.games.length > 0) {
+            setGames(profile.games);
+          } else if (profile.codm && profile.codm.linked) {
+            setGames([
+              { id: "g-codm", game: "CODM", uid: profile.codm.uid, ign: profile.name, rank: profile.codm.rank, level: profile.codm.level, kd: profile.codm.kd, verified: true }
+            ]);
+          } else {
+            setGames([]);
+          }
+          localStorage.setItem("user", JSON.stringify(profile));
         }
-        localStorage.setItem("user", JSON.stringify(profile));
-        localStorage.removeItem("user_avatar");
-        localStorage.removeItem("user_name");
-        localStorage.removeItem("user_bio");
       }
     }).catch(() => {});
   }, []);
@@ -649,8 +691,8 @@ export default function ProfilePage() {
                 <img
                   src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
                   alt={user.name}
-                  onClick={() => setPfpActionModalOpen(true)}
-                  style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
+                  onClick={isOtherUser ? undefined : () => setPfpActionModalOpen(true)}
+                  style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: isOtherUser ? "default" : "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
                   className="avatar-ring-purple"
                 />
                 {avatarUploading && (
@@ -687,18 +729,20 @@ export default function ProfilePage() {
                 />
 
                 {/* Edit Pencil Button */}
-                <button
-                  onClick={() => setPfpActionModalOpen(true)}
-                  style={{
-                    position: "absolute", bottom: 0, right: 0,
-                    width: 28, height: 28, borderRadius: "50%",
-                    background: "var(--purple)", border: "none", cursor: "pointer",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    zIndex: 3
-                  }}
-                >
-                  <Camera size={12} color="#fff" />
-                </button>
+                {!isOtherUser && (
+                  <button
+                    onClick={() => setPfpActionModalOpen(true)}
+                    style={{
+                      position: "absolute", bottom: 0, right: 0,
+                      width: 28, height: 28, borderRadius: "50%",
+                      background: "var(--purple)", border: "none", cursor: "pointer",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      zIndex: 3
+                    }}
+                  >
+                    <Camera size={12} color="#fff" />
+                  </button>
+                )}
               </div>
 
               <div style={{ flex: 1 }}>
@@ -736,10 +780,10 @@ export default function ProfilePage() {
                   <div>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>EMAIL ADDRESS</span>
                     <span style={{ fontSize: "0.85rem", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 8 }}>
-                      {user.email}
-                      {user.isEmailVerified ? (
+                      {isOtherUser ? maskEmail(user.email) : user.email}
+                      {!isOtherUser && (user.isEmailVerified ? (
                         <span style={{ color: "#4ade80", fontSize: "0.65rem", fontWeight: 600 }}>[Verified]</span>
-                      ) : (
+                      ) : !isOtherUser && (
                         <button
                           onClick={handleTriggerEmailVerification}
                           style={{
@@ -755,14 +799,14 @@ export default function ProfilePage() {
                         >
                           Verify Email
                         </button>
-                      )}
+                      ))}
                     </span>
                   </div>
                   <div>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>MOBILE NUMBER</span>
                     <span style={{ fontSize: "0.85rem", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 8 }}>
-                      {user.phone || "Not set"}
-                      {user.phone ? (
+                      {isOtherUser ? maskPhone(user.phone) : (user.phone || "Not set")}
+                      {!isOtherUser && user.phone ? (
                         user.isPhoneVerified ? (
                           <span style={{ color: "#4ade80", fontSize: "0.65rem", fontWeight: 600 }}>[Verified]</span>
                         ) : (
@@ -788,25 +832,27 @@ export default function ProfilePage() {
                 </div>
               </div>
               
-              <button
-                className="btn-ghost btn-sm"
-                onClick={() => {
-                  setEditForm({
-                    name: user.name,
-                    bio: user.bio,
-                    region: user.region,
-                    playstyle: user.playstyle,
-                    status: user.status,
-                    email: user.email,
-                    phone: user.phone,
-                    avatar: user.avatar
-                  });
-                  setEditError("");
-                  setEditModalOpen(true);
-                }}
-              >
-                <Edit2 size={13} /> Edit Profile
-              </button>
+              {!isOtherUser && (
+                <button
+                  className="btn-ghost btn-sm"
+                  onClick={() => {
+                    setEditForm({
+                      name: user.name,
+                      bio: user.bio,
+                      region: user.region,
+                      playstyle: user.playstyle,
+                      status: user.status,
+                      email: user.email,
+                      phone: user.phone,
+                      avatar: user.avatar
+                    });
+                    setEditError("");
+                    setEditModalOpen(true);
+                  }}
+                >
+                  <Edit2 size={13} /> Edit Profile
+                </button>
+              )}
 
             </div>
           </div>
@@ -891,9 +937,11 @@ export default function ProfilePage() {
             <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
               <Gamepad2 size={18} color="var(--purple-glow)" /> Linked Game Profiles
             </h2>
-            <button className="btn-primary btn-sm" onClick={() => { setModalOpen(true); setError(""); }} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Plus size={14} /> Link Game
-            </button>
+            {!isOtherUser && (
+              <button className="btn-primary btn-sm" onClick={() => { setModalOpen(true); setError(""); }} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <Plus size={14} /> Link Game
+              </button>
+            )}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
@@ -904,9 +952,11 @@ export default function ProfilePage() {
                     <span className="badge-purple">{g.game}</span>
                     {g.verified && <span className="badge-success" style={{ fontSize: "0.6rem", display: "inline-flex", alignItems: "center", gap: 3 }}><ShieldCheck size={10} /> Verified</span>}
                   </div>
-                  <button onClick={() => removeGame(g.id, g.game)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }} onMouseEnter={e => e.currentTarget.style.color = "#f87171"} onMouseLeave={e => e.currentTarget.style.color = "var(--outline)"}>
-                    <Trash2 size={14} />
-                  </button>
+                  {!isOtherUser && (
+                    <button onClick={() => removeGame(g.id, g.game)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }} onMouseEnter={e => e.currentTarget.style.color = "#f87171"} onMouseLeave={e => e.currentTarget.style.color = "var(--outline)"}>
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
                 <div style={{ fontSize: "1rem", fontWeight: 700, marginBottom: 12, color: "#fff" }}>{g.ign}</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -937,54 +987,66 @@ export default function ProfilePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(255,0,0,0.08)", border: "1px solid rgba(255,0,0,0.15)", borderRadius: 8, color: "#e2e2e2", fontSize: "0.85rem" }}>
                 <Video size={16} color="#ff4444" />
                 <span>YouTube: {user.socials.youtube}</span>
-                <button onClick={() => handleDeleteSocial("youtube")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
-                  <X size={12} />
-                </button>
+                {!isOtherUser && (
+                  <button onClick={() => handleDeleteSocial("youtube")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             )}
             {user.socials.instagram && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(225,48,108,0.08)", border: "1px solid rgba(225,48,108,0.15)", borderRadius: 8, color: "#e2e2e2", fontSize: "0.85rem" }}>
                 <Globe size={16} color="#e1306c" />
                 <span>Instagram: {user.socials.instagram}</span>
-                <button onClick={() => handleDeleteSocial("instagram")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
-                  <X size={12} />
-                </button>
+                {!isOtherUser && (
+                  <button onClick={() => handleDeleteSocial("instagram")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             )}
             {user.socials.discord && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(88,101,242,0.08)", border: "1px solid rgba(88,101,242,0.15)", borderRadius: 8, color: "#e2e2e2", fontSize: "0.85rem" }}>
                 <MessageSquare size={16} color="#5865f2" />
                 <span>Discord: {user.socials.discord}</span>
-                <button onClick={() => handleDeleteSocial("discord")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
-                  <X size={12} />
-                </button>
+                {!isOtherUser && (
+                  <button onClick={() => handleDeleteSocial("discord")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             )}
             {user.socials.twitter && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(29,161,242,0.08)", border: "1px solid rgba(29,161,242,0.15)", borderRadius: 8, color: "#e2e2e2", fontSize: "0.85rem" }}>
                 <TwitterIcon size={16} color="#1da1f2" />
                 <span>Twitter: {user.socials.twitter}</span>
-                <button onClick={() => handleDeleteSocial("twitter")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
-                  <X size={12} />
-                </button>
+                {!isOtherUser && (
+                  <button onClick={() => handleDeleteSocial("twitter")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             )}
             {user.socials.twitch && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(145,70,255,0.08)", border: "1px solid rgba(145,70,255,0.15)", borderRadius: 8, color: "#e2e2e2", fontSize: "0.85rem" }}>
                 <TwitchIcon size={16} color="#9146ff" />
                 <span>Twitch: {user.socials.twitch}</span>
-                <button onClick={() => handleDeleteSocial("twitch")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
-                  <X size={12} />
-                </button>
+                {!isOtherUser && (
+                  <button onClick={() => handleDeleteSocial("twitch")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)", marginLeft: 6, display: "flex", alignItems: "center" }}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             )}
 
-            <button 
-              onClick={() => { setSocialHandle(""); setSocialModalOpen(true); }}
-              style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, cursor: "pointer", color: "var(--outline)", fontSize: "0.85rem" }}
-            >
-              <Link2 size={14} /> Add Social Link
-            </button>
+            {!isOtherUser && (
+              <button 
+                onClick={() => { setSocialHandle(""); setSocialModalOpen(true); }}
+                style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, cursor: "pointer", color: "var(--outline)", fontSize: "0.85rem" }}
+              >
+                <Link2 size={14} /> Add Social Link
+              </button>
+            )}
           </div>
         </div>
       </div>

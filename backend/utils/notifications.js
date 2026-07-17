@@ -100,6 +100,23 @@ async function sendEmail(to, subject, body) {
 
   const html = buildEmailTemplate(subject, body);
 
+  // Try sending via standard SMTP if configured
+  if (transporter && process.env.NODE_ENV !== 'test') {
+    try {
+      const info = await transporter.sendMail({
+        from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+        to,
+        subject,
+        text: body,
+        html,
+      });
+      console.log(`📧 [SMTP EMAIL SENT] MessageId: ${info.messageId}`);
+      return info;
+    } catch (err) {
+      console.error(`❌ [SMTP EMAIL FAILED] Error:`, err.message);
+    }
+  }
+
   // Try sending via Netlify HTTP Email Relay (bypasses Render SMTP port blocking)
   if (process.env.EMAIL_RELAY_URL && process.env.EMAIL_RELAY_KEY && process.env.NODE_ENV !== 'test') {
     try {
@@ -129,7 +146,7 @@ async function sendEmail(to, subject, body) {
     }
   }
 
-  // Try sending via Resend API (HTTP-based, not blocked by Render)
+  // Try sending via Resend API (HTTP-based, fallback)
   if (process.env.RESEND_API_KEY && process.env.NODE_ENV !== 'test') {
     try {
       const res = await sendResendEmail({ to, subject, html });
@@ -139,23 +156,6 @@ async function sendEmail(to, subject, body) {
       }
     } catch (err) {
       console.error(`❌ [RESEND EMAIL FAILED] Error:`, err.message);
-    }
-  }
-
-  // Fallback to standard SMTP if Resend is not configured or failed
-  if (transporter && process.env.NODE_ENV !== 'test') {
-    try {
-      const info = await transporter.sendMail({
-        from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
-        to,
-        subject,
-        text: body,
-        html,
-      });
-      console.log(`📧 [SMTP EMAIL SENT] MessageId: ${info.messageId}`);
-      return info;
-    } catch (err) {
-      console.error(`❌ [SMTP EMAIL FAILED] Error:`, err.message);
     }
   }
 }

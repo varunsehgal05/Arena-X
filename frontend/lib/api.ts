@@ -473,6 +473,18 @@ export const api = {
       apiFetch<any[]>(`/messages/clan/${clanId}`, { method: "GET" }),
     initiateDmCall: (recipientId: string, type: "voice" | "video") =>
       apiFetch<any>(`/messages/dm/${recipientId}/call/initiate`, { method: "POST", body: JSON.stringify({ type }) }),
+    acceptDmCall: (recipientId: string, callId: string) =>
+      apiFetch<any>(`/messages/dm/${recipientId}/call/accept`, { method: "POST", body: JSON.stringify({ callId }) }),
+    declineDmCall: (recipientId: string, callId: string) =>
+      apiFetch<any>(`/messages/dm/${recipientId}/call/decline`, { method: "POST", body: JSON.stringify({ callId }) }),
+    endDmCall: (recipientId: string, callId: string) =>
+      apiFetch<any>(`/messages/dm/${recipientId}/call/end`, { method: "POST", body: JSON.stringify({ callId }) }),
+    addUserToCall: (callId: string, recipientId: string, addUserId: string) =>
+      apiFetch<any>("/messages/call/add-user", { method: "POST", body: JSON.stringify({ callId, recipientId, addUserId }) }),
+    getGlobal: (game?: string) =>
+      apiFetch<any[]>(`/messages/global?game=${encodeURIComponent(game || 'codm')}`, { method: "GET" }),
+    sendGlobal: (content: string, game?: string) =>
+      apiFetch<any>("/messages/global", { method: "POST", body: JSON.stringify({ content, game: game || 'codm' }) }),
   },
 
   groups: {
@@ -490,6 +502,14 @@ export const api = {
       apiFetch<any>(`/groups/${groupId}/messages`, { method: "POST", body: JSON.stringify({ content }) }),
     initiateGroupCall: (groupId: string, type: "voice" | "video") =>
       apiFetch<any>(`/groups/${groupId}/call/initiate`, { method: "POST", body: JSON.stringify({ type }) }),
+    joinGroupCall: (groupId: string) =>
+      apiFetch<any>(`/groups/${groupId}/call/join`, { method: "POST" }),
+    leaveGroupCall: (groupId: string) =>
+      apiFetch<any>(`/groups/${groupId}/call/leave`, { method: "POST" }),
+    endGroupCall: (groupId: string) =>
+      apiFetch<any>(`/groups/${groupId}/call/end`, { method: "POST" }),
+    addUserToCall: (groupId: string, addUserId: string) =>
+      apiFetch<any>(`/groups/${groupId}/call/add-user`, { method: "POST", body: JSON.stringify({ addUserId }) }),
   },
 
   clips: {

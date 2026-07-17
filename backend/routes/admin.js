@@ -29,6 +29,7 @@ async function logAdminAction(adminId, action, targetType, targetId, details, se
 
 // Middleware to restrict access to Admins and Sub Admins
 const adminOnly = [protect, authorize('admin', 'sub_admin')];
+const ownerOnly = [protect, authorize('admin', 'owner')];
 
 // @desc    Get platform statistics
 // @route   GET /api/admin/stats
@@ -441,7 +442,7 @@ router.delete('/tournaments/:id', adminOnly, async (req, res, next) => {
 // @desc    Get all payment requests
 // @route   GET /api/admin/payments
 // @access  Private/Admin
-router.get('/payments', adminOnly, async (req, res, next) => {
+router.get('/payments', ownerOnly, async (req, res, next) => {
   try {
     const { status } = req.query;
     const query = {};
@@ -460,7 +461,7 @@ router.get('/payments', adminOnly, async (req, res, next) => {
 // @desc    Approve a payment request
 // @route   POST /api/admin/payments/:id/approve
 // @access  Private/Admin
-router.post('/payments/:id/approve', adminOnly, async (req, res, next) => {
+router.post('/payments/:id/approve', ownerOnly, async (req, res, next) => {
   let session = null;
   try {
     try {
@@ -580,7 +581,7 @@ router.post('/payments/:id/approve', adminOnly, async (req, res, next) => {
 // @desc    Reject a payment request
 // @route   POST /api/admin/payments/:id/reject
 // @access  Private/Admin
-router.post('/payments/:id/reject', adminOnly, async (req, res, next) => {
+router.post('/payments/:id/reject', ownerOnly, async (req, res, next) => {
   let session = null;
   try {
     try {
@@ -657,7 +658,7 @@ router.post('/payments/:id/reject', adminOnly, async (req, res, next) => {
 // @desc    Admin sends money directly to a user's wallet
 // @route   POST /api/admin/payments/send-money
 // @access  Private/Admin
-router.post('/payments/send-money', adminOnly, async (req, res, next) => {
+router.post('/payments/send-money', ownerOnly, async (req, res, next) => {
   let session = null;
   try {
     const { userId, amount, description } = req.body;

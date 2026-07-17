@@ -20,6 +20,12 @@ const GroupChatSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
   }],
+  activeCall: {
+    id: String,
+    type: { type: String, enum: ['voice', 'video'], default: 'voice' },
+    participants: [{ type: String }],
+    startedAt: Date
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model('GroupChat', GroupChatSchema);

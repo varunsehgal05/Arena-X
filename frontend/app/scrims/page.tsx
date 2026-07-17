@@ -33,6 +33,7 @@ function mapScrimToUI(s: any) {
 
 export default function ScrimsPage() {
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
+  const [hoveredGame, setHoveredGame] = useState<string | null>(null);
   const [challenged, setChallenged] = useState<string | null>(null);
   const { data: apiScrims = [], refresh: refreshScrims } = useLiveData(
     () => api.scrims.getAll(),
@@ -220,21 +221,30 @@ export default function ScrimsPage() {
           }}>
             {SUPPORTED_GAMES.map((game, i) => {
               const count = gameCounts[game.id] || 0;
+              const isCodm = game.id === "codm";
+              const isHovered = hoveredGame === game.id;
               return (
                 <motion.div
                   key={game.id}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.06 }}
-                  onClick={() => setSelectedGame(game.id)}
-                  whileHover={{ scale: 1.04, y: -6 }}
-                  whileTap={{ scale: 0.98 }}
-                  style={{ cursor: "pointer", flex: "0 0 280px" }}
+                  onMouseEnter={() => setHoveredGame(game.id)}
+                  onMouseLeave={() => setHoveredGame(null)}
+                  onClick={() => {
+                    if (isCodm) setSelectedGame(game.id);
+                  }}
+                  whileHover={{ 
+                    scale: isCodm ? 1.04 : 1.0, 
+                    y: isCodm ? -6 : 0 
+                  }}
+                  whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
+                  style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px" }}
                 >
-                  <div className="glass glass-hover" style={{
+                  <div className="glass" style={{
                     padding: "36px 24px",
                     textAlign: "center",
-                    borderColor: `${game.color}33`,
+                    borderColor: isCodm ? `${game.color}33` : "rgba(255,255,255,0.05)",
                     position: "relative",
                     overflow: "hidden",
                     backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(13, 15, 15, 0.95) 100%), url('/${game.id}_bg.png')`,
@@ -242,15 +252,19 @@ export default function ScrimsPage() {
                     backgroundPosition: "center",
                     borderRadius: "12px",
                     boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.4)",
+                    filter: (isCodm || isHovered) ? "grayscale(0)" : "grayscale(1)",
+                    transition: "border-color 0.3s, filter 0.3s ease",
                   }}>
-                    <div style={{
-                      position: "absolute", top: -30, right: -30,
-                      width: 100, height: 100,
-                      borderRadius: "50%",
-                      background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
-                      filter: "blur(20px)",
-                      pointerEvents: "none",
-                    }} />
+                    {isCodm && (
+                      <div style={{
+                        position: "absolute", top: -30, right: -30,
+                        width: 100, height: 100,
+                        borderRadius: "50%",
+                        background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
+                        filter: "blur(20px)",
+                        pointerEvents: "none",
+                      }} />
+                    )}
                     
                     <div style={{ fontSize: "3rem", marginBottom: 14, filter: "drop-shadow(0 0 12px rgba(0,0,0,0.5))" }}>
                       {game.icon}
@@ -271,22 +285,38 @@ export default function ScrimsPage() {
                       {game.name}
                     </p>
 
-                    <div style={{
-                      display: "inline-flex", alignItems: "center", gap: 6,
-                      background: game.bg,
-                      border: `1px solid ${game.color}44`,
-                      borderRadius: 99,
-                      padding: "5px 14px",
-                    }}>
-                      <Swords size={12} color={game.color} />
-                      <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", fontWeight: 700, color: game.color }}>
-                        {count} {count === 1 ? "Opponent" : "Opponents"}
-                      </span>
-                    </div>
+                    {isCodm ? (
+                      <div style={{
+                        display: "inline-flex", alignItems: "center", gap: 6,
+                        background: game.bg,
+                        border: `1px solid ${game.color}44`,
+                        borderRadius: 99,
+                        padding: "5px 14px",
+                      }}>
+                        <Swords size={12} color={game.color} />
+                        <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", fontWeight: 700, color: game.color }}>
+                          {count} {count === 1 ? "Opponent" : "Opponents"}
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{
+                        display: "inline-flex", alignItems: "center", gap: 6,
+                        background: "rgba(255,255,255,0.05)",
+                        border: `1px solid rgba(255,255,255,0.08)`,
+                        borderRadius: 99,
+                        padding: "5px 14px",
+                      }}>
+                        <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", fontWeight: 700, color: "var(--outline)" }}>
+                          Coming Soon
+                        </span>
+                      </div>
+                    )}
 
-                    <div style={{ position: "absolute", bottom: 12, right: 14, color: "var(--outline)", opacity: 0.4 }}>
-                      <ChevronRight size={16} />
-                    </div>
+                    {isCodm && (
+                      <div style={{ position: "absolute", bottom: 12, right: 14, color: "var(--outline)", opacity: 0.4 }}>
+                        <ChevronRight size={16} />
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               );

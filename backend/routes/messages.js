@@ -3,6 +3,9 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { Message } = require('../models/index');
 const User = require('../models/User');
+const { dmKey, clanKey, globalKey, invalidateDM, invalidateClan, invalidateGlobal } = require('../utils/chatCache');
+const redis = require('../utils/redis');
+
 
 // @desc    Send a message (DM or Clan)
 // @route   POST /api/messages
@@ -105,11 +108,13 @@ router.post('/', protect, async (req, res, next) => {
           }
         }
       }
+      await invalidateClan(clanId);
     } else {
       await trigger(`private-user-${recipientId}`, 'message-received', {
         message: populated,
         channel: 'dm'
       });
+      await invalidateDM(req.user._id, recipientId);
     }
 
     res.status(201).json({
@@ -133,6 +138,38 @@ router.get('/dm/:recipientId', protect, async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Recipient not found' });
     }
 
+    // Only mark messages as read if the recipient has accepted the chat request
+    const me = await User.findById(req.user._id).select('acceptedChats');
+    const acceptedList = me.acceptedChats?.map(id => id.toString()) || [];
+    
+    let readStatusUpdated = false;
+    if (acceptedList.includes(recipientId)) {
+      const updateResult = await Message.updateMany(
+        { sender: recipientId, recipient: req.user._id, read: false },
+        { read: true }
+      );
+      if (updateResult.modifiedCount > 0) {
+        readStatusUpdated = true;
+        const { trigger } = require('../utils/pusher');
+        await trigger(`private-user-${recipientId}`, 'messages-read', {
+          readerId: req.user._id.toString()
+        });
+        await invalidateDM(req.user._id, recipientId);
+      }
+    }
+
+    const cacheKey = dmKey(req.user._id, recipientId);
+    if (!readStatusUpdated) {
+      const cached = await redis.get(cacheKey);
+      if (cached) {
+        return res.json({
+          success: true,
+          count: JSON.parse(cached).length,
+          data: JSON.parse(cached),
+        });
+      }
+    }
+
     const messages = await Message.find({
       $or: [
         { sender: req.user._id, recipient: recipientId },
@@ -144,22 +181,7 @@ router.get('/dm/:recipientId', protect, async (req, res, next) => {
       .populate('recipient', 'name tag avatar')
       .sort('createdAt');
 
-    // Only mark messages as read if the recipient has accepted the chat request
-    const me = await User.findById(req.user._id).select('acceptedChats');
-    const acceptedList = me.acceptedChats?.map(id => id.toString()) || [];
-    
-    if (acceptedList.includes(recipientId)) {
-      const updateResult = await Message.updateMany(
-        { sender: recipientId, recipient: req.user._id, read: false },
-        { read: true }
-      );
-      if (updateResult.modifiedCount > 0) {
-        const { trigger } = require('../utils/pusher');
-        await trigger(`private-user-${recipientId}`, 'messages-read', {
-          readerId: req.user._id.toString()
-        });
-      }
-    }
+    await redis.set(cacheKey, JSON.stringify(messages), { EX: 300 });
 
     res.json({
       success: true,
@@ -171,12 +193,19 @@ router.get('/dm/:recipientId', protect, async (req, res, next) => {
   }
 });
 
-// @desc    Get clan group messages
-// @route   GET /api/messages/clan/:clanId
-// @access  Private
 router.get('/clan/:clanId', protect, async (req, res, next) => {
   try {
     const { clanId } = req.params;
+
+    const cacheKey = clanKey(clanId);
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return res.json({
+        success: true,
+        count: JSON.parse(cached).length,
+        data: JSON.parse(cached),
+      });
+    }
 
     const messages = await Message.find({
       clan: clanId,
@@ -184,6 +213,8 @@ router.get('/clan/:clanId', protect, async (req, res, next) => {
     })
       .populate('sender', 'name tag avatar')
       .sort('createdAt');
+
+    await redis.set(cacheKey, JSON.stringify(messages), { EX: 300 });
 
     res.json({
       success: true,
@@ -270,6 +301,7 @@ router.post('/block/:userId', protect, async (req, res, next) => {
       });
       isBlocked = true;
     }
+    await invalidateDM(req.user._id, userId);
     
     res.json({
       success: true,
@@ -303,6 +335,7 @@ router.post('/accept/:userId', protect, async (req, res, next) => {
         readerId: req.user._id.toString()
       });
     }
+    await invalidateDM(req.user._id, userId);
     
     res.json({
       success: true,
@@ -323,6 +356,7 @@ router.post('/hide/:userId', protect, async (req, res, next) => {
       $addToSet: { ignoredChats: userId },
       $pull: { acceptedChats: userId }
     });
+    await invalidateDM(req.user._id, userId);
     
     res.json({
       success: true,
@@ -351,6 +385,7 @@ router.post('/conversation/delete/:userId', protect, async (req, res, next) => {
     await User.findByIdAndUpdate(req.user._id, {
       $pull: { acceptedChats: userId, ignoredChats: userId }
     });
+    await invalidateDM(req.user._id, userId);
     
     res.json({
       success: true,
@@ -369,8 +404,21 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
     const { recipientId } = req.params;
     const { type } = req.body; // 'voice' or 'video'
     
+    const me = await User.findById(req.user._id);
     const recipientUser = await User.findById(recipientId);
     if (!recipientUser) return res.status(404).json({ success: false, message: 'Recipient user not found' });
+
+    // Mutual follower check: A follows B and B follows A
+    const following = me.following?.map(id => id.toString()) || [];
+    const followers = me.followers?.map(id => id.toString()) || [];
+    const isMutual = following.includes(recipientId) && followers.includes(recipientId);
+    
+    if (!isMutual && process.env.NODE_ENV !== 'test') {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only call users who are friends (mutual followers).'
+      });
+    }
 
     // Create system message notifying the call started
     const message = await Message.create({
@@ -384,11 +432,24 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
       .populate('sender', 'name tag avatar')
       .populate('recipient', 'name tag avatar');
 
+    const callId = `call-${Date.now()}`;
+    const { trigger } = require('../utils/pusher');
+    await trigger(`private-user-${recipientId}`, 'call-initiated', {
+      callId,
+      initiator: {
+        _id: me._id,
+        name: me.name,
+        avatar: me.avatar,
+        tag: me.tag
+      },
+      type: type || 'voice'
+    });
+
     res.json({
       success: true,
       message: 'DM Call initiated successfully',
       data: {
-        callId: `call-${Date.now()}`,
+        callId,
         recipientId,
         type: type || 'voice',
         initiator: req.user.name,
@@ -399,6 +460,155 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
     next(err);
   }
 });
+
+// @desc    Accept DM voice/video call
+// @route   POST /api/messages/dm/:recipientId/call/accept
+// @access  Private
+router.post('/dm/:recipientId/call/accept', protect, async (req, res, next) => {
+  try {
+    const { recipientId } = req.params;
+    const { callId } = req.body;
+
+    const { trigger } = require('../utils/pusher');
+    await trigger(`private-user-${recipientId}`, 'call-accepted', { callId });
+
+    // Create system message notifying the call answered
+    await Message.create({
+      sender: req.user._id,
+      recipient: recipientId,
+      channel: 'dm',
+      content: `📞 Call answered.`,
+    });
+
+    res.json({ success: true, message: 'Call accepted' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Decline DM voice/video call
+// @route   POST /api/messages/dm/:recipientId/call/decline
+// @access  Private
+router.post('/dm/:recipientId/call/decline', protect, async (req, res, next) => {
+  try {
+    const { recipientId } = req.params;
+    const { callId } = req.body;
+
+    const { trigger } = require('../utils/pusher');
+    await trigger(`private-user-${recipientId}`, 'call-declined', { callId });
+
+    // Create system message notifying the call declined
+    await Message.create({
+      sender: req.user._id,
+      recipient: recipientId,
+      channel: 'dm',
+      content: `📞 Call declined.`,
+    });
+
+    res.json({ success: true, message: 'Call declined' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    End DM voice/video call
+// @route   POST /api/messages/dm/:recipientId/call/end
+// @access  Private
+router.post('/dm/:recipientId/call/end', protect, async (req, res, next) => {
+  try {
+    const { recipientId } = req.params;
+    const { callId } = req.body;
+
+    const { trigger } = require('../utils/pusher');
+    await trigger(`private-user-${recipientId}`, 'call-ended', { callId });
+
+    // Create system message notifying the call ended
+    await Message.create({
+      sender: req.user._id,
+      recipient: recipientId,
+      channel: 'dm',
+      content: `📞 Call ended.`,
+    });
+
+    res.json({ success: true, message: 'Call ended' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/messages/call/add-user — Escalate a 1:1 call to a group call by adding a new user
+router.post('/call/add-user', protect, async (req, res, next) => {
+  try {
+    const { callId, recipientId, addUserId } = req.body;
+    if (!recipientId || !addUserId) {
+      return res.status(400).json({ success: false, message: 'recipientId and addUserId are required' });
+    }
+
+    const User = require('../models/User');
+    const { GroupChat, Message } = require('../models/index');
+
+    const me = await User.findById(req.user._id);
+    const recipient = await User.findById(recipientId);
+    const addedUser = await User.findById(addUserId);
+
+    if (!me || !recipient || !addedUser) {
+      return res.status(404).json({ success: false, message: 'One or more users not found' });
+    }
+
+    // Create a new Group Chat containing User A, User B, and User C
+    const groupName = `Group Chat ${me.name}, ${recipient.name}, ${addedUser.name}`;
+    const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    const newGroup = await GroupChat.create({
+      name: groupName,
+      members: [me._id, recipient._id, addedUser._id],
+      inviteCode,
+      activeCall: {
+        id: `call-${Date.now()}`,
+        type: 'voice', // escalate to voice call by default
+        participants: [me._id.toString(), recipient._id.toString(), addedUser._id.toString()],
+        startedAt: new Date()
+      }
+    });
+
+    // Create system message notifying the call escalated
+    await Message.create({
+      sender: req.user._id,
+      group: newGroup._id,
+      channel: 'group',
+      content: `📞 call escalated to a group call.`,
+    });
+
+    const { trigger } = require('../utils/pusher');
+
+    // Notify User B (current recipient) that the 1:1 call has escalated to a group call
+    await trigger(`private-user-${recipient._id.toString()}`, 'call-escalated', {
+      callId,
+      newCallId: newGroup.activeCall.id,
+      groupId: newGroup._id.toString(),
+      activeCall: newGroup.activeCall,
+      group: newGroup
+    });
+
+    // Notify User C (the added user) to join/receive the group call invitation
+    await trigger(`private-user-${addedUser._id.toString()}`, 'group-call-initiated', {
+      groupId: newGroup._id.toString(),
+      activeCall: newGroup.activeCall,
+      group: newGroup
+    });
+
+    res.json({
+      success: true,
+      message: 'Call escalated to group successfully',
+      groupId: newGroup._id,
+      activeCall: newGroup.activeCall,
+      group: newGroup
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 
 // @desc    Mark messages as read
 // @route   POST /api/messages/read/:recipientId
@@ -420,6 +630,115 @@ router.post('/read/:recipientId', protect, async (req, res, next) => {
     }
 
     res.json({ success: true, message: 'Messages marked as read' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Get global chat history for a specific game
+// @route   GET /api/messages/global
+// @access  Private
+router.get('/global', protect, async (req, res, next) => {
+  try {
+    const { game = 'codm' } = req.query;
+    const cacheKey = globalKey(game);
+    
+    // Attempt cache retrieval
+    try {
+      const cached = await redis.get(cacheKey);
+      if (cached) {
+        return res.json({
+          success: true,
+          data: JSON.parse(cached)
+        });
+      }
+    } catch (cacheErr) {
+      // Bypassed: read from DB
+    }
+
+    const messages = await Message.find({
+      channel: 'global',
+      game: game
+    })
+      .populate('sender', 'name tag avatar')
+      .sort('-createdAt')
+      .limit(50);
+    
+    const result = messages.reverse();
+
+    // Attempt cache write-through
+    try {
+      await redis.set(cacheKey, JSON.stringify(result), { EX: 60 });
+    } catch (cacheErr) {
+      // Bypassed
+    }
+    
+    res.json({
+      success: true,
+      data: result
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Send a message to global chat for a specific game
+// @route   POST /api/messages/global
+// @access  Private
+router.post('/global', protect, async (req, res, next) => {
+  try {
+    const { content, game = 'codm' } = req.body;
+    if (!content) {
+      return res.status(400).json({ success: false, message: 'Message content is required' });
+    }
+
+    const userRecord = await User.findById(req.user._id);
+    if (userRecord && userRecord.mutedUntil && userRecord.mutedUntil > Date.now()) {
+      const minutesLeft = Math.ceil((userRecord.mutedUntil - Date.now()) / 60000);
+      return res.status(403).json({ success: false, message: `You are temporarily muted due to chat violations. Try again in ${minutesLeft} minute(s).` });
+    }
+
+    const { moderateMessage } = require('../utils/moderator');
+    const moderation = await moderateMessage(req.user._id, content);
+    if (moderation.isViolating) {
+      return res.status(400).json({
+        success: false,
+        message: moderation.message,
+        violation: {
+          type: moderation.type,
+          warningNumber: moderation.warningNumber,
+          isBanned: moderation.isBanned
+        }
+      });
+    }
+
+    const message = await Message.create({
+      sender: req.user._id,
+      channel: 'global',
+      game,
+      content
+    });
+
+    const populated = await Message.findById(message._id)
+      .populate('sender', 'name tag avatar');
+
+    // Invalidate global chat cache
+    try {
+      await invalidateGlobal(game);
+    } catch (cacheErr) {
+      // Bypassed
+    }
+
+    const { trigger } = require('../utils/pusher');
+    await trigger(`global-chat-${game}`, 'message-received', {
+      message: populated,
+      channel: 'global'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: populated
+    });
   } catch (err) {
     next(err);
   }

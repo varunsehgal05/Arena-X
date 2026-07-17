@@ -1,6 +1,6 @@
 "use client";
-import React from "react";
-import { motion } from "motion/react";
+import React, { useEffect, useRef } from "react";
+import { motion, useMotionValue, animate } from "motion/react";
 import { Plus, ArrowUp } from "lucide-react";
 import { formatINR } from "@/lib/config";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
@@ -10,6 +10,26 @@ interface WalletCardProps {
   balanceHistory: Array<{ val: number }>;
   onDepositClick: () => void;
   onWithdrawClick: () => void;
+}
+
+function AnimatedINR({ value }: { value: number }) {
+  const count = useMotionValue(0);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const controls = animate(count, value, {
+      duration: 1.0,
+      ease: "easeOut",
+      onUpdate: (latest) => {
+        if (ref.current) {
+          ref.current.textContent = "₹" + Math.round(latest).toLocaleString("en-IN");
+        }
+      }
+    });
+    return () => controls.stop();
+  }, [value, count]);
+
+  return <span ref={ref}>₹{Math.round(value).toLocaleString("en-IN")}</span>;
 }
 
 export default function WalletCard({
@@ -30,12 +50,22 @@ export default function WalletCard({
         <div style={{ position: "relative", zIndex: 1, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
           <div>
             <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.1em", marginBottom: 8 }}>AVAILABLE BALANCE</div>
-            <div style={{ fontFamily: "var(--font-headline)", fontSize: "3rem", fontWeight: 800, color: "#fff", marginBottom: 20 }}>{formatINR(balance)}</div>
+            <div style={{ fontFamily: "var(--font-headline)", fontSize: "3rem", fontWeight: 800, color: "#fff", marginBottom: 20 }}>
+              <AnimatedINR value={balance} />
+            </div>
             <div style={{ display: "flex", gap: 12 }}>
               <button className="btn-primary btn-sm" onClick={onDepositClick}>
                 <Plus size={14} /> Add Money
               </button>
-              <button className="btn-ghost btn-sm" onClick={onWithdrawClick}>
+              <button 
+                className="btn-ghost btn-sm" 
+                onClick={onWithdrawClick}
+                disabled={balance <= 0}
+                style={{
+                  opacity: balance <= 0 ? 0.5 : 1,
+                  cursor: balance <= 0 ? "not-allowed" : "pointer"
+                }}
+              >
                 <ArrowUp size={14} /> Withdraw
               </button>
             </div>
