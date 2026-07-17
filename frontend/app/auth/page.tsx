@@ -4,6 +4,7 @@ import { Zap, Eye, EyeOff, Phone, Shield, Trophy, Swords, Gamepad2 } from "lucid
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { API_BASE } from "@/lib/config";
 import Link from "next/link";
 import OTPInput from "@/components/OTPInput";
 
@@ -80,41 +81,58 @@ export default function AuthPage() {
     }
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
     setError("");
     setSuccess("");
-    const width = 500;
-    const height = 600;
-    if (typeof window === "undefined") return;
-    const left = window.screen.width / 2 - width / 2;
-    const top = window.screen.height / 2 - height / 2;
-    
-    const popup = window.open(
-      "/auth/google-mock",
-      "Google Sign-In",
-      `width=${width},height=${height},top=${top},left=${left},scrollbars=no,resizable=no`
-    );
+    setLoading(true);
+    try {
+      const { getAuth, signInWithPopup, GoogleAuthProvider } = await import("firebase/auth");
+      const { app } = await import("@/lib/firebase");
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
 
-    const messageListener = (event: MessageEvent) => {
-      if (event.data && event.data.type === "google-success") {
-        const { token, user } = event.data;
-        localStorage.setItem("token", token);
-        document.cookie = `access_token=${token}; path=/; max-age=604800; SameSite=Lax; Secure`;
-        localStorage.setItem("user", JSON.stringify(user));
+      const result = await signInWithPopup(auth, provider);
+      const firebaseUser = result.user;
+      const email = firebaseUser.email;
+      const name = firebaseUser.displayName || email?.split("@")[0] || "User";
+
+      if (!email) {
+        setError("Google account has no email address.");
+        setLoading(false);
+        return;
+      }
+
+      // Send to backend to get Arena X JWT
+      const res = await fetch(`${API_BASE}/auth/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name }),
+      });
+      const data = await res.json();
+
+      if (data.success && data.token) {
+        localStorage.setItem("token", data.token);
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
+        localStorage.setItem("user", JSON.stringify(data.user));
         setSuccess("Google Sign-In successful! Redirecting...");
-        window.removeEventListener("message", messageListener);
         setTimeout(() => router.push("/dashboard"), 800);
+      } else {
+        setError(data.message || "Google Sign-In failed.");
       }
-    };
-
-    window.addEventListener("message", messageListener);
-
-    const timer = setInterval(() => {
-      if (!popup || popup.closed) {
-        clearInterval(timer);
-        window.removeEventListener("message", messageListener);
+    } catch (err: any) {
+      if (err?.code === "auth/popup-closed-by-user") {
+        // User closed the popup, not an error
+        setError("");
+      } else if (err?.code === "auth/cancelled-popup-request") {
+        // Duplicate popup request, ignore
+      } else {
+        const msg = err?.message || "Google Sign-In failed. Please try again.";
+        setError(msg);
       }
-    }, 1000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleVerify2FA = async () => {
