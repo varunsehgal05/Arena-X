@@ -19,7 +19,7 @@ const mongoose = require('mongoose');
 const User = require('./models/User');
 const Clan = require('./models/Clan');
 const Tournament = require('./models/Tournament');
-const { Scrim, Report, Leaderboard, Message } = require('./models/index');
+const { Scrim, Report, Leaderboard, Message, RecruitmentPost } = require('./models/index');
 
 const seedData = async (options = {}) => {
   try {
@@ -48,290 +48,187 @@ const seedData = async (options = {}) => {
       }
     }
 
-    // Clear existing data
-    console.log('🗑️ Cleaning collections...');
-    await User.deleteMany({});
-    await Clan.deleteMany({});
-    await Tournament.deleteMany({});
-    await Scrim.deleteMany({});
-    await Report.deleteMany({});
-    await Leaderboard.deleteMany({});
+    // ── Clear ALL existing data ──
+    console.log('🗑️ Cleaning ALL collections...');
+    const db = mongoose.connection.db;
+    const collections = await db.listCollections().toArray();
+    for (const col of collections) {
+      try {
+        await db.collection(col.name).deleteMany({});
+        console.log(`   ✓ Cleared: ${col.name}`);
+      } catch (err) {
+        console.log(`   ⚠ Could not clear ${col.name}: ${err.message}`);
+      }
+    }
 
-    console.log('🌱 Seeding Users...');
-    const u1Id = '60b7e0000000000000000001';
-    const u2Id = '60b7e0000000000000000002';
-    const u3Id = '60b7e0000000000000000003';
-    const shadowOpsId = new mongoose.Types.ObjectId('60b7e0000000000000000011');
-    const neonWolvesId = new mongoose.Types.ObjectId('60b7e0000000000000000012');
+    // ── Create 4 accounts ──
+    console.log('🌱 Seeding Users (4 accounts)...');
 
-    // Use .create() individually so the pre-save hook hashes passwords
-    const u1 = await User.create({
-      _id: u1Id,
-      name: 'Varun',
-      username: 'VarunX',
-      tag: '#A52F8D',
-      email: 'varun@arenax.gg',
-      password: 'password123',
+    const ownerUser = await User.create({
+      name: 'Arena X Owner',
+      username: 'arenax_owner',
+      tag: '#OWN3RX',
+      email: 'arenaxgamingworld@gmail.com',
+      password: 'V@run2Sehgal05!',
+      role: 'owner',
+      level: 99,
+      xp: 50000,
+      reputation: 100,
+      walletBalance: 5000,
+      region: 'IN',
+      playstyle: 'Strategic',
+      verified: true,
+      isEmailVerified: true,
+      isPhoneVerified: true,
+    });
+    console.log('   ✓ Owner: arenaxgamingworld@gmail.com (wallet: ₹5000)');
+
+    const adminUser = await User.create({
+      name: 'Varun Sehgal',
+      username: 'varun_admin',
+      tag: '#ADM1NX',
+      email: 'varun.sehgal02@gmail.com',
+      password: 'V@run2Sehgal05!',
       role: 'admin',
-      level: 42,
-      xp: 8750,
-      xpNext: 10000,
-      rank: 'Diamond',
-      rankIcon: '💎',
-      region: 'IN-South',
-      playstyle: 'Aggressive',
-      kd: 3.2,
-      walletBalance: 2450,
-      reputation: 92,
-      acceptedChats: [u2Id],
-      isEmailVerified: true,
-      isPhoneVerified: true,
-    });
-    const u2 = await User.create({
-      _id: u2Id,
-      name: 'ZeroX',
-      username: 'ZeroX',
-      tag: '#B73K2P',
-      email: 'zero@arenax.gg',
-      password: 'password123',
-      role: 'player',
-      level: 55,
-      xp: 12000,
-      xpNext: 15000,
-      rank: 'Legendary',
-      rankIcon: '👑',
-      region: 'IN-North',
-      playstyle: 'Tactical',
-      kd: 4.8,
-      walletBalance: 5800,
-      reputation: 98,
-      acceptedChats: [u1Id],
-      isEmailVerified: true,
-      isPhoneVerified: true,
-    });
-    const u3 = await User.create({
-      _id: u3Id,
-      name: 'toxic_CODM',
-      username: 'toxic_codm',
-      tag: '#T10G2Y',
-      email: 'toxic@arenax.gg',
-      password: 'password123',
-      role: 'player',
-      level: 12,
-      xp: 500,
-      xpNext: 1000,
-      rank: 'Gold',
-      rankIcon: '🎖️',
-      region: 'IN-West',
-      playstyle: 'Aggressive',
-      kd: 1.1,
+      level: 50,
+      xp: 10000,
+      reputation: 95,
       walletBalance: 0,
-      reputation: 45,
+      region: 'IN',
+      playstyle: 'Aggressive',
+      verified: true,
       isEmailVerified: true,
       isPhoneVerified: true,
     });
-    const users = [u1, u2, u3];
+    console.log('   ✓ Admin: varun.sehgal02@gmail.com (wallet: ₹0)');
 
+    const testPlayer1 = await User.create({
+      name: 'Test Player One',
+      username: 'test_player1',
+      tag: '#TST001',
+      email: 'testplayer1@arenax.gg',
+      password: 'V@run2Sehgal05!',
+      role: 'player',
+      level: 1,
+      xp: 0,
+      reputation: 50,
+      walletBalance: 0,
+      region: 'IN',
+      playstyle: 'Casual',
+      isEmailVerified: true,
+    });
+    console.log('   ✓ Test Player 1: testplayer1@arenax.gg (wallet: ₹0)');
 
-    const adminUser = users[0];
-    const playerUser = users[1];
+    const testPlayer2 = await User.create({
+      name: 'Test Player Two',
+      username: 'test_player2',
+      tag: '#TST002',
+      email: 'testplayer2@arenax.gg',
+      password: 'V@run2Sehgal05!',
+      role: 'player',
+      level: 1,
+      xp: 0,
+      reputation: 50,
+      walletBalance: 0,
+      region: 'IN',
+      playstyle: 'Competitive',
+      isEmailVerified: true,
+    });
+    console.log('   ✓ Test Player 2: testplayer2@arenax.gg (wallet: ₹0)');
 
-    console.log('🌱 Seeding Clans...');
-    const clans = await Clan.insertMany([
-      {
-        _id: shadowOpsId,
-        name: 'SHADOW OPS',
-        tag: '[SHD]',
-        logo: 'https://ui-avatars.com/api/?name=SHD&background=bc13fe&color=fff',
-        description: 'Elite squad. Only top players. Win-first mentality.',
-        leader: adminUser._id,
-        members: [adminUser._id],
-        maxMembers: 25,
-        stats: {
-          wins: 142,
-          losses: 38,
-          points: 1420
-        },
-        region: 'IN',
-        status: 'approved',
-        recruiting: true,
-      },
-      {
-        _id: neonWolvesId,
-        name: 'NEON WOLVES',
-        tag: '[NWF]',
-        logo: 'https://ui-avatars.com/api/?name=NWF&background=00eefc&color=000',
-        description: 'Season 6 Champions. The wolves are always hunting.',
-        leader: playerUser._id,
-        members: [playerUser._id],
-        maxMembers: 25,
-        stats: {
-          wins: 198,
-          losses: 51,
-          points: 1980
-        },
-        region: 'IN',
-        status: 'pending',
-        recruiting: true,
-      }
-    ]);
+    // ── Update PrismaMockDb for frontend Prisma compatibility ──
+    console.log('\n🔄 Syncing PrismaMockDb for frontend...');
+    const prismaMockData = {
+      users: [ownerUser, adminUser, testPlayer1, testPlayer2].map(u => ({
+        id: u._id.toString(),
+        name: u.name,
+        username: u.username,
+        tag: u.tag,
+        email: u.email,
+        password: u.password,
+        role: u.role.toUpperCase(),
+        registrationStatus: 'COMPLETE',
+        avatar: u.avatar || '',
+        region: u.region,
+        playstyle: u.playstyle || '',
+        status: 'ONLINE',
+        level: u.level,
+        xp: u.xp,
+        reputation: u.reputation,
+        wins: 0, losses: 0, tournaments: 0, earnings: 0,
+        teamsLeft: 0, bansReceived: 0, reportsAgainst: 0, tournamentsForfeited: 0, warnings: 0,
+        isEmailVerified: u.isEmailVerified || false,
+        isPhoneVerified: u.isPhoneVerified || false,
+        verified: u.verified || false,
+        twoFactorEnabled: false,
+        loginAttempts: 0,
+        banned: false,
+        creatorStatus: 'NONE',
+        isCreator: false,
+        pfpApprovalStatus: 'approved',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      })),
+      wallets: [
+        { id: 'wallet_' + ownerUser._id, userId: ownerUser._id.toString(), balance: '5000.00', version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: 'wallet_' + adminUser._id, userId: adminUser._id.toString(), balance: '0.00', version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: 'wallet_' + testPlayer1._id, userId: testPlayer1._id.toString(), balance: '0.00', version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: 'wallet_' + testPlayer2._id, userId: testPlayer2._id.toString(), balance: '0.00', version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      ],
+      tournaments: [],
+      tournamentTeams: [],
+      matchs: [],
+      transactions: [],
+      deposits: [],
+      withdrawals: [],
+      otps: [],
+      refreshTokens: [],
+      devices: [],
+      notifications: [],
+      gameProfiles: [],
+      achievements: [],
+      messages: [],
+      chats: [],
+      clans: [],
+      clanMembers: [],
+      communitys: [],
+      communityMembers: [],
+      posts: [],
+      likes: [],
+      comments: [],
+      clips: [],
+      clipReactions: [],
+      clipReports: [],
+      scrims: [],
+      reports: [],
+      leaderboards: [],
+      recruitmentPosts: [],
+      auditLogs: [],
+      chatViolations: [],
+      blockedUsers: [],
+      prizeDistributions: [],
+      banAppeals: [],
+      commentaryBookings: [],
+    };
 
-    // Link seeded users to their clans
-    await User.findByIdAndUpdate(adminUser._id, { clan: clans[0]._id });
-    await User.findByIdAndUpdate(playerUser._id, { clan: clans[1]._id });
+    await db.collection('prismamockdbs').updateOne(
+      { key: 'arena_x_mock_db' },
+      { $set: { key: 'arena_x_mock_db', data: prismaMockData, updatedAt: new Date() } },
+      { upsert: true }
+    );
+    console.log('   ✓ PrismaMockDb synced with 4 users + wallets.');
 
-    console.log('🌱 Seeding Tournaments...');
-    await Tournament.insertMany([
-      {
-        title: 'CODM Squad Cup — Season 7',
-        game: 'CODM',
-        mode: '5v5 MP',
-        entryFee: 200,
-        prizePool: 4000,
-        maxTeams: 32,
-        teams: Array(24).fill({ paid: true, players: [] }),
-        status: 'open',
-        startsAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // tomorrow
-        host: adminUser._id,
-        map: 'Nuketown',
-        rules: 'Standard 5v5 Hardpoint. No hacks. Screenshot proof required.',
-        featured: true,
-        region: 'IN',
-        tags: ['squad', '5v5', 'mp'],
-      },
-      {
-        title: 'Solo Sniper Championship',
-        game: 'CODM',
-        mode: 'BR Solo',
-        entryFee: 100,
-        prizePool: 2000,
-        maxTeams: 64,
-        teams: Array(51).fill({ paid: true, players: [] }),
-        status: 'open',
-        startsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-        host: adminUser._id,
-        map: 'Isolated',
-        rules: 'BR Solo. Top 10 advance. KD tiebreaker.',
-        featured: false,
-        region: 'IN',
-        tags: ['solo', 'br', 'sniper'],
-      },
-      {
-        title: '1v1 Gunfight Masters',
-        game: 'CODM',
-        mode: '1v1 MP',
-        entryFee: 50,
-        prizePool: 800,
-        maxTeams: 32,
-        teams: Array(32).fill({ paid: true, players: [] }),
-        status: 'live',
-        startsAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-        host: playerUser._id,
-        map: 'Saloon',
-        rules: 'Best of 3. No shotguns.',
-        featured: false,
-        region: 'IN',
-        tags: ['1v1', 'gunfight'],
-      },
-      {
-        title: 'Duo BR Grind League',
-        game: 'CODM',
-        mode: 'BR Duo',
-        entryFee: 150,
-        prizePool: 3000,
-        maxTeams: 40,
-        teams: Array(18).fill({ paid: true, players: [] }),
-        status: 'open',
-        startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-        host: adminUser._id,
-        map: 'Blackout',
-        rules: 'Top 5 duos advance. Points-based.',
-        featured: false,
-        region: 'IN',
-        tags: ['duo', 'br'],
-      },
-      {
-        title: 'Creator Cup — VortexTV',
-        game: 'CODM',
-        mode: '5v5 MP',
-        entryFee: 0,
-        prizePool: 1000,
-        maxTeams: 16,
-        teams: Array(12).fill({ paid: false, players: [] }),
-        status: 'open',
-        startsAt: new Date(Date.now() + 12 * 60 * 60 * 1000),
-        host: adminUser._id,
-        map: 'Raid',
-        rules: 'Community fun cup. Subs vs streamer.',
-        featured: true,
-        region: 'IN',
-        tags: ['creator', 'free', '5v5'],
-      },
-      {
-        title: 'Pro League Qualifier Q3',
-        game: 'CODM',
-        mode: '5v5 MP',
-        entryFee: 500,
-        prizePool: 15000,
-        maxTeams: 24,
-        teams: Array(24).fill({ paid: true, players: [] }),
-        status: 'live',
-        startsAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
-        host: adminUser._id,
-        map: 'Raid',
-        rules: 'Pro qualifier match rules apply.',
-        featured: true,
-        region: 'IN',
-        tags: ['pro', '5v5', 'qualifier'],
-      }
-    ]);
+    console.log('\n' + '═'.repeat(60));
+    console.log('🎉 DATABASE SEEDED SUCCESSFULLY!');
+    console.log('═'.repeat(60));
+    console.log('\n📋 ACCOUNTS:');
+    console.log('   OWNER  → arenaxgamingworld@gmail.com  (₹5,000)');
+    console.log('   ADMIN  → varun.sehgal02@gmail.com     (₹0)');
+    console.log('   PLAYER → testplayer1@arenax.gg         (₹0)');
+    console.log('   PLAYER → testplayer2@arenax.gg         (₹0)');
+    console.log('   Password: V@run2Sehgal05! (all accounts)');
+    console.log('   All tournaments, clans, messages removed.\n');
 
-    console.log('🌱 Seeding Dispute Reports...');
-    await Report.insertMany([
-      {
-        reporter: playerUser._id,
-        reported: users[2]._id, // toxic player
-        type: 'toxic',
-        description: 'Extreme verbal abuse in public match chat lobby.',
-        status: 'pending',
-      }
-    ]);
-
-    console.log('🌱 Seeding Leaderboard...');
-    const currentMonth = new Date().toISOString().slice(0, 7);
-    await Leaderboard.insertMany([
-      { user: playerUser._id, month: currentMonth, points: 19800, wins: 198, losses: 51, elo: 1980 },
-      { user: adminUser._id, month: currentMonth, points: 14200, wins: 142, losses: 38, elo: 1420 },
-      { user: users[2]._id, month: currentMonth, points: 500, wins: 12, losses: 22, elo: 1020 }
-    ]);
-
-    console.log('🌱 Seeding Recruitment posts...');
-    const { RecruitmentPost } = require('./models/index');
-    await RecruitmentPost.insertMany([
-      { user: playerUser._id, game: 'CODM', role: 'Sniper', rank: 'Legendary', kd: 5.1, availability: '20:00 - 23:00 IST', bio: 'Top ranked sniper looking for tier-1 scrims.', active: true },
-      { user: adminUser._id, game: 'Valorant', role: 'IGL', rank: 'Diamond', kd: 3.5, availability: '18:00 - 22:00 IST', bio: 'Strategic shot caller with tournament experience.', active: true },
-    ]);
-
-    console.log('🌱 Seeding Messages...');
-    await Message.deleteMany({});
-    await Message.insertMany([
-      {
-        sender: playerUser._id, // ZeroX
-        recipient: adminUser._id, // Varun
-        content: "Hey Varun! Are we playing in the tournament tomorrow?",
-        channel: "dm",
-        read: false,
-      },
-      {
-        sender: adminUser._id, // Varun
-        recipient: playerUser._id, // ZeroX
-        content: "Yes, definitely. Make sure the squad is online by 7 PM.",
-        channel: "dm",
-        read: true,
-      }
-    ]);
-
-    console.log('🎉 Database seeded successfully!');
     if (require.main === module) {
       process.exit(0);
     }

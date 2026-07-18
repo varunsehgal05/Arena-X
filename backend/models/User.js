@@ -13,7 +13,7 @@ const UserSchema = new mongoose.Schema({
 
   role: {
     type: String,
-    enum: ['player', 'host', 'creator', 'clan_leader', 'sub_admin', 'admin'],
+    enum: ['player', 'host', 'creator', 'clan_leader', 'sub_admin', 'admin', 'owner'],
     default: 'player',
   },
 
