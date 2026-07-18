@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getMessaging, Messaging } from "firebase/messaging";
 import { getFirestore } from "firebase/firestore";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 const firebaseConfig = {
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -18,6 +19,14 @@ export const app =
         : getApp();
 
 export const db = getFirestore(app);
+
+// Initialize Firebase App Check with reCAPTCHA Enterprise
+if (typeof window !== "undefined") {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider("6LdQLFktAAAAAA96i1ko2x5a65d_-u0vSB4TuSqY"),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
 
 export const getFirebaseMessaging = (): Messaging | null => {
   if (typeof window !== "undefined" && "serviceWorker" in navigator) {
