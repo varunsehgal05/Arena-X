@@ -54,7 +54,8 @@ const seedData = async (options = {}) => {
 
     // ── Clear ALL existing data ──
     console.log('🗑️ Cleaning ALL collections...');
-    const db = mongoose.connection.db;
+    // Mongoose 7+ may not populate .db immediately; use getClient fallback
+    const db = mongoose.connection.db || mongoose.connection.getClient().db('arenax');
     const collections = await db.listCollections().toArray();
     for (const col of collections) {
       try {
