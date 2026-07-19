@@ -54,8 +54,19 @@ const seedData = async (options = {}) => {
 
     // ── Clear ALL existing data ──
     console.log('🗑️ Cleaning ALL collections...');
-    // Mongoose 7+ may not populate .db immediately; use getClient fallback
-    const db = mongoose.connection.db || mongoose.connection.getClient().db('arenax');
+    // Wait for db to be available
+    let db = mongoose.connection.db;
+    if (!db) {
+      // Mongoose 7+: wait for connection to fully initialize
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      db = mongoose.connection.db;
+    }
+    if (!db && mongoose.connection.client) {
+      db = mongoose.connection.client.db('arenax');
+    }
+    if (!db) {
+      throw new Error('Could not access MongoDB database object');
+    }
     const collections = await db.listCollections().toArray();
     for (const col of collections) {
       try {
