@@ -22,19 +22,22 @@ const Tournament = require('./models/Tournament');
 const { Scrim, Report, Leaderboard, Message, RecruitmentPost } = require('./models/index');
 
 const seedData = async (options = {}) => {
-  try {
-    const mongoUri = process.env.MONGO_URI;
-    if (!mongoUri || mongoUri.includes('<db_username>')) {
-      console.error('❌ Error: Please configure a valid MONGO_URI in your .env file before running seeders.');
-      if (require.main === module) {
-        process.exit(1);
+    // Only connect if not already connected (e.g. when called from admin endpoint)
+    if (mongoose.connection.readyState !== 1) {
+      const mongoUri = process.env.MONGO_URI;
+      if (!mongoUri || mongoUri.includes('<db_username>')) {
+        console.error('❌ Error: Please configure a valid MONGO_URI in your .env file before running seeders.');
+        if (require.main === module) {
+          process.exit(1);
+        }
+        throw new Error('Invalid MONGO_URI');
       }
-      throw new Error('Invalid MONGO_URI');
+      console.log('🔄 Connecting to MongoDB to seed database...');
+      await mongoose.connect(mongoUri);
+      console.log('✅ Connected.');
+    } else {
+      console.log('✅ Using existing MongoDB connection.');
     }
-
-    console.log('🔄 Connecting to MongoDB to seed database...');
-    await mongoose.connect(mongoUri);
-    console.log('✅ Connected.');
 
     const force = options.force || process.argv.includes('--force');
     if (!force) {
