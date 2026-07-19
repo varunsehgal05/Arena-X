@@ -22,6 +22,7 @@ const Tournament = require('./models/Tournament');
 const { Scrim, Report, Leaderboard, Message, RecruitmentPost } = require('./models/index');
 
 const seedData = async (options = {}) => {
+  try {
     // Only connect if not already connected (e.g. when called from admin endpoint)
     if (mongoose.connection.readyState !== 1) {
       const mongoUri = process.env.MONGO_URI;
