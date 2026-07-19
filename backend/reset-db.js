@@ -9,22 +9,23 @@
  * 5. Removes all tournaments, clans, messages, etc.
  */
 
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '.env') });
-require('dotenv').config({ path: path.resolve(__dirname, '../.env'), override: true });
+const dns = require('dns');
+dns.setDefaultResultOrder('ipv4first');
 
-// Force real mongoose (not mock)
 const mongoose = require('mongoose');
-
-// We need the real User model (not mocked)
 const bcrypt = require('bcryptjs');
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://arenax_user:Mama2Sehgal05@arena-x.zne7hfh.mongodb.net/arenax?retryWrites=true&w=majority&appName=Arena-X';
+// MongoDB Atlas — direct connection (bypasses SRV DNS issues)
+const MONGO_URI = 'mongodb://arenax_user:Mama2Sehgal05@ac-4zane8j-shard-00-00.zne7hfh.mongodb.net:27017,ac-4zane8j-shard-00-01.zne7hfh.mongodb.net:27017,ac-4zane8j-shard-00-02.zne7hfh.mongodb.net:27017/arenax?ssl=true&replicaSet=atlas-11f41a-shard-0&authSource=admin&retryWrites=true&w=majority';
 
 async function resetAndSeed() {
   try {
     console.log('🔄 Connecting to MongoDB Atlas...');
-    await mongoose.connect(MONGO_URI);
+    await mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 60000,
+      connectTimeoutMS: 60000,
+      socketTimeoutMS: 60000,
+    });
     console.log('✅ Connected to MongoDB Atlas.');
 
     const db = mongoose.connection.db;

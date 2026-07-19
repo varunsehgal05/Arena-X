@@ -141,15 +141,18 @@ mongoose.connect(process.env.MONGO_URI)
     const setupIndexes = require('./utils/setupIndexes');
     await setupIndexes();
     
-    // Auto-seed if database is empty
+    // Auto-seed if database is empty or FORCE_RESEED is set
     try {
       const User = require('./models/User');
       const userCount = await User.countDocuments({});
-      const forceResetOnce = true; // RESET: Wipe DB and seed 4 new accounts
-      if (userCount === 0 || forceResetOnce) {
-        console.log('🌱 Database reset triggered. Running seeder on MongoDB Atlas...');
+      const forceReseed = process.env.FORCE_RESEED === 'true';
+      if (userCount === 0 || forceReseed) {
+        console.log(forceReseed ? '🌱 FORCE_RESEED enabled. Wiping and re-seeding...' : '🌱 Database is empty. Running initial seeder...');
         const seedData = require('./seed');
         await seedData({ force: true });
+        if (forceReseed) {
+          console.log('⚠️  Remember to remove FORCE_RESEED env var from Render to prevent re-seeding on next restart.');
+        }
       } else {
         console.log(`🌱 Database has ${userCount} existing users. Skipping auto-seeder.`);
       }
