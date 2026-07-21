@@ -359,8 +359,11 @@ export default function TournamentDetailPage() {
   const hostUserId = rawTournament ? getUserId(rawTournament.host) : null;
 
   useEffect(() => {
-    if (!chatOpen || !hostUserId) return;
-    api.messages.getDm(String(hostUserId)).then((msgs) => {
+    if (!chatOpen || !tournament?._id && !tournament?.id) return;
+    const tid = String(tournament._id || tournament.id);
+    
+    // Fetch public tournament chat
+    api.messages.getTournamentMessages(tid).then((msgs) => {
       const formatted = (msgs || []).map((m: any) => ({
         sender: m.sender?.name || "User",
         role: m.sender?.role || "player",
@@ -368,9 +371,21 @@ export default function TournamentDetailPage() {
         time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
       }));
       setPublicMessages(formatted);
-      setPrivateMessages(formatted);
     }).catch(() => {});
-  }, [chatOpen, hostUserId]);
+
+    // Fetch private chat with host
+    if (hostUserId) {
+      api.messages.getDm(String(hostUserId)).then((msgs) => {
+        const formatted = (msgs || []).map((m: any) => ({
+          sender: m.sender?.name || "User",
+          role: m.sender?.role || "player",
+          text: m.content,
+          time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        }));
+        setPrivateMessages(formatted);
+      }).catch(() => {});
+    }
+  }, [chatOpen, hostUserId, tournament]);
 
   // --- Early return for loading state (after all hooks) ---
   if (!rawTournament) {
@@ -563,24 +578,41 @@ export default function TournamentDetailPage() {
   };
 
   const handleSendMessage = async () => {
-    if (!chatInput.trim() || !hostUserId) return;
+    if (!chatInput.trim()) return;
     const content = chatInput.trim();
     setChatInput("");
     try {
-      await api.messages.send({
-        recipientId: String(hostUserId),
-        channel: chatChannel === "private" ? "dm" : "dm",
-        content: `[${tournament.title}] ${content}`,
-      });
-      const msgs = await api.messages.getDm(String(hostUserId));
-      const formatted = (msgs || []).map((m: any) => ({
-        sender: m.sender?.name || "User",
-        role: m.sender?.role || "player",
-        text: m.content,
-        time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-      }));
-      if (chatChannel === "public") setPublicMessages(formatted);
-      else setPrivateMessages(formatted);
+      if (chatChannel === "public") {
+        const tid = String(tournament._id || tournament.id);
+        await api.messages.send({
+          tournamentId: tid,
+          channel: "tournament",
+          content: content,
+        });
+        const msgs = await api.messages.getTournamentMessages(tid);
+        const formatted = (msgs || []).map((m: any) => ({
+          sender: m.sender?.name || "User",
+          role: m.sender?.role || "player",
+          text: m.content,
+          time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        }));
+        setPublicMessages(formatted);
+      } else {
+        if (!hostUserId) return;
+        await api.messages.send({
+          recipientId: String(hostUserId),
+          channel: "dm",
+          content: `[${tournament.title}] ${content}`,
+        });
+        const msgs = await api.messages.getDm(String(hostUserId));
+        const formatted = (msgs || []).map((m: any) => ({
+          sender: m.sender?.name || "User",
+          role: m.sender?.role || "player",
+          text: m.content,
+          time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        }));
+        setPrivateMessages(formatted);
+      }
     } catch (e) {
       alert(e instanceof Error ? e.message : "Failed to send message");
     }

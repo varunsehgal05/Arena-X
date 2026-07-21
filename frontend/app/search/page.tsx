@@ -107,7 +107,7 @@ function SearchContent() {
       {/* Results Listing */}
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {filteredResults.length > 0 ? (
-          filteredResults.filter(item => ["clan", "people", "pro", "creator"].includes(item.type)).map((item, idx) => (
+          filteredResults.filter(item => ["clan", "people", "pro", "creator", "tournament"].includes(item.type)).map((item, idx) => (
             <motion.div
               key={item.id}
               initial={{ opacity: 0, y: 12 }}
@@ -194,6 +194,26 @@ function SearchContent() {
                   <a href="#" className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     Follow Creator <ChevronRight size={14} />
                   </a>
+                </div>
+              )}
+
+              {item.type === "tournament" && (
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <img src={(item as any).logo || `https://ui-avatars.com/api/?name=T&background=ffd700&color=000`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "8px", objectFit: "cover" }} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ background: "rgba(255,215,0,0.12)", border: "1px solid rgba(255,215,0,0.3)", color: "#ffd700", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>TOURNAMENT</span>
+                      <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "#fff" }}>{item.name}</h4>
+                    </div>
+                    <div style={{ display: "flex", gap: 16, marginTop: 4, fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>
+                      <span>Game: {(item as any).game}</span>
+                      <span>Status: {(item as any).status}</span>
+                      <span>Prize: ${(item as any).prizePool}</span>
+                    </div>
+                  </div>
+                  <Link href={`/tournaments/${item.id}`} className="btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    View <ChevronRight size={14} />
+                  </Link>
                 </div>
               )}
             </motion.div>

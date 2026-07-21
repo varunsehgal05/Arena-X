@@ -5,13 +5,60 @@ import { Bell, Search, Zap, User, LogOut } from "lucide-react";
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
 
-export default function Topbar() {
+export default function Topbar({ 
+  hasNewNotification, 
+  setHasNewNotification 
+}: { 
+  hasNewNotification?: boolean, 
+  setHasNewNotification?: (val: boolean) => void 
+} = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    if (notifOpen && setHasNewNotification) {
+      setHasNewNotification(false);
+    }
+  }, [notifOpen, setHasNewNotification]);
+
+  const fetchNotifications = () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API_BASE}/notifications`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          setNotifications(data.data || []);
+          setUnreadCount(data.unreadCount || 0);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [hasNewNotification]);
+
+  const markAllRead = () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API_BASE}/notifications/read-all`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` }
+    }).then(() => {
+      setUnreadCount(0);
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    });
+  };
 
   useEffect(() => {
     // Get from localStorage first
@@ -157,21 +204,71 @@ export default function Topbar() {
 
 
       {/* Notifications */}
-      <Link href="/notifications" style={{ position: "relative", textDecoration: "none" }}>
-        <button style={{
-          background: "transparent", border: "none", cursor: "pointer",
-          color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
-          display: "flex", alignItems: "center", transition: "color 0.2s",
-        }}>
+      <div style={{ position: "relative" }}>
+        <button 
+          onClick={() => setNotifOpen(!notifOpen)}
+          style={{
+            background: "transparent", border: "none", cursor: "pointer",
+            color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
+            display: "flex", alignItems: "center", transition: "color 0.2s",
+          }}>
           <Bell size={18} />
-          <span style={{
-            position: "absolute", top: 2, right: 2,
-            width: 8, height: 8, borderRadius: "50%",
-            background: "var(--purple)",
-            boxShadow: "0 0 6px var(--purple)",
-          }} />
+          {unreadCount > 0 && (
+            <span style={{
+              position: "absolute", top: 2, right: 2,
+              width: 14, height: 14, borderRadius: "50%",
+              background: "var(--purple)",
+              boxShadow: "0 0 6px var(--purple)",
+              fontSize: "0.6rem", color: "#fff",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontWeight: 700
+            }}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+          )}
         </button>
-      </Link>
+
+        {notifOpen && (
+          <>
+            <div onClick={() => setNotifOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
+            <div style={{
+              position: "absolute", right: 0, top: "calc(100% + 10px)",
+              width: 320, maxHeight: 400, overflowY: "auto",
+              padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
+              background: "#0d0f0f", border: "1px solid rgba(188,19,254,0.3)",
+              borderRadius: "8px", boxShadow: "0 10px 25px -5px rgba(0,0,0,0.8), 0 0 15px rgba(188,19,254,0.15)",
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "#fff" }}>Notifications</span>
+                {unreadCount > 0 && (
+                  <button onClick={markAllRead} style={{ background: "transparent", border: "none", color: "var(--purple)", fontSize: "0.75rem", cursor: "pointer" }}>Mark all read</button>
+                )}
+              </div>
+              
+              {notifications.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "24px 0", color: "var(--outline)", fontSize: "0.8rem" }}>No notifications yet.</div>
+              ) : (
+                notifications.map(n => (
+                  <div key={n._id} style={{
+                    padding: 12, borderRadius: 8,
+                    background: n.read ? "rgba(255,255,255,0.02)" : "rgba(188,19,254,0.08)",
+                    border: "1px solid", borderColor: n.read ? "transparent" : "rgba(188,19,254,0.2)",
+                  }}>
+                    <div style={{ fontSize: "0.85rem", color: "#e2e2e2" }}>{n.message}</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 4 }}>
+                      {new Date(n.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                ))
+              )}
+              
+              <Link href="/notifications" onClick={() => setNotifOpen(false)} style={{
+                textAlign: "center", fontSize: "0.8rem", color: "var(--purple)", textDecoration: "none", marginTop: 8, display: "block"
+              }}>
+                View All
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
 
       {/* Avatar with Dropdown */}
       <div style={{ position: "relative" }}>

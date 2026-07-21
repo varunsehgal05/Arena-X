@@ -52,6 +52,10 @@ router.post('/', protect, async (req, res, next) => {
       if (!memberIds.includes(req.user._id.toString())) {
         return res.status(403).json({ success: false, message: 'You are not a member of this clan' });
       }
+    } else if (activeChannel === 'tournament') {
+      if (!req.body.tournamentId) {
+        return res.status(400).json({ success: false, message: 'tournamentId is required for tournament channel' });
+      }
     } else {
       if (!recipientId) {
         return res.status(400).json({ success: false, message: 'recipientId is required for direct messages' });
@@ -86,6 +90,7 @@ router.post('/', protect, async (req, res, next) => {
       sender: req.user._id,
       recipient: recipientId || null,
       clan: clanId || null,
+      tournament: req.body.tournamentId || null,
       channel: channel || 'dm',
       content,
     });
@@ -109,6 +114,11 @@ router.post('/', protect, async (req, res, next) => {
         }
       }
       await invalidateClan(clanId);
+    } else if (activeChannel === 'tournament') {
+      await trigger(`tournament-${req.body.tournamentId}`, 'message-received', {
+        message: populated,
+        channel: 'tournament'
+      });
     } else {
       await trigger(`private-user-${recipientId}`, 'message-received', {
         message: populated,
@@ -215,6 +225,27 @@ router.get('/clan/:clanId', protect, async (req, res, next) => {
       .sort('createdAt');
 
     await redis.set(cacheKey, JSON.stringify(messages), { EX: 300 });
+
+    res.json({
+      success: true,
+      count: messages.length,
+      data: messages,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/tournament/:tournamentId', protect, async (req, res, next) => {
+  try {
+    const { tournamentId } = req.params;
+
+    const messages = await Message.find({
+      tournament: tournamentId,
+      channel: 'tournament',
+    })
+      .populate('sender', 'name tag avatar')
+      .sort('createdAt');
 
     res.json({
       success: true,
@@ -408,7 +439,34 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
     const recipientUser = await User.findById(recipientId);
     if (!recipientUser) return res.status(404).json({ success: false, message: 'Recipient user not found' });
 
-    // Mutual follower check removed so users can call anyone
+    // 1. Block Check
+    const blockedList = recipientUser.blockedUsers?.map(id => id.toString()) || [];
+    if (blockedList.includes(me._id.toString())) {
+      return res.status(403).json({ success: false, message: 'You cannot call this user.' });
+    }
+
+    // 2. Privacy Check
+    const privacy = recipientUser.callPrivacy || 'everyone';
+    if (privacy === 'none') {
+      return res.status(403).json({ success: false, message: 'This user is not accepting calls.' });
+    }
+    if (privacy === 'followers') {
+      const followersList = recipientUser.followers?.map(id => id.toString()) || [];
+      if (!followersList.includes(me._id.toString())) {
+        return res.status(403).json({ success: false, message: 'You must be a follower to call this user.' });
+      }
+    }
+
+    // 3. Rate Limit Check (max 3 calls per minute)
+    const recentCalls = await Message.countDocuments({
+      sender: me._id,
+      channel: 'dm',
+      content: { $regex: /Started a direct/ },
+      createdAt: { $gte: new Date(Date.now() - 60000) }
+    });
+    if (recentCalls >= 3) {
+      return res.status(429).json({ success: false, message: 'Too many calls placed recently. Please wait a moment.' });
+    }
 
     // Create system message notifying the call started
     const message = await Message.create({
@@ -422,8 +480,10 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
       .populate('sender', 'name tag avatar')
       .populate('recipient', 'name tag avatar');
 
+    const { trigger, invalidateDM } = require('../utils/pusher');
+    await invalidateDM(req.user._id, recipientId);
+
     const callId = `call-${Date.now()}`;
-    const { trigger } = require('../utils/pusher');
     await trigger(`private-user-${recipientId}`, 'call-initiated', {
       callId,
       initiator: {
@@ -459,8 +519,9 @@ router.post('/dm/:recipientId/call/accept', protect, async (req, res, next) => {
     const { recipientId } = req.params;
     const { callId } = req.body;
 
-    const { trigger } = require('../utils/pusher');
+    const { trigger, invalidateDM } = require('../utils/pusher');
     await trigger(`private-user-${recipientId}`, 'call-accepted', { callId });
+    await invalidateDM(req.user._id, recipientId);
 
     // Create system message notifying the call answered
     await Message.create({
@@ -484,8 +545,9 @@ router.post('/dm/:recipientId/call/decline', protect, async (req, res, next) => 
     const { recipientId } = req.params;
     const { callId } = req.body;
 
-    const { trigger } = require('../utils/pusher');
+    const { trigger, invalidateDM } = require('../utils/pusher');
     await trigger(`private-user-${recipientId}`, 'call-declined', { callId });
+    await invalidateDM(req.user._id, recipientId);
 
     // Create system message notifying the call declined
     await Message.create({
@@ -509,8 +571,9 @@ router.post('/dm/:recipientId/call/end', protect, async (req, res, next) => {
     const { recipientId } = req.params;
     const { callId } = req.body;
 
-    const { trigger } = require('../utils/pusher');
+    const { trigger, invalidateDM } = require('../utils/pusher');
     await trigger(`private-user-${recipientId}`, 'call-ended', { callId });
+    await invalidateDM(req.user._id, recipientId);
 
     // Create system message notifying the call ended
     await Message.create({

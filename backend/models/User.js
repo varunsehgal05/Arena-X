@@ -135,6 +135,7 @@ const UserSchema = new mongoose.Schema({
   blockedUsers:  [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   acceptedChats: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   ignoredChats:  [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  callPrivacy:   { type: String, enum: ['everyone', 'followers', 'none'], default: 'everyone' },
 
 }, { timestamps: true });
 

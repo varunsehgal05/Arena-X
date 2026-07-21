@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "motion/react";
 import { ShieldAlert, LogOut, Send, CheckCircle2 } from "lucide-react";
 import OTPInput from "@/components/OTPInput";
+import GlobalCallModal from "@/components/ui/GlobalCallModal";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -18,6 +19,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [profile, setProfile] = useState<any>(null);
+  const [incomingCall, setIncomingCall] = useState<any>(null);
+  const [hasNewNotification, setHasNewNotification] = useState(false);
 
   useEffect(() => {
     api.auth.getProfile()
@@ -75,6 +78,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         import("@/lib/chatCacheSync").then(({ patchCacheWithIncomingMessage }) => {
           patchCacheWithIncomingMessage(newMsg, myId, null);
         });
+      });
+
+      channel.bind("call-initiated", (data: any) => {
+        // If we're already on the messages page with this person, the page handles it
+        if (typeof window !== "undefined" && window.location.pathname.startsWith("/messages")) {
+          return;
+        }
+        setIncomingCall(data);
+      });
+
+      channel.bind("new-notification", () => {
+        setHasNewNotification(true);
       });
     });
 
@@ -179,11 +194,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       
       {/* Main Content Area */}
       <div className="arena-main" style={{ position: "relative", zIndex: 1 }}>
-        <Topbar />
+        <Topbar hasNewNotification={hasNewNotification} setHasNewNotification={setHasNewNotification} />
         <main style={{ padding: "32px var(--gutter)", minHeight: "calc(100vh - 60px)" }}>
           {children}
         </main>
       </div>
+
+      <GlobalCallModal incomingCall={incomingCall} onDismiss={() => setIncomingCall(null)} />
 
       {/* Verification Gate Overlay */}
       <AnimatePresence>

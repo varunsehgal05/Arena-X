@@ -471,6 +471,8 @@ export const api = {
       apiFetch<any>(`/messages/conversation/delete/${userId}`, { method: "POST" }),
     getClanMessages: (clanId: string) =>
       apiFetch<any[]>(`/messages/clan/${clanId}`, { method: "GET" }),
+    getTournamentMessages: (tournamentId: string) =>
+      apiFetch<any[]>(`/messages/tournament/${tournamentId}`, { method: "GET" }),
     initiateDmCall: (recipientId: string, type: "voice" | "video") =>
       apiFetch<any>(`/messages/dm/${recipientId}/call/initiate`, { method: "POST", body: JSON.stringify({ type }) }),
     acceptDmCall: (recipientId: string, callId: string) =>
