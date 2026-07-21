@@ -56,7 +56,8 @@ const MessageSchema = new mongoose.Schema({
   sender:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // for DMs
   clan:      { type: mongoose.Schema.Types.ObjectId, ref: 'Clan' }, // for clan chats
-  channel:   { type: String, enum: ['global', 'clan', 'dm', 'group', 'tournament'], default: 'dm' },
+  community: { type: mongoose.Schema.Types.ObjectId, ref: 'Community' }, // for community chats
+  channel:   { type: String, enum: ['global', 'clan', 'dm', 'group', 'tournament', 'community'], default: 'dm' },
   content:   { type: String, required: true },
   read:      { type: Boolean, default: false },
   game:      { type: String, default: 'codm' },

@@ -6,7 +6,8 @@ const Tournament = require('../models/Tournament');
 const { WalletTransaction, Scrim, PaymentRequest, KycRecord, TransactionAudit } = require('../models/index');
 const { checkIdempotency } = require('../utils/transactions');
 const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
-
+const db = require('../utils/db');
+const mongoose = require('mongoose');
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -123,12 +124,10 @@ router.patch('/me', protect, async (req, res) => {
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (updates.avatar) {
-      const fileData = getBufferFromDataUri(updates.avatar);
-      if (fileData) {
-        const isValid = validateMagicBytes(fileData.buffer, ['png', 'jpg', 'jpeg']);
-        if (!isValid) {
-          return res.status(400).json({ success: false, message: 'Invalid file signature. Only PNG and JPEG images are allowed.' });
-        }
+      try {
+        await db.query('UPDATE users SET avatar = $1 WHERE id = $2', [updates.avatar, req.user.id.toString()]);
+      } catch (pgErr) {
+        console.warn('Postgres avatar update failed:', pgErr.message);
       }
     }
 
@@ -189,12 +188,10 @@ router.patch('/:id', protect, async (req, res) => {
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (updates.avatar) {
-      const fileData = getBufferFromDataUri(updates.avatar);
-      if (fileData) {
-        const isValid = validateMagicBytes(fileData.buffer, ['png', 'jpg', 'jpeg']);
-        if (!isValid) {
-          return res.status(400).json({ success: false, message: 'Invalid file signature. Only PNG and JPEG images are allowed.' });
-        }
+      try {
+        await db.query('UPDATE users SET avatar = $1 WHERE id = $2', [updates.avatar, req.params.id.toString()]);
+      } catch (pgErr) {
+        console.warn('Postgres avatar update failed:', pgErr.message);
       }
     }
 

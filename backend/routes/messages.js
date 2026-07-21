@@ -56,6 +56,10 @@ router.post('/', protect, async (req, res, next) => {
       if (!req.body.tournamentId) {
         return res.status(400).json({ success: false, message: 'tournamentId is required for tournament channel' });
       }
+    } else if (activeChannel === 'community') {
+      if (!req.body.communityId) {
+        return res.status(400).json({ success: false, message: 'communityId is required for community channel' });
+      }
     } else {
       if (!recipientId) {
         return res.status(400).json({ success: false, message: 'recipientId is required for direct messages' });
@@ -91,6 +95,7 @@ router.post('/', protect, async (req, res, next) => {
       recipient: recipientId || null,
       clan: clanId || null,
       tournament: req.body.tournamentId || null,
+      community: req.body.communityId || null,
       channel: channel || 'dm',
       content,
     });
@@ -118,6 +123,11 @@ router.post('/', protect, async (req, res, next) => {
       await trigger(`tournament-${req.body.tournamentId}`, 'message-received', {
         message: populated,
         channel: 'tournament'
+      });
+    } else if (activeChannel === 'community') {
+      await trigger(`community-${req.body.communityId}`, 'message-received', {
+        message: populated,
+        channel: 'community'
       });
     } else {
       await trigger(`private-user-${recipientId}`, 'message-received', {
@@ -256,6 +266,28 @@ router.get('/tournament/:tournamentId', protect, async (req, res, next) => {
     next(err);
   }
 });
+
+router.get('/community/:communityId', protect, async (req, res, next) => {
+  try {
+    const { communityId } = req.params;
+
+    const messages = await Message.find({
+      community: communityId,
+      channel: 'community',
+    })
+      .populate('sender', 'name tag avatar')
+      .sort('createdAt');
+
+    res.json({
+      success: true,
+      count: messages.length,
+      data: messages,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 
 // @desc    Get list of users you have messages with
 // @route   GET /api/messages/channels

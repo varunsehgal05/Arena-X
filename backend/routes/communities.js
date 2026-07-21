@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { Community, CommunityPost } = require('../models/Community');
+const redis = require('../utils/redis');
 
 // @desc    List all communities
 // @route   GET /api/communities
@@ -32,7 +33,14 @@ router.get('/:id', async (req, res, next) => {
       .populate('members', 'name tag avatar');
 
     if (!community) return res.status(404).json({ success: false, message: 'Community not found' });
-    res.json({ success: true, data: community });
+    
+    // Get online count
+    const onlineMembers = await redis.sCard(`community:${req.params.id}:online`);
+    
+    const communityObj = community.toObject();
+    communityObj.onlineCount = onlineMembers || 0;
+
+    res.json({ success: true, data: communityObj });
   } catch (err) {
     next(err);
   }
@@ -100,6 +108,26 @@ router.post('/:id/join', protect, async (req, res, next) => {
       success: true,
       message: isMemberNow ? 'Joined community!' : 'Left community'
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Update user presence in community
+// @route   POST /api/communities/:id/presence
+// @access  Private
+router.post('/:id/presence', protect, async (req, res, next) => {
+  try {
+    const communityId = req.params.id;
+    const userId = req.user._id.toString();
+    const key = `community:${communityId}:online`;
+    
+    // Add user to the Redis set
+    await redis.sAdd(key, userId);
+    // Set a rolling expiration on the entire set (e.g. 60 seconds)
+    await redis.expire(key, 60);
+
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

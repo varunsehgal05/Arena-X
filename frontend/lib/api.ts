@@ -292,6 +292,23 @@ export const api = {
       }),
   },
 
+  communities: {
+    getAll: (category?: string) => {
+      const q = category ? `?category=${category}` : "";
+      return apiFetch<any[]>(`/communities${q}`, { method: "GET" });
+    },
+    getById: (id: string) => apiFetch<any>(`/communities/${id}`, { method: "GET" }),
+    create: (data: Record<string, unknown>) =>
+      apiFetch<any>("/communities", { method: "POST", body: JSON.stringify(data) }),
+    joinOrLeave: (id: string) => apiFetch<any>(`/communities/${id}/join`, { method: "POST" }),
+    sendPresence: (id: string) => apiFetch<any>(`/communities/${id}/presence`, { method: "POST" }),
+    getPosts: (id: string, page = 1) => apiFetch<any>(`/communities/${id}/posts?page=${page}`, { method: "GET" }),
+    createPost: (id: string, text: string) =>
+      apiFetch<any>(`/communities/${id}/posts`, { method: "POST", body: JSON.stringify({ text }) }),
+    reactToPost: (id: string, postId: string, type: "win" | "loss") =>
+      apiFetch<any>(`/communities/${id}/posts/${postId}/react`, { method: "POST", body: JSON.stringify({ type }) }),
+  },
+
   leaderboard: {
     getGlobal: () => apiFetch<any[]>("/users/leaderboard", { method: "GET" }),
     getMonthly: () => apiFetch<any[]>("/users/leaderboard/monthly", { method: "GET" }),

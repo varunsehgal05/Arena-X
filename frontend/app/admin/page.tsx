@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
 import { tabContentVariants } from "@/lib/animations";
@@ -32,12 +33,21 @@ import { useLiveData } from "@/lib/useLiveData";
 export default function AdminPage() {
     if (typeof window !== 'undefined') window.confirm = () => true;
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const router = useRouter();
+
   useEffect(() => {
     const local = localStorage.getItem("user");
     if (local) {
-      setCurrentUser(JSON.parse(local));
+      const user = JSON.parse(local);
+      if (user.role !== "admin" && user.role !== "sub_admin" && user.role !== "owner") {
+        router.push("/dashboard");
+      } else {
+        setCurrentUser(user);
+      }
+    } else {
+      router.push("/login");
     }
-  }, []);
+  }, [router]);
 
   const { data: stats, loading: statsLoading, refresh: refreshStats } = useLiveData(
     () => api.admin.getStats(),

@@ -30,6 +30,18 @@ export default function CommunityDetailPage() {
     api.auth.getProfile().then(setCurrentUser).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!id || !currentUser) return;
+    
+    // Ping redis presence
+    api.communities.sendPresence(id).catch(() => {});
+    const interval = setInterval(() => {
+      api.communities.sendPresence(id).catch(() => {});
+    }, 30000);
+    
+    return () => clearInterval(interval);
+  }, [id, currentUser]);
+
   const userId = getUserId(currentUser);
   const memberIds = (community?.members || []).map((m: any) => String(m._id || m));
   const joined = userId ? memberIds.includes(userId) : false;
@@ -181,6 +193,10 @@ export default function CommunityDetailPage() {
                     <span className="badge-purple">{community.category}</span>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>
                       <Users size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />{memberCount.toLocaleString()} members
+                    </span>
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#10b981", display: "flex", alignItems: "center", gap: 4 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 8px #10b981" }} />
+                      {community.onlineCount || 0} online
                     </span>
                   </div>
                 </div>

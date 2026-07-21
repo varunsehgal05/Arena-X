@@ -1204,58 +1204,43 @@ export default function ProfilePage() {
               style={{ width: "100%", maxWidth: 360, padding: 24, position: "relative", zIndex: 1 }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Avatar Settings</h3>
+                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Choose Profile Picture</h3>
                 <button onClick={() => setPfpActionModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
                   <X size={18} />
                 </button>
               </div>
               
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {editForm.avatar && (
-                  <button
-                    type="button"
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+                {[
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Felix&backgroundColor=b6e3f4",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Aneka&backgroundColor=c0aede",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Jude&backgroundColor=d1d4f9",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Liliana&backgroundColor=ffdfbf",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Brian&backgroundColor=c0aede",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Destiny&backgroundColor=b6e3f4",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Simon&backgroundColor=ffdfbf",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Luna&backgroundColor=d1d4f9",
+                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Alex&backgroundColor=b6e3f4",
+                ].map((url) => (
+                  <img 
+                    key={url}
+                    src={url}
+                    alt="Preset Avatar"
+                    style={{ 
+                      width: "100%", aspectRatio: "1/1", borderRadius: 8, cursor: "pointer", 
+                      border: editForm.avatar === url ? "2px solid var(--cyan-glow)" : "2px solid transparent",
+                      transition: "transform 0.2s, border 0.2s"
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.transform = "scale(1.05)"}
+                    onMouseOut={(e) => e.currentTarget.style.transform = "scale(1)"}
                     onClick={() => {
-                      setRawImageBase64(editForm.avatar);
-                      setCropZoom(1.0);
-                      setCropOffsetX(0);
-                      setCropOffsetY(0);
-                      setCropRotate(0);
-                      setCropFlipH(false);
-                      setCropFlipV(false);
-                      setCropFilter("none");
-                      setCropModalOpen(true);
+                      setUser((p: any) => ({ ...p, avatar: url }));
+                      setEditForm(p => ({ ...p, avatar: url }));
                       setPfpActionModalOpen(false);
                     }}
-                    className="btn-primary"
-                    style={{ justifyContent: "center", width: "100%", background: "var(--purple-glow)", borderColor: "var(--purple)" }}
-                  >
-                    <Crop size={16} /> Crop Current Photo
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCameraOpen(true);
-                    setPfpActionModalOpen(false);
-                  }}
-                  className="btn-ghost"
-                  style={{ justifyContent: "center", width: "100%" }}
-                >
-                  <Camera size={16} /> Take Photo (Camera)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    fileInputRef.current?.click();
-                  }}
-                  className="btn-ghost"
-                  style={{ justifyContent: "center", width: "100%" }}
-                >
-                  <Upload size={16} /> Choose from Photo
-                </button>
-
+                  />
+                ))}
+                
                 <button
                   type="button"
                   onClick={() => {
@@ -1264,7 +1249,7 @@ export default function ProfilePage() {
                     setPfpActionModalOpen(false);
                   }}
                   className="btn-ghost"
-                  style={{ justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444" }}
+                  style={{ gridColumn: "span 3", justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444", marginTop: 8 }}
                 >
                   <Trash2 size={16} /> Remove Photo
                 </button>
