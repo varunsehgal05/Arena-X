@@ -62,13 +62,15 @@ const seedData = async (options = {}) => {
 
     // ── Create 4 accounts ──
     console.log('🌱 Seeding Users (4 accounts)...');
+    const bcrypt = require('bcryptjs');
+    const hashedPassword = await bcrypt.hash('V@run2Sehgal05!', 10);
 
     const ownerUser = await User.create({
       name: 'Arena X Owner',
       username: 'arenax_owner',
       tag: '#OWN3RX',
       email: 'arenaxgamingworld@gmail.com',
-      password: 'V@run2Sehgal05!',
+      password: hashedPassword,
       role: 'owner',
       level: 99,
       xp: 50000,
@@ -87,7 +89,7 @@ const seedData = async (options = {}) => {
       username: 'varun_admin',
       tag: '#ADM1NX',
       email: 'varun.sehgal02@gmail.com',
-      password: 'V@run2Sehgal05!',
+      password: hashedPassword,
       role: 'admin',
       level: 50,
       xp: 10000,
@@ -106,7 +108,7 @@ const seedData = async (options = {}) => {
       username: 'test_player1',
       tag: '#TST001',
       email: 'testplayer1@arenax.gg',
-      password: 'V@run2Sehgal05!',
+      password: hashedPassword,
       role: 'player',
       level: 1,
       xp: 0,
@@ -123,7 +125,7 @@ const seedData = async (options = {}) => {
       username: 'test_player2',
       tag: '#TST002',
       email: 'testplayer2@arenax.gg',
-      password: 'V@run2Sehgal05!',
+      password: hashedPassword,
       role: 'player',
       level: 1,
       xp: 0,
