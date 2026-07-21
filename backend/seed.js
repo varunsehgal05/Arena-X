@@ -54,28 +54,19 @@ const seedData = async (options = {}) => {
 
     // ── Clear ALL existing data ──
     console.log('🗑️ Cleaning ALL collections...');
-    // Wait for db to be available
-    let db = mongoose.connection.db;
-    if (!db) {
-      // Mongoose 7+: wait for connection to fully initialize
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      db = mongoose.connection.db;
-    }
-    if (!db && mongoose.connection.client) {
-      db = mongoose.connection.client.db('arenax');
-    }
-    if (!db) {
-      throw new Error('Could not access MongoDB database object');
-    }
-    const collections = await db.listCollections().toArray();
-    for (const col of collections) {
+    const collections = mongoose.connection.collections;
+    for (const key in collections) {
       try {
-        await db.collection(col.name).deleteMany({});
-        console.log(`   ✓ Cleared: ${col.name}`);
+        await collections[key].deleteMany({});
+        console.log(`   ✓ Cleared: ${key}`);
       } catch (err) {
-        console.log(`   ⚠ Could not clear ${col.name}: ${err.message}`);
+        console.log(`   ⚠ Could not clear ${key}: ${err.message}`);
       }
     }
+    try {
+      await mongoose.connection.collection('prismamockdbs').deleteMany({});
+      console.log('   ✓ Cleared: prismamockdbs');
+    } catch (err) {}
 
     // ── Create 4 accounts ──
     console.log('🌱 Seeding Users (4 accounts)...');
@@ -227,7 +218,7 @@ const seedData = async (options = {}) => {
       commentaryBookings: [],
     };
 
-    await db.collection('prismamockdbs').updateOne(
+    await mongoose.connection.collection('prismamockdbs').updateOne(
       { key: 'arena_x_mock_db' },
       { $set: { key: 'arena_x_mock_db', data: prismaMockData, updatedAt: new Date() } },
       { upsert: true }
