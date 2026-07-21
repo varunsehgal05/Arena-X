@@ -408,17 +408,7 @@ router.post('/dm/:recipientId/call/initiate', protect, async (req, res, next) =>
     const recipientUser = await User.findById(recipientId);
     if (!recipientUser) return res.status(404).json({ success: false, message: 'Recipient user not found' });
 
-    // Mutual follower check: A follows B and B follows A
-    const following = me.following?.map(id => id.toString()) || [];
-    const followers = me.followers?.map(id => id.toString()) || [];
-    const isMutual = following.includes(recipientId) && followers.includes(recipientId);
-    
-    if (!isMutual && process.env.NODE_ENV !== 'test') {
-      return res.status(403).json({
-        success: false,
-        message: 'You can only call users who are friends (mutual followers).'
-      });
-    }
+    // Mutual follower check removed so users can call anyone
 
     // Create system message notifying the call started
     const message = await Message.create({
@@ -617,6 +607,13 @@ router.post('/read/:recipientId', protect, async (req, res, next) => {
   try {
     const { recipientId } = req.params;
     
+    // Enforce that we only mark read if the chat is accepted
+    const me = await User.findById(req.user._id).select('acceptedChats');
+    const acceptedList = me.acceptedChats?.map(id => id.toString()) || [];
+    if (!acceptedList.includes(recipientId)) {
+      return res.json({ success: true, message: 'Chat not accepted yet, skipped marking read' });
+    }
+
     const updateResult = await Message.updateMany(
       { sender: recipientId, recipient: req.user._id, read: false },
       { read: true }

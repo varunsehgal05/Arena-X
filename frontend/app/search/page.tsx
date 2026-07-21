@@ -107,7 +107,7 @@ function SearchContent() {
       {/* Results Listing */}
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {filteredResults.length > 0 ? (
-          filteredResults.map((item, idx) => (
+          filteredResults.filter(item => ["clan", "people", "pro", "creator"].includes(item.type)).map((item, idx) => (
             <motion.div
               key={item.id}
               initial={{ opacity: 0, y: 12 }}

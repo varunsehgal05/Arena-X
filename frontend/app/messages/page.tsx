@@ -295,8 +295,10 @@ export default function MessagesPage() {
         if (active) setMsgsLoading(false);
       });
 
-    // Mark as read in the database
-    api.messages.read(activePartner._id).catch(() => {});
+    // Mark as read in the database if accepted
+    if (activePartner.isAccepted) {
+      api.messages.read(activePartner._id).catch(() => {});
+    }
 
     return () => {
       active = false;
@@ -448,7 +450,9 @@ export default function MessagesPage() {
               setCachedMessages(`dm:${partnerId}`, next);
               return next;
             });
-            api.messages.read(activePartner._id).catch(() => {});
+            if (activePartner.isAccepted) {
+              api.messages.read(activePartner._id).catch(() => {});
+            }
           } else {
             patchCacheWithIncomingMessage(newMsg, myId, activePartner ? `dm:${activePartner._id}` : null);
           }
@@ -1227,7 +1231,7 @@ export default function MessagesPage() {
                   {!partnersLoading && partners.length === 0 && <div style={{ textAlign: "center", padding: 32 }}><MessageSquare size={28} color="var(--outline)" style={{ marginBottom: 10, opacity: 0.5 }} /><p style={{ color: "var(--outline)", fontSize: "0.8rem", margin: 0 }}>No chats yet.</p></div>}
                   <motion.div variants={staggerContainerVariants} initial="hidden" animate="visible" style={{ display: "flex", flexDirection: "column" }}>
                     {partners
-                      .filter(p => chatTab === "all" ? (p.isAccepted || p.isRequest) : (p.isRequest || p.isIgnored))
+                      .filter(p => chatTab === "all" ? p.isAccepted : (p.isRequest || p.isIgnored))
                       .map(p => {
                         const isActive = activePartner?._id === p._id;
                         const displayName = p.name || p.username;
