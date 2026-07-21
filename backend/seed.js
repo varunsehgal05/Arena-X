@@ -1,20 +1,5 @@
 require('dotenv').config();
 const path = require('path');
-
-if (process.env.MOCK_DB === 'true') {
-  const Module = require('module');
-  const originalRequire = Module.prototype.require;
-  Module.prototype.require = function(id) {
-    if (id === 'mongoose') {
-      const parentFile = this.filename || '';
-      if (!parentFile.includes('mongoose-mock.js')) {
-        return originalRequire.call(this, path.join(__dirname, 'mongoose-mock'));
-      }
-    }
-    return originalRequire.apply(this, arguments);
-  };
-}
-
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Clan = require('./models/Clan');
@@ -52,21 +37,28 @@ const seedData = async (options = {}) => {
       }
     }
 
-    // ── Clear ALL existing data ──
+    // ── Clear ALL existing data in MongoDB Atlas ──
     console.log('🗑️ Cleaning ALL collections...');
-    const collections = mongoose.connection.collections;
-    for (const key in collections) {
-      try {
-        await collections[key].deleteMany({});
-        console.log(`   ✓ Cleared: ${key}`);
-      } catch (err) {
-        console.log(`   ⚠ Could not clear ${key}: ${err.message}`);
+    const db = mongoose.connection.db;
+    if (db && typeof db.collections === 'function') {
+      const collections = await db.collections();
+      for (const col of collections) {
+        try {
+          await col.deleteMany({});
+          console.log(`   ✓ Cleared: ${col.collectionName}`);
+        } catch (err) {
+          console.log(`   ⚠ Could not clear ${col.collectionName}: ${err.message}`);
+        }
+      }
+    } else {
+      // Fallback using model deleteMany
+      const models = [User, Clan, Tournament, Scrim, Report, Leaderboard, Message, RecruitmentPost];
+      for (const m of models) {
+        try {
+          await m.deleteMany({});
+        } catch (e) {}
       }
     }
-    try {
-      await mongoose.connection.collection('prismamockdbs').deleteMany({});
-      console.log('   ✓ Cleared: prismamockdbs');
-    } catch (err) {}
 
     // ── Create 4 accounts ──
     console.log('🌱 Seeding Users (4 accounts)...');
@@ -218,12 +210,15 @@ const seedData = async (options = {}) => {
       commentaryBookings: [],
     };
 
-    await mongoose.connection.collection('prismamockdbs').updateOne(
-      { key: 'arena_x_mock_db' },
-      { $set: { key: 'arena_x_mock_db', data: prismaMockData, updatedAt: new Date() } },
-      { upsert: true }
-    );
-    console.log('   ✓ PrismaMockDb synced with 4 users + wallets.');
+    const dbObj = mongoose.connection.db;
+    if (dbObj && typeof dbObj.collection === 'function') {
+      await dbObj.collection('prismamockdbs').updateOne(
+        { key: 'arena_x_mock_db' },
+        { $set: { key: 'arena_x_mock_db', data: prismaMockData, updatedAt: new Date() } },
+        { upsert: true }
+      );
+      console.log('   ✓ PrismaMockDb synced with 4 users + wallets.');
+    }
 
     console.log('\n' + '═'.repeat(60));
     console.log('🎉 DATABASE SEEDED SUCCESSFULLY!');
