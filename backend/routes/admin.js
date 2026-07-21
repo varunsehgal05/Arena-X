@@ -897,21 +897,4 @@ router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
   }
 });
 
-// @desc    Trigger database reset & reseed (secret endpoint)
-// @route   POST /api/admin/reset-db
-// @access  Secret key only
-router.post('/reset-db', async (req, res) => {
-  try {
-    const { secret } = req.body;
-    if (secret !== 'ARENAX_RESET_2026_SECRET') {
-      return res.status(403).json({ success: false, message: 'Invalid secret' });
-    }
-    const seedData = require('../seed');
-    await seedData({ force: true });
-    res.json({ success: true, message: 'Database reset and reseeded with 4 accounts' });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
 module.exports = router;
