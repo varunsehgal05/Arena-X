@@ -1169,18 +1169,7 @@ export default function ProfilePage() {
                   <Upload size={16} /> Choose from Photo
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUser((p: any) => ({ ...p, avatar: "" }));
-                    setEditForm(p => ({ ...p, avatar: "" }));
-                    setPfpActionModalOpen(false);
-                  }}
-                  className="btn-ghost"
-                  style={{ justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444" }}
-                >
-                  <Trash2 size={16} /> Remove Photo
-                </button>
+
               </div>
             </motion.div>
           </div>
@@ -1272,6 +1261,7 @@ export default function ProfilePage() {
                     ref={cropperImageRef}
                     src={rawImageBase64}
                     alt="Crop preview"
+                    crossOrigin="anonymous"
                     style={{
                       maxWidth: "100%",
                       display: "block"
