@@ -308,15 +308,17 @@ export default function SettingsPage() {
                     <select value={platformName} onChange={e => setPlatformName(e.target.value)} style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 8, color: "#fff", outline: "none" }}>
                       <option>YouTube</option>
                       <option>Twitch</option>
-                      <option>Kick</option>
+                      <option>Instagram</option>
                     </select>
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "var(--outline)", marginBottom: 4 }}>CHANNEL LINK</label>
-                    <input value={channelLink} onChange={e => setChannelLink(e.target.value)} placeholder="https://youtube.com/c/..." style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 8, color: "#fff", outline: "none", boxSizing: "border-box" }} />
+                    <input value={channelLink} onChange={e => setChannelLink(e.target.value)} placeholder={platformName === "Instagram" ? "https://instagram.com/..." : "https://youtube.com/c/..."} style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 8, color: "#fff", outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "var(--outline)", marginBottom: 4 }}>SUBSCRIBER COUNT</label>
+                    <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "var(--outline)", marginBottom: 4 }}>
+                      {platformName === "Instagram" ? "FOLLOWER COUNT" : "SUBSCRIBER COUNT"}
+                    </label>
                     <input type="number" value={subscribers} onChange={e => setSubscribers(e.target.value)} placeholder="e.g. 5000" style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 8, color: "#fff", outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
