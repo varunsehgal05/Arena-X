@@ -26,11 +26,11 @@ export async function POST(req: NextRequest) {
       return error("User not found.");
     }
 
-    if (!user.phone) {
-      return error("No registered phone number found for 2FA.");
+    if (!user.email) {
+      return error("No registered email address found for 2FA.");
     }
 
-    const otpVerification = await verifyOtpCode(user.phone, "LOGIN_2FA", code);
+    const otpVerification = await verifyOtpCode(user.email, "LOGIN_2FA", code);
     if (!otpVerification.success) {
       return error(otpVerification.message);
     }

@@ -1,6 +1,6 @@
 "use client";
 import { motion, AnimatePresence } from "motion/react";
-import { Zap, Eye, EyeOff, Phone, Shield, Trophy, Swords, Gamepad2 } from "lucide-react";
+import { Zap, Eye, EyeOff, Mail, Shield, Trophy, Swords, Gamepad2 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -42,7 +42,7 @@ export default function AuthPage() {
   // Registration OTP States
   const [requireOtp, setRequireOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
-  const [mobileOtpCode, setMobileOtpCode] = useState("");
+  const [emailOtpCode, setEmailOtpCode] = useState("");
 
   const handleLogin = async () => {
     setError("");
@@ -61,7 +61,7 @@ export default function AuthPage() {
       if (data.require2FA) {
         setRequire2FA(true);
         setUserId2FA(data.userId);
-        setSuccess(data.message || "2-Step verification code sent to your email/phone!");
+        setSuccess(data.message || "2-Step verification code sent to your email!");
       } else if (data.success && data.token) {
         localStorage.setItem("token", data.token);
         document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
@@ -181,9 +181,9 @@ export default function AuthPage() {
     try {
       if (!requireOtp) {
         // Send OTP to email via otp-service
-        const mobileData = await api.auth.sendRegisterMobileOtp('', username, 'sms', email);
-        if (!mobileData.success) {
-          setError(mobileData.message || "Failed to send verification code.");
+        const emailData = await api.auth.sendRegisterOtp(email, username);
+        if (!emailData.success) {
+          setError(emailData.message || "Failed to send verification code.");
           setLoading(false);
           return;
         }
@@ -191,7 +191,7 @@ export default function AuthPage() {
         setRequireOtp(true);
         setSuccess("Verification OTP code sent to your email! Check your inbox.");
       } else {
-        if (!mobileOtpCode.trim()) {
+        if (!emailOtpCode.trim()) {
           setError("Please enter the verification code sent to your email.");
           setLoading(false);
           return;
@@ -201,7 +201,7 @@ export default function AuthPage() {
           username,
           email,
           password,
-          mobileCode: mobileOtpCode.trim()
+          emailCode: emailOtpCode.trim()
         });
         if (data.success && data.token) {
           localStorage.setItem("token", data.token);
@@ -457,7 +457,7 @@ export default function AuthPage() {
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                           <label htmlFor="loginIdentifier" style={labelStyle}>EMAIL / USERNAME</label>
                           <div style={{ position: "relative" }}>
-                            <Phone size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
+                            <Mail size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                             <input
                               id="loginIdentifier"
                               ref={loginIdentifierRef}
@@ -671,8 +671,8 @@ export default function AuthPage() {
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                           <OTPInput
                             label="EMAIL VERIFICATION OTP CODE"
-                            value={mobileOtpCode}
-                            onChange={setMobileOtpCode}
+                            value={emailOtpCode}
+                            onChange={setEmailOtpCode}
                             autoFocus
                           />
                         </motion.div>

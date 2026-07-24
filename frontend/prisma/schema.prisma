@@ -32,12 +32,10 @@ enum UserStatus {
 }
 
 enum OtpType {
-  REGISTER_PHONE
   REGISTER_EMAIL
   LOGIN_2FA
   FORGOT_PASSWORD
   VERIFY_EMAIL
-  VERIFY_PHONE
   WITHDRAW_CONFIRM
 }
 
@@ -139,7 +137,6 @@ enum ClanMemberRole {
 }
 
 enum RegistrationStatus {
-  PENDING_PHONE
   PENDING_EMAIL
   COMPLETE
 }
@@ -152,11 +149,10 @@ model User {
   username  String   @unique
   tag       String   @unique // e.g. #A52F8D
   email     String?  @unique
-  phone     String?  @unique
   password  String   // bcrypt 12 rounds
 
   role      UserRole @default(PLAYER)
-  registrationStatus RegistrationStatus @default(PENDING_PHONE)
+  registrationStatus RegistrationStatus @default(PENDING_EMAIL)
   avatar    String   @default("")
   bio       String?  @db.VarChar(300)
   region    String   @default("IN")
@@ -190,7 +186,6 @@ model User {
 
   // Verification
   isEmailVerified Boolean @default(false)
-  isPhoneVerified Boolean @default(false)
   verified        Boolean @default(false) // Platform verified badge
 
   // Security
@@ -259,7 +254,6 @@ model User {
   commentaryBookingsAsHost     CommentaryBooking[] @relation("BookingHost")
 
   @@index([email])
-  @@index([phone])
   @@index([username])
   @@index([banned])
   @@map("users")

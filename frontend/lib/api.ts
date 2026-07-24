@@ -149,12 +149,7 @@ export const api = {
       });
     },
 
-    sendRegisterMobileOtp: async (phone: string, username: string, channel: string, email?: string) => {
-      return apiFetch<any>("/auth/register/send-phone-otp", {
-        method: "POST",
-        body: JSON.stringify({ phone, username, channel, email }),
-      });
-    },
+
 
     forgotPassword: async (params: string | { email: string; method?: string; channel?: string }) => {
       const body = typeof params === "string"

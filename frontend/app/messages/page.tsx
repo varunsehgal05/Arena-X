@@ -42,8 +42,8 @@ export default function MessagesPage() {
   }, []);
 
   const isVerified = currentUser 
-    ? (currentUser.isEmailVerified && currentUser.isPhoneVerified)
-    : (me?.isEmailVerified && me?.isPhoneVerified);
+    ? (currentUser.isEmailVerified)
+    : (me?.isEmailVerified);
 
   const [safetyWarning, setSafetyWarning] = useState<{
     show: boolean;
@@ -1515,7 +1515,7 @@ export default function MessagesPage() {
                   ) : !isVerified ? (
                     <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
                       <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
-                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                        <ShieldAlert size={14} /> Verification Required: Verify email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
                       </span>
                     </div>
                   ) : (
@@ -1653,7 +1653,7 @@ export default function MessagesPage() {
                   {!isVerified ? (
                     <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
                       <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
-                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                        <ShieldAlert size={14} /> Verification Required: Verify email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
                       </span>
                     </div>
                   ) : (
@@ -1749,7 +1749,7 @@ export default function MessagesPage() {
                   {!isVerified ? (
                     <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
                       <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
-                        <ShieldAlert size={14} /> Verification Required: Verify email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
+                        <ShieldAlert size={14} /> Verification Required: Verify email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> to chat.
                       </span>
                     </div>
                   ) : (

@@ -13,11 +13,11 @@ export const registerSchema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores"),
   email: z.string().email("Invalid email address").regex(/@gmail\.com$/i, "Email must be a @gmail.com address"),
   password: z.string().min(6, "Password must be at least 6 characters").max(128).regex(/^[\x20-\x7E]+$/, "Emojis are not allowed in password"),
-  mobileCode: z.string().length(6, "OTP must be 6 digits").optional(),
+  emailCode: z.string().length(6, "OTP must be 6 digits").optional(),
 });
 
 export const loginSchema = z.object({
-  identifier: z.string().min(1, "Please provide email, phone, or username"),
+  identifier: z.string().min(1, "Please provide email or username"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -27,9 +27,8 @@ export const verify2FASchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  identifier: z.string().min(1, "Please provide email, phone, or username"),
-  method: z.enum(["email", "phone", "whatsapp"]).default("email"),
-  channel: z.enum(["sms", "whatsapp"]).default("sms"),
+  identifier: z.string().min(1, "Please provide email or username"),
+  method: z.enum(["email"]).default("email"),
 });
 
 export const resetPasswordSchema = z.object({
@@ -39,9 +38,8 @@ export const resetPasswordSchema = z.object({
 });
 
 export const sendOtpSchema = z.object({
-  target: z.string().min(1), // email or phone
+  target: z.string().email("Must be a valid email"),
   username: z.string().optional(),
-  channel: z.enum(["sms", "whatsapp"]).optional(),
 });
 
 // ─── USER PROFILE ─────────────────────────────────────────────

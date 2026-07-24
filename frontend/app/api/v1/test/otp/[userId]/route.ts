@@ -41,7 +41,6 @@ export async function GET(
       userId: user.id,
       username: user.username,
       email: user.email,
-      phone: user.phone,
       latestOtp: {
         id: latestOtpRecord.id,
         target: latestOtpRecord.target,

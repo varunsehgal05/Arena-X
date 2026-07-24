@@ -543,8 +543,8 @@ export default function TournamentDetailPage() {
       return;
     }
 
-    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
-      alert("Verification Required: You must verify both your email and mobile number in your Profile before joining tournaments.");
+    if (!currentUser?.isEmailVerified) {
+      alert("Verification Required: You must verify your email in your Profile before joining a tournament.");
       return;
     }
 
@@ -1165,7 +1165,7 @@ export default function TournamentDetailPage() {
                 </div>
               </div>
 
-              {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) && (
+              {currentUser && (!currentUser.isEmailVerified) && (
                 <div style={{
                   background: "rgba(239, 68, 68, 0.08)",
                   border: "1px solid rgba(239, 68, 68, 0.25)",
@@ -1180,7 +1180,7 @@ export default function TournamentDetailPage() {
                 }}>
                   <ShieldAlert size={14} style={{ marginTop: 2, flexShrink: 0 }} />
                   <div>
-                    <strong>Verification Required:</strong> You must verify both your email and phone number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before joining tournaments.
+                    <strong>Verification Required:</strong> You must verify your email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can join tournaments.
                   </div>
                 </div>
               )}
@@ -1494,7 +1494,7 @@ export default function TournamentDetailPage() {
 
               {/* Bottom Message Input Box */}
               <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.2)" }}>
-                {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) ? (
+                {currentUser && (!currentUser.isEmailVerified) ? (
                   <div style={{
                     background: "rgba(239, 68, 68, 0.08)",
                     border: "1px solid rgba(239, 68, 68, 0.15)",

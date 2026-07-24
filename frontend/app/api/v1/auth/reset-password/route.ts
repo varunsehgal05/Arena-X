@@ -23,7 +23,6 @@ export async function POST(req: NextRequest) {
         OR: [
           { username: identifier.toLowerCase() },
           { email: identifier.toLowerCase() },
-          { phone: identifier },
         ],
       },
     });
@@ -32,9 +31,7 @@ export async function POST(req: NextRequest) {
       return error("User not found.");
     }
 
-    const isEmail = user.email && identifier.toLowerCase() === user.email.toLowerCase();
-    const isPhone = user.phone && identifier === user.phone;
-    const target = isEmail ? user.email! : (isPhone ? user.phone! : (user.phone || user.email));
+    const target = user.email;
 
     if (!target) {
       return error("No active contact method found to verify.");

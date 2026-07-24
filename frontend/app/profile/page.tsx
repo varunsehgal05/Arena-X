@@ -40,11 +40,6 @@ export default function ProfilePage() {
     return `${name[0]}***${name[name.length - 1]}@${domain}`;
   };
 
-  const maskPhone = (phone?: string) => {
-    if (!phone) return "Not set";
-    if (phone.length < 4) return "****";
-    return `${phone.substring(0, 3)}*****${phone.substring(phone.length - 2)}`;
-  };
 
   // Stateful User profile
   const [user, setUser] = useState<any>({
@@ -129,7 +124,6 @@ export default function ProfilePage() {
     playstyle: user.playstyle,
     status: user.status,
     email: user.email,
-    phone: user.phone,
     avatar: user.avatar
   });
   const [editLoading, setEditLoading] = useState(false);
@@ -166,11 +160,6 @@ export default function ProfilePage() {
   const [emailVerifyLoading, setEmailVerifyLoading] = useState(false);
   const [emailVerifyError, setEmailVerifyError] = useState("");
   const [emailVerifySuccess, setEmailVerifySuccess] = useState("");
-  const [phoneVerifyModalOpen, setPhoneVerifyModalOpen] = useState(false);
-  const [phoneVerifyCode, setPhoneVerifyCode] = useState("");
-  const [phoneVerifyLoading, setPhoneVerifyLoading] = useState(false);
-  const [phoneVerifyError, setPhoneVerifyError] = useState("");
-  const [phoneVerifySuccess, setPhoneVerifySuccess] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -413,51 +402,6 @@ export default function ProfilePage() {
     }
   };
 
-  const handleTriggerPhoneVerification = async () => {
-    setPhoneVerifyError("");
-    setPhoneVerifySuccess("");
-    setPhoneVerifyCode("");
-    setPhoneVerifyModalOpen(true);
-    setPhoneVerifyLoading(true);
-    try {
-      const res = await api.users.requestPhoneOtp(user.phone);
-      if (res.success || res.otpCode) {
-        setPhoneVerifySuccess(`Verification OTP sent to your phone! ${res.otpCode ? '(Mock OTP: ' + res.otpCode + ')' : ''}`);
-      } else {
-        setPhoneVerifyError(res.message || "Failed to send verification code.");
-      }
-    } catch (err: any) {
-      setPhoneVerifyError(err.message || "Failed to send verification code.");
-    } finally {
-      setPhoneVerifyLoading(false);
-    }
-  };
-
-  const handleConfirmPhoneVerification = async () => {
-    setPhoneVerifyError("");
-    setPhoneVerifySuccess("");
-    if (!phoneVerifyCode.trim()) {
-      setPhoneVerifyError("Please enter the verification code.");
-      return;
-    }
-    setPhoneVerifyLoading(true);
-    try {
-      const res = await api.users.verifyPhoneOtp(user.phone, phoneVerifyCode.trim());
-      if (res.success) {
-        setUser((p: any) => ({ ...p, isPhoneVerified: true }));
-        setPhoneVerifySuccess("Phone verified successfully!");
-        setTimeout(() => {
-          setPhoneVerifyModalOpen(false);
-        }, 1200);
-      } else {
-        setPhoneVerifyError(res.message || "Invalid verification code.");
-      }
-    } catch (err: any) {
-      setPhoneVerifyError(err.message || "Invalid verification code.");
-    } finally {
-      setPhoneVerifyLoading(false);
-    }
-  };
 
   const handleTriggerEmailVerification = async () => {
     setEmailVerifyError("");
@@ -802,33 +746,7 @@ export default function ProfilePage() {
                       ))}
                     </span>
                   </div>
-                  <div>
-                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>MOBILE NUMBER</span>
-                    <span style={{ fontSize: "0.85rem", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 8 }}>
-                      {isOtherUser ? maskPhone(user.phone) : (user.phone || "Not set")}
-                      {!isOtherUser && user.phone ? (
-                        user.isPhoneVerified ? (
-                          <span style={{ color: "#4ade80", fontSize: "0.65rem", fontWeight: 600 }}>[Verified]</span>
-                        ) : (
-                          <button
-                            onClick={handleTriggerPhoneVerification}
-                            style={{
-                              background: "rgba(239, 68, 68, 0.15)",
-                              border: "1px solid rgba(239, 68, 68, 0.3)",
-                              borderRadius: 4,
-                              padding: "2px 6px",
-                              color: "#ef4444",
-                              fontSize: "0.65rem",
-                              cursor: "pointer",
-                              fontFamily: "var(--font-data)",
-                            }}
-                          >
-                            Verify Phone
-                          </button>
-                        )
-                      ) : null}
-                    </span>
-                  </div>
+
                 </div>
               </div>
               
@@ -843,7 +761,6 @@ export default function ProfilePage() {
                       playstyle: user.playstyle,
                       status: user.status,
                       email: user.email,
-                      phone: user.phone,
                       avatar: user.avatar
                     });
                     setEditError("");
@@ -1752,93 +1669,7 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
 
-      {/* Phone Verification Modal */}
-      <AnimatePresence>
-        {phoneVerifyModalOpen && (
-          <div style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)",
-            zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-          }}>
-            <div onClick={() => !phoneVerifyLoading && setPhoneVerifyModalOpen(false)} style={{ position: "absolute", inset: 0 }} />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", stiffness: 350, damping: 25 }}
-              className="glass gradient-border"
-              style={{ width: "100%", maxWidth: 400, padding: 24, position: "relative", zIndex: 1 }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-                <h3 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                  📱 Verify Your Phone Number
-                </h3>
-                <button disabled={phoneVerifyLoading} onClick={() => setPhoneVerifyModalOpen(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}>
-                  <X size={18} />
-                </button>
-              </div>
 
-              {phoneVerifyError && (
-                <div style={{
-                  background: "rgba(255, 68, 68, 0.1)", border: "1px solid rgba(255, 68, 68, 0.3)",
-                  borderRadius: 8, padding: "10px 14px", marginBottom: 16,
-                  color: "#ff8888", fontSize: "0.8rem", fontFamily: "var(--font-body)",
-                }}>
-                  ⚠️ {phoneVerifyError}
-                </div>
-              )}
-
-              {phoneVerifySuccess && (
-                <div style={{
-                  background: "rgba(74, 222, 128, 0.1)", border: "1px solid rgba(74, 222, 128, 0.3)",
-                  borderRadius: 8, padding: "10px 14px", marginBottom: 16,
-                  color: "#4ade80", fontSize: "0.8rem", fontFamily: "var(--font-body)",
-                }}>
-                  ✅ {phoneVerifySuccess}
-                </div>
-              )}
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <p style={{ color: "var(--outline)", fontSize: "0.8rem", margin: 0 }}>
-                  We have sent a 6-digit OTP code to <strong>{user.phone}</strong>. Please enter the code below to verify your phone.
-                </p>
-
-                <div>
-                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                    6-DIGIT OTP CODE
-                  </label>
-                  <input
-                    value={phoneVerifyCode}
-                    onChange={e => setPhoneVerifyCode(e.target.value)}
-                    placeholder="Enter code"
-                    className="input-arena"
-                    style={{ textAlign: "center", fontSize: "1.2rem", fontWeight: 700, letterSpacing: "0.15em" }}
-                    onKeyDown={e => e.key === "Enter" && handleConfirmPhoneVerification()}
-                  />
-                </div>
-
-                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button
-                    disabled={phoneVerifyLoading}
-                    onClick={handleConfirmPhoneVerification}
-                    className="btn-primary"
-                    style={{ flex: 1, justifyContent: "center" }}
-                  >
-                    {phoneVerifyLoading ? "Verifying..." : "Verify Code"}
-                  </button>
-                  <button
-                    disabled={phoneVerifyLoading}
-                    onClick={handleTriggerPhoneVerification}
-                    className="btn-ghost"
-                    style={{ flex: 1, justifyContent: "center" }}
-                  >
-                    Resend
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </AppLayout>
   );
 }

@@ -71,8 +71,8 @@ export default function ScrimsPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleChallenge = async (scrim: any) => {
-    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
-      setConflictError("Verification Required: You must verify both your email and mobile number in your Profile before challenging scrims.");
+    if (!currentUser?.isEmailVerified) {
+      setConflictError("Verification Required: You must verify your email in your Profile before challenging scrims.");
       return;
     }
     const clanId = user?.clan?._id || user?.clan;
@@ -104,8 +104,8 @@ export default function ScrimsPage() {
   };
 
   const handleOpenChat = async (scrim: any, target: "IGL" | "Manager") => {
-    if (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) {
-      setConflictError("Verification Required: You must verify both your email and mobile number in your Profile before coordinating scrims.");
+    if (!currentUser?.isEmailVerified) {
+      setConflictError("Verification Required: You must verify your email in your Profile before coordinating scrims.");
       return;
     }
     const leaderId = getUserId(scrim._raw?.teamA?.leader);
@@ -174,7 +174,7 @@ export default function ScrimsPage() {
     return (
       <AppLayout>
         <div style={{ maxWidth: 1200 }}>
-          {profile && (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) && (
+          {profile && (!currentUser?.isEmailVerified) && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{
               background: "rgba(239, 68, 68, 0.08)",
               border: "1px solid rgba(239, 68, 68, 0.25)",
@@ -189,7 +189,7 @@ export default function ScrimsPage() {
             }}>
               <ShieldAlert size={16} />
               <div>
-                <strong>Verification Required:</strong> You must verify both your email and mobile number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can post or challenge scrims.
+                <strong>Verification Required:</strong> You must verify your email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can post or challenge scrims.
               </div>
             </motion.div>
           )}
@@ -359,8 +359,8 @@ export default function ScrimsPage() {
                 Find practice matches, coordinate timings, and challenge teams in {currentGame.name}.
               </p>
             </div>
-            {profile && (!currentUser?.isEmailVerified || !currentUser?.isPhoneVerified) ? (
-              <button onClick={() => alert("Verification Required: You must verify both your email and mobile number in your Profile before posting a scrim request.")} className="btn-primary">
+            {profile && (!currentUser?.isEmailVerified) ? (
+              <button onClick={() => alert("Verification Required: You must verify your email in your Profile before posting a scrim request.")} className="btn-primary">
                 <Zap size={14} /> Post Scrim Request
               </button>
             ) : (

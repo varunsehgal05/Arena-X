@@ -19,7 +19,6 @@ export async function GET(req: NextRequest) {
             username: true,
             name: true,
             email: true,
-            phone: true,
             bannedReason: true,
           }
         }

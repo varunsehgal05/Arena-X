@@ -22,13 +22,12 @@ export async function POST(req: NextRequest) {
 
     const { identifier, password } = validationResult.data;
 
-    // Find user by username, email, or phone
+    // Find user by username or email
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { username: identifier.toLowerCase() },
           { email: identifier.toLowerCase() },
-          { phone: identifier },
         ],
       },
     });
@@ -91,17 +90,17 @@ export async function POST(req: NextRequest) {
 
     // 4. 2FA Check
     if (user.twoFactorEnabled) {
-      if (!user.phone) {
-        return error("Two-factor authentication is enabled, but no phone number is registered.");
+      if (!user.email) {
+        return error("Two-factor authentication is enabled, but no email is registered.");
       }
 
-      const otpResult = await createAndSendOtp(user.phone, "LOGIN_2FA", user.id);
+      const otpResult = await createAndSendOtp(user.email, "LOGIN_2FA", user.id);
       if (!otpResult.success) {
         return error(otpResult.message);
       }
 
       return success({
-        message: "2FA code sent to your registered mobile number.",
+        message: "2FA code sent to your registered email address.",
         twoFactorRequired: true,
         userId: user.id,
         otpCode: otpResult.code,

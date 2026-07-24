@@ -31,7 +31,7 @@ export default function ClansPage() {
   return (
     <AppLayout>
       <div style={{ maxWidth: 1100 }}>
-        {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) && (
+        {currentUser && (!currentUser.isEmailVerified) && (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{
             background: "rgba(239, 68, 68, 0.08)",
             border: "1px solid rgba(239, 68, 68, 0.25)",
@@ -46,7 +46,7 @@ export default function ClansPage() {
           }}>
             <ShieldAlert size={16} />
             <div>
-              <strong>Verification Required:</strong> You must verify both your email and mobile number in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can create or join clans.
+              <div><strong>Verification Required:</strong> You must verify your email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can create or join clans.</div>
             </div>
           </motion.div>
         )}
@@ -62,9 +62,9 @@ export default function ClansPage() {
                 {clans.length} active clans · {clans.filter(c => c.recruiting).length} recruiting
               </p>
             </div>
-            {currentUser && (!currentUser.isEmailVerified || !currentUser.isPhoneVerified) ? (
+            {currentUser && (!currentUser.isEmailVerified) ? (
               <button
-                onClick={() => alert("Verification Required: You must verify both your email and mobile number in your Profile before creating a clan.")}
+                onClick={() => alert("Verification Required: You must verify your email in your Profile before creating a clan.")}
                 className="btn-primary"
               >
                 <Shield size={16} /> Create Clan

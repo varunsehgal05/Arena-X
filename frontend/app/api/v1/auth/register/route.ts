@@ -18,10 +18,10 @@ export async function POST(req: NextRequest) {
     const validationResult = await validate(registerSchema, body);
     if (validationResult.error) return validationResult.error;
 
-    const { name, username, email, password, mobileCode } = validationResult.data;
+    const { name, username, email, password, emailCode } = validationResult.data;
 
     // 1. Enforce Compulsory Email OTP
-    if (!mobileCode) {
+    if (!emailCode) {
       return error("Email verification code is compulsory for registration.");
     }
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Verify OTP
-    const otpVerification = await verifyOtpCode(email, "REGISTER_EMAIL", mobileCode);
+    const otpVerification = await verifyOtpCode(email, "REGISTER_EMAIL", emailCode);
     if (!otpVerification.success) {
       return error(otpVerification.message);
     }

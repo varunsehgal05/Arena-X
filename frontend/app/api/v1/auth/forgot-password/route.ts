@@ -17,13 +17,11 @@ export async function POST(req: NextRequest) {
 
     const { identifier, method } = validationResult.data;
 
-    const phoneVariants = identifier.includes("@") ? [] : [identifier, `+91${identifier}`, identifier.replace(/^\+91/, ""), `+${identifier.replace(/\D/g, "")}`, identifier.replace(/\D/g, "")].filter(Boolean);
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { username: identifier.toLowerCase() },
           { email: identifier.toLowerCase() },
-          ...phoneVariants.map(p => ({ phone: p })),
         ],
       },
     });
@@ -32,20 +30,12 @@ export async function POST(req: NextRequest) {
       return error("User not found.");
     }
 
-    let target = "";
     const otpType: "FORGOT_PASSWORD" = "FORGOT_PASSWORD";
 
-    if (method === "email") {
-      if (!user.email) {
-        return error("No registered email address found for this user.");
-      }
-      target = user.email;
-    } else {
-      if (!user.phone) {
-        return error("No registered phone number found for this user.");
-      }
-      target = user.phone;
+    if (!user.email) {
+      return error("No registered email address found for this user.");
     }
+    const target = user.email;
 
     const otpResult = await createAndSendOtp(target, otpType, user.id);
     if (!otpResult.success) {
