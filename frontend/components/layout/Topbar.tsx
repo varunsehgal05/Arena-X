@@ -281,6 +281,7 @@ export default function Topbar({
           </>
         )}
       </div>
+      </div>
 
       {/* Avatar with Dropdown */}
       <div style={{ position: "relative" }}>
