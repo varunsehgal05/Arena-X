@@ -6,7 +6,7 @@ import {
   Home, Trophy, Swords, Users, MessageSquare, Globe,
   Star, BarChart2, Award, Wallet, Bell, Settings,
   Shield, ChevronRight, Zap, LogOut, AlertTriangle, Lock, Play,
-  ShieldAlert
+  ShieldAlert, X, Terminal
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
@@ -21,6 +21,7 @@ const NAV_SECTIONS = [
       { href: "/tournaments", icon: Trophy, label: "Tournaments" },
       { href: "/scrims", icon: Swords, label: "Scrims" },
       { href: "/leaderboard", icon: BarChart2, label: "Leaderboard" },
+      { href: "/updates", icon: Terminal, label: "Updates" },
     ],
   },
   {
@@ -52,7 +53,7 @@ const ADMIN_SECTION = {
   ],
 };
 
-export default function Sidebar() {
+export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpen?: boolean, setIsMobileOpen?: (val: boolean) => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -109,11 +110,18 @@ export default function Sidebar() {
   const allSections = isAdmin ? [...NAV_SECTIONS, ADMIN_SECTION] : NAV_SECTIONS;
 
   return (
-    <aside className="arena-sidebar">
-      {/* Logo */}
-      <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid rgba(188,19,254,0.1)" }}>
-        <Link href="/" style={{ textDecoration: "none" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+    <>
+      {isMobileOpen && (
+        <div 
+          onClick={() => setIsMobileOpen?.(false)} 
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9998, backdropFilter: "blur(4px)" }}
+        />
+      )}
+      <aside className={`arena-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
+        {/* Logo */}
+        <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid rgba(188,19,254,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Link href="/" style={{ textDecoration: "none" }} onClick={() => setIsMobileOpen?.(false)}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div style={{
               width: 36, height: 36, borderRadius: 8,
               background: "linear-gradient(135deg, #bc13fe, #00eefc)",
@@ -132,11 +140,19 @@ export default function Sidebar() {
               </div>
             </div>
           </div>
-        </Link>
-      </div>
+          </Link>
+          {isMobileOpen && (
+            <button 
+              onClick={() => setIsMobileOpen?.(false)}
+              style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer", padding: "4px" }}
+            >
+              <X size={20} />
+            </button>
+          )}
+        </div>
 
       {/* User quick card */}
-      <Link href="/profile" style={{ textDecoration: "none" }}>
+      <Link href="/profile" style={{ textDecoration: "none" }} onClick={() => setIsMobileOpen?.(false)}>
         <div style={{
           margin: "12px 10px",
           padding: "10px 12px",
@@ -180,7 +196,7 @@ export default function Sidebar() {
                 item.href === "/messages" ? pendingRequests :
                 (item as any).badge || 0;
               return (
-                <Link key={item.href} href={item.href} className={`nav-link${active ? " active" : ""}`}>
+                <Link key={item.href} href={item.href} className={`nav-link${active ? " active" : ""}`} onClick={() => setIsMobileOpen?.(false)}>
                   <item.icon size={16} />
                   <span style={{ flex: 1 }}>{item.label}</span>
                   {badge && badge > 0 ? (
@@ -235,5 +251,6 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

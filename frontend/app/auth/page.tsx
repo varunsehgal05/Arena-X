@@ -32,7 +32,6 @@ export default function AuthPage() {
   const regNameRef = useRef<HTMLInputElement>(null);
   const regUsernameRef = useRef<HTMLInputElement>(null);
   const regEmailRef = useRef<HTMLInputElement>(null);
-  const regPhoneRef = useRef<HTMLInputElement>(null);
   const regPasswordRef = useRef<HTMLInputElement>(null);
 
   // 2FA States
@@ -44,7 +43,6 @@ export default function AuthPage() {
   const [requireOtp, setRequireOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [mobileOtpCode, setMobileOtpCode] = useState("");
-  const [otpChannel, setOtpChannel] = useState<"sms" | "whatsapp">("sms");
 
   const handleLogin = async () => {
     setError("");
@@ -168,7 +166,6 @@ export default function AuthPage() {
     const name = regNameRef.current?.value?.trim();
     const username = regUsernameRef.current?.value?.trim();
     const email = regEmailRef.current?.value?.trim();
-    const phone = regPhoneRef.current?.value?.trim();
     const password = regPasswordRef.current?.value;
 
     if (!name || !username || !email || !password) {
@@ -184,7 +181,7 @@ export default function AuthPage() {
     try {
       if (!requireOtp) {
         // Send OTP to email via otp-service
-        const mobileData = await api.auth.sendRegisterMobileOtp(phone || '', username, otpChannel, email);
+        const mobileData = await api.auth.sendRegisterMobileOtp('', username, 'sms', email);
         if (!mobileData.success) {
           setError(mobileData.message || "Failed to send verification code.");
           setLoading(false);
@@ -203,7 +200,6 @@ export default function AuthPage() {
           name,
           username,
           email,
-          phone,
           password,
           mobileCode: mobileOtpCode.trim()
         });
@@ -214,7 +210,7 @@ export default function AuthPage() {
           setSuccess("Account created! Redirecting...");
           setTimeout(() => router.push("/dashboard"), 800);
         } else {
-          setError(data.message || "Registration failed. Try a different username, email or phone.");
+          setError(data.message || "Registration failed. Try a different username or email.");
         }
       }
     } catch (err: any) {
@@ -459,12 +455,13 @@ export default function AuthPage() {
                     ) : (
                       <>
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-                          <label style={labelStyle}>EMAIL / USERNAME</label>
+                          <label htmlFor="loginIdentifier" style={labelStyle}>EMAIL / USERNAME</label>
                           <div style={{ position: "relative" }}>
                             <Phone size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
                             <input
+                              id="loginIdentifier"
                               ref={loginIdentifierRef}
-                              placeholder="varun@arenax.gg or VarunX"
+                              placeholder="email@gmail.com or username"
                               style={{ ...inputStyle, paddingLeft: 36 }}
                               onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
                               onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
@@ -474,9 +471,10 @@ export default function AuthPage() {
                         </motion.div>
 
                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                          <label style={labelStyle}>PASSWORD</label>
+                          <label htmlFor="loginPassword" style={labelStyle}>PASSWORD</label>
                           <div style={{ position: "relative" }}>
                             <input
+                              id="loginPassword"
                               ref={loginPasswordRef}
                               type={showPass ? "text" : "password"}
                               placeholder="Enter password"
@@ -578,13 +576,14 @@ export default function AuthPage() {
                     {/* Fields Section (Kept in DOM so refs stay populated) */}
                     <div style={{ display: !requireOtp ? "flex" : "none", flexDirection: "column", gap: 16 }}>
                       {[
-                        { ref: regNameRef, label: "FULL NAME", placeholder: "Your real name", delay: 0.05 },
-                        { ref: regUsernameRef, label: "USERNAME (GAMER TAG)", placeholder: "e.g. Shadow_X99", delay: 0.1 },
-                        { ref: regEmailRef, label: "EMAIL", placeholder: "you@example.com", type: "email", delay: 0.15 },
+                        { id: "regName", ref: regNameRef, label: "FULL NAME", placeholder: "Your real name", delay: 0.05 },
+                        { id: "regUsername", ref: regUsernameRef, label: "USERNAME (GAMER TAG)", placeholder: "e.g. Shadow_X99", delay: 0.1 },
+                        { id: "regEmail", ref: regEmailRef, label: "EMAIL", placeholder: "email@gmail.com", type: "email", delay: 0.15 },
                       ].map((field) => (
-                        <motion.div key={field.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: field.delay }}>
-                          <label style={labelStyle}>{field.label}</label>
+                        <motion.div key={field.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: field.delay }}>
+                          <label htmlFor={field.id} style={labelStyle}>{field.label}</label>
                           <input
+                            id={field.id}
                             ref={field.ref}
                             type={field.type || "text"}
                             placeholder={field.placeholder}
@@ -595,24 +594,13 @@ export default function AuthPage() {
                         </motion.div>
                       ))}
 
-                      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
-                        <label style={labelStyle}>PHONE NUMBER (OPTIONAL)</label>
-                        <input
-                          ref={regPhoneRef}
-                          type="tel"
-                          placeholder="e.g. +919999999999"
-                          style={inputStyle}
-                          onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
-                          onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
-                        />
-                      </motion.div>
-
 
 
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                        <label style={labelStyle}>PASSWORD</label>
+                        <label htmlFor="regPassword" style={labelStyle}>PASSWORD</label>
                         <div style={{ position: "relative" }}>
                           <input
+                            id="regPassword"
                             ref={regPasswordRef}
                             type={showPass ? "text" : "password"}
                             placeholder="Min 6 characters"

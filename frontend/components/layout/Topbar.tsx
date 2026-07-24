@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Search, Zap, User, LogOut } from "lucide-react";
+import { Bell, Search, Zap, User, LogOut, Menu } from "lucide-react";
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
 
@@ -10,7 +10,8 @@ export default function Topbar({
   setHasNewNotification 
 }: { 
   hasNewNotification?: boolean, 
-  setHasNewNotification?: (val: boolean) => void 
+  setHasNewNotification?: (val: boolean) => void,
+  onMenuClick?: () => void
 } = {}) {
   const pathname = usePathname();
   const router = useRouter();
@@ -132,19 +133,19 @@ export default function Topbar({
 
   return (
     <header style={{
-      height: 60,
-      background: "#0d0f0f",
-      borderBottom: "1px solid rgba(188,19,254,0.1)",
-      display: "flex",
-      alignItems: "center",
-      padding: "0 24px",
-      gap: 16,
-      position: "sticky",
-      top: 0,
-      zIndex: 50,
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "16px var(--gutter)", borderBottom: "1px solid rgba(188,19,254,0.1)",
+      background: "rgba(18, 20, 20, 0.7)", backdropFilter: "blur(12px)",
+      position: "sticky", top: 0, zIndex: 50,
     }}>
-      {/* Page title */}
-      <div style={{ flex: 1 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1 }}>
+        <button 
+          className="mobile-only-flex"
+          onClick={onMenuClick}
+          style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer", padding: "4px" }}
+        >
+          <Menu size={24} />
+        </button>
         <h1 style={{
           fontFamily: "var(--font-headline)",
           fontSize: "1.1rem",

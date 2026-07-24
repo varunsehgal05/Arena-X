@@ -420,7 +420,24 @@ export default function DashboardPage() {
                   <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em" }}>
                     PERFORMANCE METRICS
                   </div>
-                  <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: "4px 0 0 0" }}>ELO Progression</h2>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: "4px 0 0 0", display: "flex", alignItems: "center", gap: 8 }}>
+                    ELO Progression
+                    <div className="tooltip-container" style={{ position: "relative", display: "inline-block", cursor: "help" }}>
+                      <AlertCircle size={14} color="var(--outline)" />
+                      <div className="tooltip-text" style={{
+                        visibility: "hidden", width: 220, backgroundColor: "rgba(10,12,12,0.95)", color: "#e2e2e2",
+                        textAlign: "left", borderRadius: 6, padding: "8px 12px", position: "absolute", zIndex: 1, 
+                        bottom: "125%", left: "50%", transform: "translateX(-50%)", fontSize: "0.75rem",
+                        fontFamily: "var(--font-body)", border: "1px solid var(--purple)",
+                        boxShadow: "0 4px 16px rgba(188,19,254,0.2)"
+                      }}>
+                        Elo is a rating system used to calculate your relative skill level based on match wins and losses against other players.
+                      </div>
+                    </div>
+                  </h2>
+                  <style>{`
+                    .tooltip-container:hover .tooltip-text { visibility: visible !important; }
+                  `}</style>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem", color: "var(--purple-glow)", fontFamily: "var(--font-data)" }}>
                   <TrendingUp size={14} />

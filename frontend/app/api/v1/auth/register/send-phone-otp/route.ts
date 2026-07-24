@@ -10,27 +10,27 @@ import { error, success } from "@/lib/api-helpers";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { phone } = body;
+    const { email } = body;
 
-    if (!phone) {
-      return error("Phone number is required.");
+    if (!email) {
+      return error("Email address is required.");
     }
 
     const existingUser = await prisma.user.findFirst({
-      where: { phone },
+      where: { email: email.toLowerCase() },
     });
 
     if (existingUser) {
-      return error("Phone number is already registered.");
+      return error("Email address is already registered.");
     }
 
-    const otpResult = await createAndSendOtp(phone, "REGISTER_PHONE");
+    const otpResult = await createAndSendOtp(email, "REGISTER_EMAIL");
     if (!otpResult.success) {
       return error(otpResult.message);
     }
 
     return success({
-      message: "OTP sent successfully to your mobile number.",
+      message: "OTP sent successfully to your email address.",
       otpCode: otpResult.code,
     });
 

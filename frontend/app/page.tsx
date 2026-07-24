@@ -419,7 +419,11 @@ export default function HomePage() {
                 const href = l === "Tournament Rules" ? "/rules" :
                              l === "Tournaments" ? "/tournaments" :
                              l === "Clans" ? "/clans" :
-                             l === "Leaderboards" ? "/leaderboard" : "#";
+                             l === "Leaderboards" ? "/leaderboard" :
+                             l === "Support" ? "/support" :
+                             l === "Brand Kit" ? "/brand-kit" :
+                             l === "Terms of Service" ? "/legal/terms" :
+                             l === "Privacy Policy" ? "/legal/privacy" : "#";
                 return (
                   <div key={l} style={{ marginBottom: 8 }}>
                     <Link href={href} style={{ color: "var(--on-surface-variant)", textDecoration: "none", fontSize: "0.875rem", transition: "color 0.2s" }}>{l}</Link>
@@ -433,7 +437,10 @@ export default function HomePage() {
           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>© 2026 ARENA X GLOBAL. ALL RIGHTS RESERVED.</span>
           <div style={{ display: "flex", gap: 20 }}>
             {["Privacy Policy", "Terms of Service", "Tournament Rules", "Brand Kit"].map(l => {
-              const href = l === "Tournament Rules" ? "/rules" : "#";
+              const href = l === "Tournament Rules" ? "/rules" :
+                           l === "Terms of Service" ? "/legal/terms" :
+                           l === "Privacy Policy" ? "/legal/privacy" :
+                           l === "Brand Kit" ? "/brand-kit" : "#";
               return (
                 <Link key={l} href={href} style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", textDecoration: "none" }}>{l}</Link>
               );

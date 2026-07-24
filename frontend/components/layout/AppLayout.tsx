@@ -11,6 +11,7 @@ import GlobalCallModal from "@/components/ui/GlobalCallModal";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showOtpGate, setShowOtpGate] = useState(false);
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -190,11 +191,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <ParticleField count={12} />
       
       {/* Sidebar */}
-      <Sidebar />
+      <Sidebar isMobileOpen={isMobileMenuOpen} setIsMobileOpen={setIsMobileMenuOpen} />
       
       {/* Main Content Area */}
       <div className="arena-main" style={{ position: "relative", zIndex: 1 }}>
-        <Topbar hasNewNotification={hasNewNotification} setHasNewNotification={setHasNewNotification} />
+        <Topbar 
+          hasNewNotification={hasNewNotification} 
+          setHasNewNotification={setHasNewNotification} 
+          onMenuClick={() => setIsMobileMenuOpen(true)}
+        />
         <main style={{ padding: "32px var(--gutter)", minHeight: "calc(100vh - 60px)" }}>
           {children}
         </main>

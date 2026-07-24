@@ -120,6 +120,14 @@ export async function middleware(req: NextRequest) {
       if (payload.exp && payload.exp < Date.now() / 1000) {
         throw new Error("Token expired");
       }
+      
+      // Admin route protection
+      if (pathname.startsWith("/admin")) {
+        const allowedRoles = ["admin", "sub_admin", "owner"];
+        if (!allowedRoles.includes(payload.role as string)) {
+          return NextResponse.redirect(new URL("/dashboard", req.url));
+        }
+      }
     } catch {
       // Token is invalid/expired
       const redirectRes = NextResponse.redirect(new URL("/auth", req.url));

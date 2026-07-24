@@ -16,8 +16,6 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [showPass, setShowPass] = useState(false);
-  const [resetMethod, setResetMethod] = useState<"email" | "phone">("email");
-  const [resetChannel, setResetChannel] = useState<"sms" | "whatsapp">("sms");
 
   // Refs
   const emailRef = useRef<HTMLInputElement>(null);
@@ -153,7 +151,7 @@ export default function ForgotPasswordPage() {
   };
 
   const stepInfo = {
-    email: { icon: Mail, title: "Forgot Password?", desc: "Enter your registered Email address or Phone number to get reset code" },
+    email: { icon: Mail, title: "Forgot Password?", desc: "Enter your registered Email address to get reset code" },
     code: { icon: ShieldCheck, title: "Enter Reset Code", desc: "A 6-digit reset code has been sent" },
     newpass: { icon: KeyRound, title: "Create New Password", desc: "Choose a strong new password for your account" },
     done: { icon: ShieldCheck, title: "Password Reset!", desc: "Your password has been successfully reset" },
@@ -275,7 +273,7 @@ export default function ForgotPasswordPage() {
                     <input
                       ref={emailRef}
                       type="text"
-                      placeholder="e.g. varun@arenax.gg or VarunX"
+                      placeholder="e.g. email@gmail.com or username"
                       style={{ ...inputStyle, paddingLeft: 36 }}
                       onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.4)"; }}
                       onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}

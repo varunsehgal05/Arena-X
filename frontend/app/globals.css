@@ -497,8 +497,20 @@ html {
 }
 .stat-card:hover { border-color: rgba(188,19,254,0.3); box-shadow: 0 0 20px rgba(188,19,254,0.1); }
 
-/* ── Responsive ── */
-@media (max-width: 1024px) { .arena-sidebar { display: none; } }
+@media (max-width: 1024px) { 
+  .arena-sidebar:not(.mobile-open) { display: none; } 
+  .arena-sidebar.mobile-open {
+    display: flex;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    box-shadow: 10px 0 30px rgba(0,0,0,0.9);
+  }
+}
+.mobile-only-flex { display: none; }
+@media (max-width: 1024px) {
+  .mobile-only-flex { display: flex; align-items: center; justify-content: center; }
+}
 @media (max-width: 640px) { .headline-xl { font-size: 2.2rem; } .grid-cards { grid-template-columns: 1fr; } }
 
 /* ============================================================

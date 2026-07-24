@@ -795,7 +795,7 @@ export default function AdminPage() {
                     <tr style={{ background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
                       <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Name</th>
                       <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Username</th>
-                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Phone</th>
+                      <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Email</th>
                       <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Role</th>
                       <th style={{ padding: "10px 16px", color: "var(--outline)", textAlign: "center" }}>Warnings</th>
                       <th style={{ padding: "10px 16px", color: "var(--outline)" }}>Actions</th>
@@ -806,7 +806,7 @@ export default function AdminPage() {
                       <tr key={user._id || user.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                         <td style={{ padding: "10px 16px", fontWeight: 600 }}>{user.name}</td>
                         <td style={{ padding: "10px 16px", color: "var(--outline)" }}>@{user.username}</td>
-                        <td style={{ padding: "10px 16px", color: "var(--outline)" }}>{user.phone || "—"}</td>
+                        <td style={{ padding: "10px 16px", color: "var(--outline)" }}>{user.email}</td>
                         <td style={{ padding: "10px 16px" }}>
                           <span style={{ textTransform: "capitalize", color: user.role === "admin" ? "var(--cyan-glow)" : "inherit" }}>
                             {user.role}

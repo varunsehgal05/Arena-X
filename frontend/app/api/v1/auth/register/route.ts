@@ -18,20 +18,18 @@ export async function POST(req: NextRequest) {
     const validationResult = await validate(registerSchema, body);
     if (validationResult.error) return validationResult.error;
 
-    const { name, username, email, phone, password, mobileCode } = validationResult.data;
+    const { name, username, email, password, mobileCode } = validationResult.data;
 
-    // 1. Enforce Compulsory Phone OTP
+    // 1. Enforce Compulsory Email OTP
     if (!mobileCode) {
-      return error("Mobile verification code is compulsory for registration.");
+      return error("Email verification code is compulsory for registration.");
     }
 
-    // 2. Validate unique username, email, phone
-    const phoneVariants = phone ? [phone, `+91${phone}`, phone.replace(/^\+91/, ""), `+${phone.replace(/\D/g, "")}`, phone.replace(/\D/g, "")].filter(Boolean) : [];
+    // 2. Validate unique username, email
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
           { username: username.toLowerCase() },
-          ...phoneVariants.map(p => ({ phone: p })),
           ...(email ? [{ email: email.toLowerCase() }] : []),
         ],
       },
@@ -41,16 +39,13 @@ export async function POST(req: NextRequest) {
       if (existingUser.username === username.toLowerCase()) {
         return error("Username is already taken.");
       }
-      if (existingUser.phone && phoneVariants.includes(existingUser.phone)) {
-        return error("Phone number is already registered.");
-      }
       if (email && existingUser.email === email.toLowerCase()) {
         return error("Email address is already registered.");
       }
     }
 
     // 3. Verify OTP
-    const otpVerification = await verifyOtpCode(phone, "REGISTER_PHONE", mobileCode);
+    const otpVerification = await verifyOtpCode(email, "REGISTER_EMAIL", mobileCode);
     if (!otpVerification.success) {
       return error(otpVerification.message);
     }
@@ -65,10 +60,8 @@ export async function POST(req: NextRequest) {
           name,
           username: username.toLowerCase(),
           email: email?.toLowerCase(),
-          phone,
           password: hashedPassword,
           tag: generateTag(),
-          isPhoneVerified: true,
         },
       });
 

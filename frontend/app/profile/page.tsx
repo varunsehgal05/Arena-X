@@ -325,7 +325,7 @@ export default function ProfilePage() {
         }
 
         tempCtx.drawImage(canvas, 0, 0, 200, 200);
-        const croppedBase64 = tempCanvas.toDataURL("image/jpeg", 0.9);
+        const croppedBase64 = tempCanvas.toDataURL("image/jpeg", 0.7);
         setUser((p: any) => ({ ...p, avatar: croppedBase64 }));
         setEditForm(p => ({ ...p, avatar: croppedBase64 }));
         setCropModalOpen(false);
@@ -1132,15 +1132,11 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Email and Mobile Number */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {/* Email (Removed Mobile Number) */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
                   <div>
                     <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>EMAIL ADDRESS</label>
                     <input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 4, letterSpacing: "0.08em" }}>MOBILE NUMBER</label>
-                    <input value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} className="input-arena" style={{ padding: "10px 12px" }} />
                   </div>
                 </div>
 
@@ -1210,37 +1206,52 @@ export default function ProfilePage() {
                 </button>
               </div>
               
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
-                {[
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Felix&backgroundColor=b6e3f4",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Aneka&backgroundColor=c0aede",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Jude&backgroundColor=d1d4f9",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Liliana&backgroundColor=ffdfbf",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Brian&backgroundColor=c0aede",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Destiny&backgroundColor=b6e3f4",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Simon&backgroundColor=ffdfbf",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Luna&backgroundColor=d1d4f9",
-                  "https://api.dicebear.com/9.x/avataaars/svg?seed=Alex&backgroundColor=b6e3f4",
-                ].map((url) => (
-                  <img 
-                    key={url}
-                    src={url}
-                    alt="Preset Avatar"
-                    style={{ 
-                      width: "100%", aspectRatio: "1/1", borderRadius: 8, cursor: "pointer", 
-                      border: editForm.avatar === url ? "2px solid var(--cyan-glow)" : "2px solid transparent",
-                      transition: "transform 0.2s, border 0.2s"
-                    }}
-                    onMouseOver={(e) => e.currentTarget.style.transform = "scale(1.05)"}
-                    onMouseOut={(e) => e.currentTarget.style.transform = "scale(1)"}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {editForm.avatar && (
+                  <button
+                    type="button"
                     onClick={() => {
-                      setUser((p: any) => ({ ...p, avatar: url }));
-                      setEditForm(p => ({ ...p, avatar: url }));
+                      setRawImageBase64(editForm.avatar);
+                      setCropZoom(1.0);
+                      setCropOffsetX(0);
+                      setCropOffsetY(0);
+                      setCropRotate(0);
+                      setCropFlipH(false);
+                      setCropFlipV(false);
+                      setCropFilter("none");
+                      setCropModalOpen(true);
                       setPfpActionModalOpen(false);
                     }}
-                  />
-                ))}
-                
+                    className="btn-primary"
+                    style={{ justifyContent: "center", width: "100%", background: "var(--purple-glow)", borderColor: "var(--purple)" }}
+                  >
+                    <Crop size={16} /> Crop Current Photo
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCameraOpen(true);
+                    setPfpActionModalOpen(false);
+                  }}
+                  className="btn-ghost"
+                  style={{ justifyContent: "center", width: "100%" }}
+                >
+                  <Camera size={16} /> Take Photo (Camera)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    fileInputRef.current?.click();
+                  }}
+                  className="btn-ghost"
+                  style={{ justifyContent: "center", width: "100%" }}
+                >
+                  <Upload size={16} /> Choose from Photo
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -1249,7 +1260,7 @@ export default function ProfilePage() {
                     setPfpActionModalOpen(false);
                   }}
                   className="btn-ghost"
-                  style={{ gridColumn: "span 3", justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444", marginTop: 8 }}
+                  style={{ justifyContent: "center", width: "100%", borderColor: "#ef4444", color: "#ef4444" }}
                 >
                   <Trash2 size={16} /> Remove Photo
                 </button>
