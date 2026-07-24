@@ -7,7 +7,8 @@ import { useState, useEffect } from "react";
 
 export default function Topbar({ 
   hasNewNotification, 
-  setHasNewNotification 
+  setHasNewNotification,
+  onMenuClick
 }: { 
   hasNewNotification?: boolean, 
   setHasNewNotification?: (val: boolean) => void,
