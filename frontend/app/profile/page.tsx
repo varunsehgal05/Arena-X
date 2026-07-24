@@ -718,7 +718,10 @@ export default function ProfilePage() {
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>📍 {user.region}</span>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>🎮 {user.playstyle}</span>
-                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{user.clan?.tag} {user.clan?.name}</span>
+                  {user.clan && <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{user.clan.tag} {user.clan.name}</span>}
+                  {user.clanLeaveCooldown && new Date(user.clanLeaveCooldown) > new Date() && (
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#ef4444" }}>🔒 Clan Join Locked</span>
+                  )}
                 </div>
                 <div style={{ display: "flex", gap: 16, marginTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12 }}>
                   <div>

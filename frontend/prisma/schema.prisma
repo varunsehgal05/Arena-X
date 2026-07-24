@@ -183,6 +183,7 @@ model User {
   reportsAgainst       Int @default(0)
   tournamentsForfeited Int @default(0)
   warnings             Int @default(0)
+  clanLeaveCooldown    DateTime?
 
   // Verification
   isEmailVerified Boolean @default(false)
@@ -227,6 +228,7 @@ model User {
   resolvedReports   Report[]        @relation("ResolvedBy")
   clanMemberships   ClanMember[]
   tournamentTeams   TournamentTeam[]
+  clanLineups       ClanLineup[]    @relation("ClanLineupPlayers")
   posts             Post[]
   comments          Comment[]
   likes             Like[]
@@ -747,8 +749,24 @@ model Clan {
   updatedAt   DateTime   @updatedAt
 
   members ClanMember[]
+  lineups ClanLineup[]
 
   @@map("clans")
+}
+
+// ─── CLAN LINEUPS ─────────────────────────────────────────────
+
+model ClanLineup {
+  id        String   @id @default(cuid())
+  clanId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clan      Clan     @relation(fields: [clanId], references: [id], onDelete: Cascade)
+  players   User[]   @relation("ClanLineupPlayers")
+
+  @@map("clan_lineups")
 }
 
 // ─── CLAN MEMBERS ─────────────────────────────────────────────

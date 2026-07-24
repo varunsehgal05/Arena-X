@@ -18,6 +18,7 @@ interface PlayerCard {
   discord: string;
   playstyle: string;
   game?: string;
+  hasClan?: boolean;
 }
 
 export default function RecruitmentPage() {
@@ -39,6 +40,7 @@ export default function RecruitmentPage() {
     discord: p.discord || "",
     playstyle: p.playstyle || "Aggressive",
     game: p.game,
+    hasClan: p.hasClan || (p.user?.clanMemberships && p.user?.clanMemberships?.length > 0) || false,
   })), [apiPlayers]);
   
   // Search & filters
@@ -398,7 +400,7 @@ export default function RecruitmentPage() {
 
                     {/* Invite Button */}
                     <button
-                      disabled={sentInvites[player.id]}
+                      disabled={sentInvites[player.id] || player.hasClan}
                       onClick={() => handleInvite(player.id, player.name)}
                       style={{
                         width: "100%",
@@ -407,22 +409,27 @@ export default function RecruitmentPage() {
                         justifyContent: "center",
                         gap: 6,
                         padding: "9px 12px",
-                        background: sentInvites[player.id] ? "rgba(0,238,252,0.04)" : "rgba(188,19,254,0.08)",
-                        border: `1px solid ${sentInvites[player.id] ? "rgba(0,238,252,0.3)" : "rgba(188,19,254,0.2)"}`,
+                        background: sentInvites[player.id] ? "rgba(0,238,252,0.04)" : player.hasClan ? "rgba(255,255,255,0.05)" : "rgba(188,19,254,0.08)",
+                        border: `1px solid ${sentInvites[player.id] ? "rgba(0,238,252,0.3)" : player.hasClan ? "rgba(255,255,255,0.1)" : "rgba(188,19,254,0.2)"}`,
                         borderRadius: 6,
-                        color: sentInvites[player.id] ? "var(--cyan)" : "#fff",
+                        color: sentInvites[player.id] ? "var(--cyan)" : player.hasClan ? "var(--outline)" : "#fff",
                         fontFamily: "var(--font-headline)",
                         fontSize: "0.75rem",
                         fontWeight: 700,
-                        cursor: sentInvites[player.id] ? "default" : "pointer",
+                        cursor: sentInvites[player.id] || player.hasClan ? "not-allowed" : "pointer",
                         transition: "all 0.2s"
                       }}
-                      className={sentInvites[player.id] ? "" : "glass-hover"}
+                      className={sentInvites[player.id] || player.hasClan ? "" : "glass-hover"}
                     >
                       {sentInvites[player.id] ? (
                         <>
                           <Check size={12} />
                           INVITE SENT
+                        </>
+                      ) : player.hasClan ? (
+                        <>
+                          <ShieldAlert size={12} />
+                          ALREADY IN CLAN
                         </>
                       ) : (
                         <>

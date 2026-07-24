@@ -21,7 +21,6 @@ const NAV_SECTIONS = [
       { href: "/tournaments", icon: Trophy, label: "Tournaments" },
       { href: "/scrims", icon: Swords, label: "Scrims" },
       { href: "/leaderboard", icon: BarChart2, label: "Leaderboard" },
-      { href: "/updates", icon: Terminal, label: "Updates" },
     ],
   },
   {
@@ -41,6 +40,7 @@ const NAV_SECTIONS = [
       { href: "/achievements", icon: Award, label: "Achievements" },
       { href: "/wallet", icon: Wallet, label: "Wallet" },
       { href: "/rules", icon: ShieldAlert, label: "Rules" },
+      { href: "/about", icon: Globe, label: "About Us" },
       { href: "/settings", icon: Settings, label: "Settings" },
     ],
   },

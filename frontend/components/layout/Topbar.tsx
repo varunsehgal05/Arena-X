@@ -205,15 +205,25 @@ export default function Topbar({
       </div>
 
 
-      {/* Notifications */}
-      <div style={{ position: "relative" }}>
-        <button 
-          onClick={() => setNotifOpen(!notifOpen)}
-          style={{
-            background: "transparent", border: "none", cursor: "pointer",
-            color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
-            display: "flex", alignItems: "center", transition: "color 0.2s",
-          }}>
+      {/* Updates & Notifications */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Link href="/updates" style={{
+          textDecoration: "none", color: "var(--cyan-glow)", fontSize: "0.85rem",
+          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+          background: "rgba(0, 238, 252, 0.08)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid rgba(0, 238, 252, 0.2)"
+        }}>
+          <Zap size={14} />
+          <span className="desktop-only">Updates</span>
+        </Link>
+        <div style={{ position: "relative" }}>
+          <button 
+            onClick={() => setNotifOpen(!notifOpen)}
+            style={{
+              background: "transparent", border: "none", cursor: "pointer",
+              color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
+              display: "flex", alignItems: "center", transition: "color 0.2s",
+            }}>
           <Bell size={18} />
           {unreadCount > 0 && (
             <span style={{

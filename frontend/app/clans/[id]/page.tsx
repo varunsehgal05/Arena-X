@@ -113,7 +113,7 @@ export default function ClanDetailPage() {
   const [showLineupModal, setShowLineupModal] = useState(false);
   const [editingLineupId, setEditingLineupId] = useState<string | null>(null);
   const [lineupName, setLineupName] = useState("");
-  const [selectedPlayers, setSelectedPlayers] = useState<(string | null)[]>([null, null, null, null, null]);
+  const [selectedPlayers, setSelectedPlayers] = useState<(string | null)[]>([null, null, null]);
   const [submittingLineup, setSubmittingLineup] = useState(false);
 
   const currentUser = userProfile?.user ?? userProfile;
@@ -258,7 +258,7 @@ export default function ClanDetailPage() {
       alert("Lineup saved successfully!");
       setShowLineupModal(false);
       setLineupName("");
-      setSelectedPlayers([null, null, null, null, null]);
+      setSelectedPlayers([null, null, null]);
       setEditingLineupId(null);
       refreshClan();
     } catch (err: any) {
@@ -584,7 +584,7 @@ export default function ClanDetailPage() {
                             onClick={() => {
                               setEditingLineupId(null);
                               setLineupName("");
-                              setSelectedPlayers([null, null, null, null, null]);
+                              setSelectedPlayers([null, null, null]);
                               setShowLineupModal(true);
                             }}
                             className="btn-primary btn-sm"
@@ -650,8 +650,6 @@ export default function ClanDetailPage() {
                                     playersList[0] || null,
                                     playersList[1] || null,
                                     playersList[2] || null,
-                                    playersList[3] || null,
-                                    playersList[4] || null,
                                   ]);
                                   setShowLineupModal(true);
                                 }}
