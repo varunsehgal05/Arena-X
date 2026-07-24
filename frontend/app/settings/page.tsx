@@ -24,12 +24,6 @@ export default function SettingsPage() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [verifyingEmail, setVerifyingEmail] = useState(false);
 
-  const [newPhone, setNewPhone] = useState("");
-  const [phoneOtp, setPhoneOtp] = useState("");
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
-  const [showPhoneModal, setShowPhoneModal] = useState(false);
-  const [verifyingPhone, setVerifyingPhone] = useState(false);
-
   // 2FA state
   const [twoFactor, setTwoFactor] = useState(false);
 
@@ -111,33 +105,6 @@ export default function SettingsPage() {
     setVerifyingEmail(false);
   };
 
-  // OTP Phone Handlers
-  const handleRequestPhoneOtp = async () => {
-    if (!newPhone.trim()) return alert("Please enter a phone number");
-    try {
-      const res = await api.users.requestPhoneOtp(newPhone.trim());
-      setPhoneOtpSent(true);
-      alert(`OTP sent to ${newPhone}. Code is: ${res.otpCode || "check console"}`);
-    } catch (err: any) {
-      alert(err.message || "Failed to request OTP");
-    }
-  };
-
-  const handleVerifyPhoneOtp = async () => {
-    if (!phoneOtp.trim()) return;
-    setVerifyingPhone(true);
-    try {
-      await api.users.verifyPhoneOtp(newPhone.trim(), phoneOtp.trim());
-      setShowPhoneModal(false);
-      setPhoneOtpSent(false);
-      setNewPhone("");
-      setPhoneOtp("");
-      alert("Phone number updated successfully!");
-      fetchProfile();
-    } catch (err: any) {
-      alert(err.message || "Invalid or expired OTP");
-    }
-    setVerifyingPhone(false);
   };
 
   // Creator Apply Handler
@@ -253,19 +220,6 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Phone verify */}
-              <div>
-                <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--outline)", marginBottom: 6 }}>PHONE NUMBER</span>
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <div style={{ flex: 1, fontSize: "0.875rem", color: "#e2e2e2", background: "rgba(255,255,255,0.02)", padding: "10px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.04)" }}>
-                    {user?.phone || "No phone linked"}
-                  </div>
-                  <button onClick={() => setShowPhoneModal(true)} className="btn-ghost btn-sm" style={{ padding: "8px 12px", borderColor: "rgba(188,19,254,0.3)", color: "var(--purple-glow)" }}>
-                    Change Phone
-                  </button>
-                </div>
-              </div>
-
               {/* 2FA Toggle */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(188,19,254,0.03)", padding: 14, borderRadius: 10, border: "1px solid rgba(188,19,254,0.1)", marginTop: 8 }}>
                 <div>
@@ -377,39 +331,6 @@ export default function SettingsPage() {
           )}
         </AnimatePresence>
 
-        {/* Change Phone Modal */}
-        <AnimatePresence>
-          {showPhoneModal && (
-            <>
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowPhoneModal(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200 }} />
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{
-                position: "fixed", top: "30%", left: "50%", transform: "translate(-50%, -50%)",
-                width: 380, background: "#14161a", border: "1px solid rgba(188,19,254,0.3)",
-                borderRadius: 14, padding: 24, zIndex: 201, boxShadow: "0 20px 60px rgba(0,0,0,0.8)"
-              }}>
-                <h3 style={{ margin: "0 0 16px", color: "#e2e2e2", fontFamily: "var(--font-headline)" }}>Change Phone Number</h3>
-
-                <label style={{ display: "block", fontSize: "0.7rem", color: "var(--outline)", marginBottom: 4 }}>NEW PHONE NUMBER</label>
-                <input value={newPhone} onChange={e => setNewPhone(e.target.value)} disabled={phoneOtpSent} placeholder="e.g. +919999988888..." style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 10, color: "#fff", outline: "none", boxSizing: "border-box", marginBottom: 12 }} />
-
-                {phoneOtpSent ? (
-                  <>
-                    <label style={{ display: "block", fontSize: "0.7rem", color: "var(--outline)", marginBottom: 4 }}>ENTER OTP CODE</label>
-                    <input value={phoneOtp} onChange={e => setPhoneOtp(e.target.value)} placeholder="6-digit verification code..." style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 10, color: "#fff", outline: "none", boxSizing: "border-box", marginBottom: 16 }} />
-                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                      <button onClick={() => setPhoneOtpSent(false)} className="btn-ghost btn-sm">Reset</button>
-                      <button onClick={handleVerifyPhoneOtp} disabled={verifyingPhone || !phoneOtp} className="btn-primary btn-sm">
-                        {verifyingPhone ? "Verifying..." : "Verify & Save"}
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                    <button onClick={() => setShowPhoneModal(false)} className="btn-ghost btn-sm">Cancel</button>
-                    <button onClick={handleRequestPhoneOtp} disabled={!newPhone} className="btn-primary btn-sm">Send Verification OTP</button>
-                  </div>
-                )}
-              </motion.div>
             </>
           )}
         </AnimatePresence>
