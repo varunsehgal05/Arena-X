@@ -105,8 +105,6 @@ export default function SettingsPage() {
     setVerifyingEmail(false);
   };
 
-  };
-
   // Creator Apply Handler
   const handleApplyCreator = async () => {
     if (!channelLink || !subscribers) return alert("Please fill all required platform fields");
@@ -331,9 +329,7 @@ export default function SettingsPage() {
           )}
         </AnimatePresence>
 
-            </>
-          )}
-        </AnimatePresence>
+
       </div>
     </AppLayout>
   );
