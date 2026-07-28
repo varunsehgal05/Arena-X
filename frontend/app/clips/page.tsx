@@ -26,6 +26,7 @@ interface Clip {
   _id: string;
   title: string;
   videoUrl: string;
+  caption?: string;
   author: {
     _id: string;
     name: string;
@@ -111,7 +112,9 @@ export default function ClipsPage() {
   const [activeClip, setActiveClip] = useState<Clip | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [newTitle, setNewTitle] = useState("");
-  const [newUrl, setNewUrl] = useState("");
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [newCaption, setNewCaption] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -149,37 +152,92 @@ export default function ClipsPage() {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newUrl.trim()) {
-      setError("Title and Video URL are required.");
+    
+    const badWords = ['porn', 'xxx', 'hentai', 'nudity', 'sex', 'nude', 'nsfw', '18+', 'adult', 'sexy'];
+    const titleLower = newTitle.toLowerCase();
+    if (badWords.some(word => titleLower.includes(word))) {
+      setError("This title contains prohibited content. Please use appropriate language.");
+      return;
+    }
+
+    if (!newTitle.trim() || !videoFile) {
+      setError("Title and Video File are required.");
+      return;
+    }
+
+    if (videoFile.size > 50 * 1024 * 1024) {
+      setError("Video file size must be less than 50MB.");
+      return;
+    }
+
+    const validTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+    if (!validTypes.includes(videoFile.type)) {
+      setError("Invalid file type. Only MP4, WebM, and MOV are supported.");
       return;
     }
 
     try {
       setSubmitting(true);
       setError("");
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_BASE}/clips`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ title: newTitle, videoUrl: newUrl })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setClips([data.data, ...clips]);
-        setActiveClip(data.data);
-        setShowUploadModal(false);
-        setNewTitle("");
-        setNewUrl("");
-      } else {
-        setError(data.message || "Failed to upload clip.");
-      }
+      setUploadProgress(0);
+      
+      const reader = new FileReader();
+      reader.readAsDataURL(videoFile);
+      
+      reader.onprogress = (e) => {
+        if (e.lengthComputable) {
+          setUploadProgress(Math.round((e.loaded / e.total) * 50));
+        }
+      };
+
+      reader.onload = async () => {
+        const base64Video = reader.result as string;
+        setUploadProgress(75);
+        
+        try {
+          const token = localStorage.getItem("token");
+          const res = await fetch(`${API_BASE}/clips`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ title: newTitle, videoUrl: base64Video, caption: newCaption })
+          });
+          
+          setUploadProgress(100);
+          const data = await res.json();
+          
+          if (data.success) {
+            setClips([data.data, ...clips]);
+            setActiveClip(data.data);
+            setShowUploadModal(false);
+            setNewTitle("");
+            setVideoFile(null);
+            setNewCaption("");
+            setUploadProgress(0);
+          } else {
+            setError(data.message || "Failed to upload clip.");
+            setUploadProgress(0);
+          }
+        } catch (err) {
+          setError("Network error. Please try again.");
+          setUploadProgress(0);
+        } finally {
+          setSubmitting(false);
+        }
+      };
+      
+      reader.onerror = () => {
+        setError("Error reading file.");
+        setSubmitting(false);
+        setUploadProgress(0);
+      };
+
     } catch (err) {
-      setError("Network error. Please try again.");
-    } finally {
+      setError("Upload error. Please try again.");
       setSubmitting(false);
+      setUploadProgress(0);
     }
   };
 
@@ -413,6 +471,11 @@ export default function ClipsPage() {
                         <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)" }}>
                           {activeClip.title}
                         </h2>
+                        {activeClip.caption && (
+                          <p style={{ fontSize: "0.85rem", color: "#e2e2e2", fontStyle: "italic", marginTop: "8px", borderLeft: "2px solid var(--purple)", paddingLeft: "8px" }}>
+                            "{activeClip.caption}"
+                          </p>
+                        )}
                         
                         {/* Author Card */}
                         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
@@ -570,21 +633,62 @@ export default function ClipsPage() {
 
                 <div>
                   <label style={{ display: "block", color: "var(--outline)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>
-                    Video URL
+                    Video File (Max 50MB)
+                  </label>
+                  <div style={{
+                    width: "100%", background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(188,19,254,0.3)",
+                    borderRadius: "8px", padding: "20px", textAlign: "center", cursor: "pointer",
+                    position: "relative"
+                  }}>
+                    <input 
+                      type="file" 
+                      accept="video/mp4,video/webm,video/quicktime"
+                      onChange={e => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          setVideoFile(e.target.files[0]);
+                        }
+                      }}
+                      style={{
+                        position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer"
+                      }}
+                    />
+                    {videoFile ? (
+                      <div style={{ color: "var(--purple-glow)", fontSize: "0.85rem", fontWeight: 600 }}>
+                        {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(2)} MB)
+                      </div>
+                    ) : (
+                      <div style={{ color: "var(--outline)", fontSize: "0.85rem" }}>
+                        Drag & Drop or Click to Upload Video
+                      </div>
+                    )}
+                  </div>
+                  {submitting && uploadProgress > 0 && (
+                    <div style={{ marginTop: "12px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "var(--outline)", marginBottom: "4px" }}>
+                        <span>Uploading...</span>
+                        <span>{uploadProgress}%</span>
+                      </div>
+                      <div style={{ width: "100%", height: "6px", background: "rgba(255,255,255,0.1)", borderRadius: "3px", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${uploadProgress}%`, background: "var(--purple-glow)", transition: "width 0.3s" }} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label style={{ display: "block", color: "var(--outline)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>
+                    Caption / Description (Optional)
                   </label>
                   <input 
                     type="text" 
-                    placeholder="e.g. YouTube video link or direct MP4 link"
-                    value={newUrl}
-                    onChange={e => setNewUrl(e.target.value)}
+                    placeholder="Add a quick description or reaction..."
+                    value={newCaption}
+                    onChange={e => setNewCaption(e.target.value)}
                     style={{
                       width: "100%", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(188,19,254,0.2)",
                       borderRadius: "8px", padding: "10px 12px", color: "#fff", outline: "none", fontSize: "0.85rem"
                     }}
                   />
-                  <span style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: "4px", display: "block" }}>
-                    Supports YouTube embeds (watch/embed links) and standard MP4 streaming links.
-                  </span>
                 </div>
 
                 <div style={{ display: "flex", gap: "12px", marginTop: "8px" }}>

@@ -40,6 +40,7 @@ const UserSchema = new mongoose.Schema({
   },
 
   clan:     { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
+  clanLeaveCooldownUntil: Date,
   isCreator: { type: Boolean, default: false },
 
   // Progression

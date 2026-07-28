@@ -738,6 +738,60 @@ router.get('/violations', adminOnly, async (req, res, next) => {
   }
 });
 
+// @desc    Clear all chat safety violations and warning strikes across the entire platform
+// @route   POST /api/admin/violations/clear-all
+// @access  Private/Admin
+router.post('/violations/clear-all', adminOnly, async (req, res, next) => {
+  try {
+    const { ChatViolation } = require('../models/index');
+    await ChatViolation.deleteMany({});
+    await User.updateMany({}, { $set: { warnings: 0, 'conductRecord.warnings': 0 } });
+    
+    try {
+      const db = require('../utils/db');
+      await db.query('DELETE FROM chat_violations');
+      await db.query('UPDATE users SET warnings = 0');
+    } catch (pgErr) {
+      console.warn("PostgreSQL clear violations failed:", pgErr.message);
+    }
+
+    await logAdminAction(req.user._id, 'CLEAR_ALL_STRIKES', 'Platform', req.user._id, 'Cleared all platform safety strikes and violations');
+    res.json({ success: true, message: 'All warning strikes and safety violations have been cleared platform-wide.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Clear strikes for a specific user
+// @route   POST /api/admin/users/:id/clear-strikes
+// @access  Private/Admin
+router.post('/users/:id/clear-strikes', adminOnly, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    user.warnings = 0;
+    user.conductRecord = { warnings: 0 };
+    await user.save();
+
+    const { ChatViolation } = require('../models/index');
+    await ChatViolation.deleteMany({ user: user._id });
+
+    try {
+      const db = require('../utils/db');
+      await db.query('DELETE FROM chat_violations WHERE "userId" = $1', [user._id.toString()]);
+      await db.query('UPDATE users SET warnings = 0 WHERE id = $1', [user._id.toString()]);
+    } catch (pgErr) {
+      console.warn("PostgreSQL clear user strikes failed:", pgErr.message);
+    }
+
+    await logAdminAction(req.user._id, 'CLEAR_USER_STRIKES', 'User', user._id, `Cleared all strikes for user ${user.username}`);
+    res.json({ success: true, message: `All warning strikes cleared for ${user.name}`, data: user });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // @desc    Get all users for admin console list
 // @route   GET /api/admin/users
 // @access  Private/Admin

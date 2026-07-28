@@ -176,6 +176,13 @@ export default function WalletPage() {
     if (!withdrawUpi && (!bankName || !accountNumber || !ifscCode || !accountHolder)) {
       setActionError("Enter bank details or UPI ID"); return;
     }
+    // Validate UPI ID format
+    if (withdrawUpi) {
+      const upiRegex = /^[a-zA-Z0-9.\-_]+@[a-zA-Z]{2,}$/;
+      if (!upiRegex.test(withdrawUpi)) {
+        setActionError("Invalid UPI ID format. Use format like: yourname@upi, yourname@paytm"); return;
+      }
+    }
     setSubmitting(true); setActionError("");
     try {
       await api.wallet.withdraw({ amount: Number(amount), bankName, accountNumber, ifscCode, accountHolder, upiId: withdrawUpi });
@@ -230,10 +237,13 @@ export default function WalletPage() {
         </div>
 
         {/* Info banner */}
-        <div className="glass" style={{ padding: "12px 18px", marginBottom: 24, borderColor: "rgba(251,191,36,0.15)", display: "flex", gap: 10, alignItems: "center" }}>
-          <AlertTriangle size={16} color="#fbbf24" />
-          <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--on-surface-variant)" }}>
-            All deposits & withdrawals are manually verified. Your balance will be updated <strong style={{ color: "#fbbf24" }}>within 24 hours</strong>.
+        <div className="glass" style={{ padding: "14px 18px", marginBottom: 24, borderColor: "rgba(251,191,36,0.2)", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <AlertTriangle size={16} color="#fbbf24" />
+            <span style={{ fontWeight: 700, fontSize: "0.85rem", color: "#fbbf24" }}>Withdrawal Processing Guidelines</span>
+          </div>
+          <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5 }}>
+            All withdrawals are processed within 24 hours. Please ensure your UPI ID is correct and active. Once submitted, payouts will be credited to your verified UPI ID or bank account.
           </p>
         </div>
 
@@ -320,7 +330,12 @@ export default function WalletPage() {
 
               {step === 2 && (<>
                 <h3 className="headline-md" style={{ marginBottom: 6 }}><Building2 size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Bank Details</h3>
-                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 16 }}>Withdrawing <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong></p>
+                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 12 }}>Withdrawing <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong></p>
+                <div style={{ padding: "10px 12px", background: "rgba(74,222,128,0.05)", border: "1px solid rgba(74,222,128,0.2)", borderRadius: 8, marginBottom: 16 }}>
+                  <p style={{ margin: 0, fontSize: "0.75rem", color: "#4ade80", lineHeight: 1.4 }}>
+                    ✅ <strong style={{ color: "#fff" }}>UPI Verification:</strong> We will verify your UPI ID is correct and active before processing the withdrawal. Please double-check your UPI ID to avoid delays.
+                  </p>
+                </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                   <div><label style={labelStyle}>UPI ID (for instant transfer)</label><input value={withdrawUpi} onChange={e => setWithdrawUpi(e.target.value)} placeholder="yourname@upi" style={inputStyle} /></div>
                   <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.75rem", padding: "4px 0" }}>— OR enter bank details —</div>

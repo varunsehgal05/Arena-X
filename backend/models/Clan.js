@@ -12,9 +12,19 @@ const ClanSchema = new mongoose.Schema({
   maxMembers: { type: Number, default: 100 },
   lineups: [{
     name: { type: String, required: true },
-    players: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
+    players: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    lockedForTournament: { type: Boolean, default: false }
   }],
   viceLeaders: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  auditLogs: [{
+    action: { type: String, enum: ['join', 'leave', 'kick', 'invite', 'lineup_create', 'lineup_rename', 'lineup_add_player', 'lineup_remove_player', 'role_change', 'other'] },
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    actorName: String,
+    target: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    targetName: String,
+    details: String,
+    timestamp: { type: Date, default: Date.now }
+  }],
 
   status:     { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
   verified:   { type: Boolean, default: false },

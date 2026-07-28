@@ -292,6 +292,22 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ userId }),
       }),
+    renameLineup: (clanId: string, lineupId: string, name: string) =>
+      apiFetch<any>(`/clans/${clanId}/lineups/${lineupId}/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ name }),
+      }),
+    addLineupPlayer: (clanId: string, lineupId: string, userId: string) =>
+      apiFetch<any>(`/clans/${clanId}/lineups/${lineupId}/players`, {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+      }),
+    removeLineupPlayer: (clanId: string, lineupId: string, userId: string) =>
+      apiFetch<any>(`/clans/${clanId}/lineups/${lineupId}/players/${userId}`, {
+        method: "DELETE",
+      }),
+    getAuditLogs: (clanId: string) =>
+      apiFetch<any[]>(`/clans/${clanId}/audit-logs`, { method: "GET" }),
   },
 
   communities: {
@@ -305,8 +321,8 @@ export const api = {
     joinOrLeave: (id: string) => apiFetch<any>(`/communities/${id}/join`, { method: "POST" }),
     sendPresence: (id: string) => apiFetch<any>(`/communities/${id}/presence`, { method: "POST" }),
     getPosts: (id: string, page = 1) => apiFetch<any>(`/communities/${id}/posts?page=${page}`, { method: "GET" }),
-    createPost: (id: string, text: string) =>
-      apiFetch<any>(`/communities/${id}/posts`, { method: "POST", body: JSON.stringify({ text }) }),
+    createPost: (id: string, text: string, videoUrl?: string, caption?: string) =>
+      apiFetch<any>(`/communities/${id}/posts`, { method: "POST", body: JSON.stringify({ text, videoUrl, caption }) }),
     reactToPost: (id: string, postId: string, type: "win" | "loss") =>
       apiFetch<any>(`/communities/${id}/posts/${postId}/react`, { method: "POST", body: JSON.stringify({ type }) }),
   },
@@ -420,6 +436,8 @@ export const api = {
     getAuditLogs: () => apiFetch<any[]>("/admin/audit-logs", { method: "GET" }),
     revokeSessions: (userId: string) => apiFetch<any>(`/admin/users/${userId}/revoke-sessions`, { method: "POST" }),
     deletePlayer: (userId: string) => apiFetch<any>(`/admin/users/${userId}`, { method: "DELETE" }),
+    clearAllStrikes: () => apiFetch<any>("/admin/violations/clear-all", { method: "POST" }),
+    clearUserStrikes: (userId: string) => apiFetch<any>(`/admin/users/${userId}/clear-strikes`, { method: "POST" }),
   },
 
   communities: {
@@ -430,10 +448,10 @@ export const api = {
     join: (id: string) =>
       apiFetch<any>(`/communities/${id}/join`, { method: "POST" }),
     getPosts: (id: string) => apiFetch<any[]>(`/communities/${id}/posts`, { method: "GET" }),
-    createPost: (id: string, text: string) =>
+    createPost: (id: string, text: string, videoUrl?: string, caption?: string) =>
       apiFetch<any>(`/communities/${id}/posts`, {
         method: "POST",
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, videoUrl, caption }),
       }),
     reactToPost: (communityId: string, postId: string, type: "win" | "loss") =>
       apiFetch<any>(`/communities/${communityId}/posts/${postId}/react`, {
@@ -531,6 +549,8 @@ export const api = {
       apiFetch<any>(`/groups/${groupId}/call/end`, { method: "POST" }),
     addUserToCall: (groupId: string, addUserId: string) =>
       apiFetch<any>(`/groups/${groupId}/call/add-user`, { method: "POST", body: JSON.stringify({ addUserId }) }),
+    addMember: (groupId: string, userId: string) =>
+      apiFetch<any>(`/groups/${groupId}/add-member`, { method: "POST", body: JSON.stringify({ userId }) }),
   },
 
   clips: {

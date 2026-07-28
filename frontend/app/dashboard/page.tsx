@@ -648,7 +648,7 @@ export default function DashboardPage() {
                           </div>
                         </td>
                         <td><span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)" }}>{tag}</span></td>
-                        <td><span style={{ fontFamily: "var(--font-data)", color: "var(--cyan-glow)" }}>{(item.points ?? 0).toLocaleString()}</span></td>
+                        <td><span style={{ fontFamily: "var(--font-data)", color: "var(--cyan-glow)" }}>{Number(item.points ?? 0).toLocaleString("en-IN")}</span></td>
                         <td><span style={{ fontFamily: "var(--font-data)", color: "var(--on-surface-variant)" }}>{wins}W / {losses}L</span></td>
                       </tr>
                     );

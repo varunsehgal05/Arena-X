@@ -168,19 +168,37 @@ router.get('/:id/posts', async (req, res, next) => {
 // @access  Private
 router.post('/:id/posts', protect, async (req, res, next) => {
   try {
-    const { text } = req.body;
-    if (!text) return res.status(400).json({ success: false, message: 'Post text is required' });
+    const { text, videoUrl, caption } = req.body;
+    if (!text && !videoUrl) return res.status(400).json({ success: false, message: 'Post text or video is required' });
 
     const community = await Community.findById(req.params.id);
     if (!community) return res.status(404).json({ success: false, message: 'Community not found' });
 
+    // Content safety check
+    const { checkContentSafety } = require('../utils/profanityFilter');
+    if (text) {
+      const textCheck = checkContentSafety(text);
+      if (textCheck.isViolating) {
+        return res.status(400).json({ success: false, message: 'Your post contains prohibited content. Please use appropriate language.' });
+      }
+    }
+    if (caption) {
+      const captionCheck = checkContentSafety(caption);
+      if (captionCheck.isViolating) {
+        return res.status(400).json({ success: false, message: 'Your caption contains prohibited content. Please use appropriate language.' });
+      }
+    }
+
     const { sanitizeInput } = require('../utils/sanitizer');
-    const sanitizedText = sanitizeInput(text);
+    const sanitizedText = text ? sanitizeInput(text) : '';
+    const sanitizedCaption = caption ? sanitizeInput(caption) : '';
 
     const post = await CommunityPost.create({
       community: req.params.id,
       author: req.user._id,
       text: sanitizedText,
+      videoUrl: videoUrl || '',
+      caption: sanitizedCaption,
     });
 
     const populated = await CommunityPost.findById(post._id)

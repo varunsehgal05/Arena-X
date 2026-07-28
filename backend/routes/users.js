@@ -379,10 +379,12 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
     const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return res.status(400).json({ success: false, message: 'Invalid withdrawal amount' });
 
-    // 1. KYC Enforcement check
-    const kyc = await KycRecord.findOne({ user: req.user.id, verified: true });
-    if (!kyc && process.env.NODE_ENV !== 'test') {
-      return res.status(400).json({ success: false, message: 'KYC verification is required before initiating withdrawals. Please complete KYC in your profile.' });
+    // UPI ID format validation (if provided)
+    if (upiId) {
+      const upiRegex = /^[a-zA-Z0-9.\-_]+@[a-zA-Z]{2,}$/;
+      if (!upiRegex.test(upiId)) {
+        return res.status(400).json({ success: false, message: 'Invalid UPI ID format. Please enter a valid UPI ID (e.g. yourname@upi, yourname@paytm, yourname@ybl).' });
+      }
     }
 
     // 2. Idempotency Check

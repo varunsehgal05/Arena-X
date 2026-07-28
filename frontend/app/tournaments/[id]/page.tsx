@@ -801,7 +801,7 @@ export default function TournamentDetailPage() {
                         <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em" }}>OFFICIAL COMMENTARY & CASTING</div>
                         <p style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", margin: "4px 0 0 0" }}>Book official content creators to cast matches live.</p>
                       </div>
-                      {isHost && (
+                      {(isHost || user?.role === 'admin' || user?.role === 'sub_admin') && (
                         <button 
                           onClick={() => {
                             fetchCreatorsForBooking();

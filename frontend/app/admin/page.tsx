@@ -23,8 +23,10 @@ import {
   Shield,
   UserX,
   AlertTriangle,
-  FileText
+  FileText,
+  Tv
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { formatINR } from "@/lib/config";
 import { api } from "@/lib/api";
@@ -147,6 +149,41 @@ export default function AdminPage() {
   const [sendMoneyDesc, setSendMoneyDesc] = useState("");
   const [sendMoneyResults, setSendMoneyResults] = useState<any[]>([]);
   const [viewScreenshot, setViewScreenshot] = useState<string | null>(null);
+  const [reportQuery, setReportQuery] = useState("");
+
+  // Debounced User Search (User Warnings & Bans)
+  useEffect(() => {
+    if (!userQuery.trim() || userQuery.trim().length < 2) {
+      if (!userQuery.trim()) setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.search.query(userQuery, "user");
+        setSearchResults((res || []).filter((item: any) => item.username !== undefined));
+      } catch (e) {
+        console.error("Debounced user search error:", e);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [userQuery]);
+
+  // Debounced Send Money Search
+  useEffect(() => {
+    if (!sendMoneyQuery.trim() || sendMoneyQuery.trim().length < 2) {
+      if (!sendMoneyQuery.trim()) setSendMoneyResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.search.query(sendMoneyQuery, "user");
+        setSendMoneyResults((res || []).filter((i: any) => i.username !== undefined));
+      } catch (e) {
+        console.error("Debounced send money search error:", e);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [sendMoneyQuery]);
 
   const reports = reportsData ?? [];
   const clans = clansData ?? [];
@@ -260,6 +297,39 @@ export default function AdminPage() {
         refreshAllUsers();
       } catch (err: any) {
         alert(err.message || "Failed to delete user");
+      }
+    }
+  };
+
+  const handleClearUserStrikes = async (userId: string, name: string) => {
+    if (confirm(`Are you sure you want to clear all warning strikes and safety violations for ${name}?`)) {
+      try {
+        await api.admin.clearUserStrikes(userId);
+        alert(`Warning strikes cleared for ${name}`);
+        if (userQuery.trim()) {
+          const res = await api.search.query(userQuery, "user");
+          const users = (res || []).filter((item: any) => item.username !== undefined);
+          setSearchResults(users);
+        }
+        refreshViolations();
+        refreshAllUsers();
+        refreshStats();
+      } catch (err: any) {
+        alert(err.message || "Failed to clear user strikes");
+      }
+    }
+  };
+
+  const handleClearAllStrikes = async () => {
+    if (confirm("CRITICAL: Are you sure you want to clear ALL warning strikes and chat safety violations across the entire Arena-X platform?")) {
+      try {
+        await api.admin.clearAllStrikes();
+        alert("All platform-wide warning strikes and safety violations have been cleared.");
+        refreshViolations();
+        refreshAllUsers();
+        refreshStats();
+      } catch (err: any) {
+        alert(err.message || "Failed to clear all platform strikes");
       }
     }
   };
@@ -465,14 +535,32 @@ export default function AdminPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24 }}>
               {/* Disputes & Reports */}
               <div>
-                <div style={{ marginBottom: 16 }}>
-                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Dispute & Toxicity Reports</h2>
+                <div style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>Dispute & Toxicity Reports</h2>
+                  <input
+                    type="text"
+                    value={reportQuery}
+                    onChange={e => setReportQuery(e.target.value)}
+                    placeholder="Filter reports by user or type..."
+                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "6px 12px", color: "#fff", fontSize: "0.8rem", width: 220 }}
+                  />
                 </div>
                 <div className="glass" style={{ overflow: "hidden" }}>
                   {reports.length === 0 && (
                     <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No reports pending</div>
                   )}
-                  {reports.map((r: any) => (
+                  {reports
+                    .filter((r: any) => {
+                      if (!reportQuery.trim()) return true;
+                      const q = reportQuery.toLowerCase();
+                      return (
+                        r.type?.toLowerCase().includes(q) ||
+                        r.reported?.name?.toLowerCase().includes(q) ||
+                        r.reported?.username?.toLowerCase().includes(q) ||
+                        r.description?.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((r: any) => (
                     <div key={r._id || r.id} style={{ padding: "18px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                         <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{r._id?.toString().slice(-6) || r.id}</span>
@@ -512,9 +600,14 @@ export default function AdminPage() {
                           Fee: {formatINR(t.entryFee)} · {t.teams?.length || 0}/{t.maxTeams} teams
                         </div>
                       </div>
-                      <button className="btn-ghost btn-sm" onClick={() => handleDeleteTournament(t._id || t.id, t.title)} style={{ color: "#ef4444", padding: 6 }}>
-                        <Trash2 size={13} />
-                      </button>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <Link href={`/tournaments/${t._id || t.id}`} className="btn-ghost btn-sm" style={{ color: "var(--cyan-glow)", padding: "4px 8px", fontSize: "0.7rem", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Tv size={13} /> Book Creator
+                        </Link>
+                        <button className="btn-ghost btn-sm" onClick={() => handleDeleteTournament(t._id || t.id, t.title)} style={{ color: "#ef4444", padding: 6 }}>
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -711,8 +804,9 @@ export default function AdminPage() {
                         </div>
                         {user.banned && user.bannedReason && <div style={{ fontSize: "0.75rem", color: "#f87171", marginTop: 4 }}>Reason: {user.bannedReason}</div>}
                       </div>
-                      <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         <button onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)} className="btn-ghost btn-sm" style={{ background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)", color: user.banned ? "#4ade80" : "#ef4444", borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>{user.banned ? "Unban" : "Ban User"}</button>
+                        <button onClick={() => handleClearUserStrikes(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(251,191,36,0.15)", color: "#fbbf24", borderColor: "rgba(251,191,36,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Clear Strikes</button>
                         <button onClick={() => handleRevokeSessions(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(188,19,254,0.1)", color: "var(--purple-glow)", borderColor: "rgba(188,19,254,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Revoke Sessions</button>
                         <button onClick={() => handleDeletePlayer(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Delete Account</button>
                       </div>
@@ -724,9 +818,14 @@ export default function AdminPage() {
 
             {/* Chat Toxicity Violations Logs */}
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>⚠️ Safety & Toxicity Violations Logs</h2>
-                <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Auto-bans on 3rd Warning Strike</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
+                <div>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0 }}>⚠️ Safety & Toxicity Violations Logs</h2>
+                  <span style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Auto-bans on 3rd Warning Strike</span>
+                </div>
+                <button onClick={handleClearAllStrikes} className="btn-ghost btn-sm" style={{ background: "rgba(251,191,36,0.15)", color: "#fbbf24", borderColor: "rgba(251,191,36,0.3)", borderWidth: 1, borderStyle: "solid", padding: "8px 16px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                  ✨ Clear All Platform Strikes
+                </button>
               </div>
               <div className="glass" style={{ overflow: "hidden" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.8rem" }}>

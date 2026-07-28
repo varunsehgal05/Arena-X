@@ -106,7 +106,7 @@ export default function ClanDetailPage() {
     { interval: 30000 }
   );
 
-  const [activeTab, setActiveTab] = useState<"overview" | "lineups" | "history">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "lineups" | "history" | "logs">("overview");
   const [activeLineup, setActiveLineup] = useState(0);
 
   // Lineup and vice-leader management states
@@ -175,10 +175,10 @@ export default function ClanDetailPage() {
         }
       }
     } else {
-      if (confirm("Are you sure you want to leave this clan?")) {
+      if (confirm("Are you sure you want to leave this clan? A 24-hour join cooldown applies for voluntary leaves.")) {
         try {
           await api.clans.leave(clan._id || clan.id);
-          alert("Successfully left the clan");
+          alert("Successfully left the clan. Note: You cannot join another clan for 24 hours.");
           window.location.href = "/clans";
         } catch (err: any) {
           alert(err.message || "Failed to leave clan");
@@ -188,9 +188,13 @@ export default function ClanDetailPage() {
   };
 
   const handleDelegateVice = async (memberId: string, name: string) => {
+    if ((clan.viceLeaders || []).length >= 2) {
+      alert("A clan can have at most 2 Vice-Leaders.");
+      return;
+    }
     try {
       await api.clans.delegateVice(clan._id || clan.id, memberId);
-      alert(`Successfully promoted ${name} to Vice-Leader`);
+      alert(`Successfully promoted ${name} to Vice-Leader (2/2 max)`);
       window.location.reload();
     } catch (err: any) {
       alert(err.message || "Failed to delegate Vice-Leader");
@@ -384,7 +388,8 @@ export default function ClanDetailPage() {
               {[
                 { id: "overview", label: "Overview" },
                 { id: "lineups", label: `Lineups (${(clan.lineups || []).length})` },
-                { id: "history", label: "History & Achievements" }
+                { id: "history", label: "History & Achievements" },
+                { id: "logs", label: "Clan Logs" }
               ].map(t => (
                 <button
                   key={t.id}
@@ -635,11 +640,71 @@ export default function ClanDetailPage() {
                           display: "flex", justifyContent: "space-between", alignItems: "center",
                           fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)",
                           letterSpacing: "0.06em", borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: 8,
-                          marginBottom: 4
+                          marginBottom: 4, flexWrap: "wrap", gap: 8
                         }}>
-                          <span>ACTIVE ROSTER: {clan.lineups[activeLineup].name.toUpperCase()}</span>
-                          {isLeaderOrVice && (
-                            <div style={{ display: "flex", gap: 8 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <span>ACTIVE ROSTER: {clan.lineups[activeLineup].name.toUpperCase()}</span>
+                            {clan.lineups[activeLineup].lockedForTournament && (
+                              <span className="badge-error" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)", padding: "2px 8px" }}>
+                                🔒 Locked (In Active Tournament)
+                              </span>
+                            )}
+                          </div>
+                          {isLeaderOrVice && !clan.lineups[activeLineup].lockedForTournament && (
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              {isLeader && (
+                                <button
+                                  onClick={async () => {
+                                    const current = clan.lineups[activeLineup];
+                                    const newName = prompt("Enter new name for lineup:", current.name);
+                                    if (newName && newName.trim() && newName !== current.name) {
+                                      try {
+                                        await api.clans.renameLineup(clan._id || clan.id, current._id || current.id, newName.trim());
+                                        alert("Lineup renamed successfully!");
+                                        window.location.reload();
+                                      } catch (err: any) {
+                                        alert(err.message || "Failed to rename lineup");
+                                      }
+                                    }
+                                  }}
+                                  className="btn-ghost btn-sm"
+                                  style={{ padding: "4px 8px", fontSize: "0.65rem", color: "var(--purple-glow)" }}
+                                >
+                                  Rename
+                                </button>
+                              )}
+                              <button
+                                onClick={async () => {
+                                  const current = clan.lineups[activeLineup];
+                                  const currentMemberIds = (current.players || []).map((p: any) => p._id || p.id || p);
+                                  const availableMembers = members.filter((m: any) => !currentMemberIds.includes(m._id || m.id));
+                                  if (availableMembers.length === 0) {
+                                    alert("All clan members are already in this lineup!");
+                                    return;
+                                  }
+                                  const names = availableMembers.map((m: any, idx: number) => `${idx + 1}. ${m.name || m.username}`).join("\n");
+                                  const choice = prompt(`Select member number to add to lineup "${current.name}":\n\n${names}`);
+                                  if (choice) {
+                                    const idx = parseInt(choice, 10) - 1;
+                                    const target = availableMembers[idx];
+                                    if (target) {
+                                      try {
+                                        await api.clans.addLineupPlayer(clan._id || clan.id, current._id || current.id, target._id || target.id);
+                                        alert(`Added ${target.name} to lineup!`);
+                                        window.location.reload();
+                                      } catch (err: any) {
+                                        alert(err.message || "Failed to add player to lineup");
+                                      }
+                                    } else {
+                                      alert("Invalid choice.");
+                                    }
+                                  }
+                                }}
+                                className="btn-ghost btn-sm"
+                                style={{ padding: "4px 8px", fontSize: "0.65rem", color: "#4ade80" }}
+                              >
+                                + Add Player
+                              </button>
                               <button
                                 onClick={() => {
                                   const current = clan.lineups[activeLineup];
@@ -678,18 +743,40 @@ export default function ClanDetailPage() {
                             return (
                               <div key={idx} style={{
                                 display: "flex", alignItems: "center", gap: 14, padding: "12px 16px",
-                                borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)"
+                                borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)",
+                                justifyContent: "space-between"
                               }}>
-                                <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(pName)}&background=bc13fe&color=fff`} alt={pName} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
-                                <div style={{ flex: 1 }}>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "#fff" }}>{pName}</span>
-                                    <span className="badge-purple" style={{ fontSize: "0.6rem", padding: "1px 6px" }}>{pRank}</span>
-                                  </div>
-                                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>
-                                    K/D: {pKd}
+                                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                                  <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(pName)}&background=bc13fe&color=fff`} alt={pName} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
+                                  <div>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                      <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "#fff" }}>{pName}</span>
+                                      <span className="badge-purple" style={{ fontSize: "0.6rem", padding: "1px 6px" }}>{pRank}</span>
+                                    </div>
+                                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>
+                                      K/D: {pKd}
+                                    </div>
                                   </div>
                                 </div>
+                                {isLeaderOrVice && !clan.lineups[activeLineup].lockedForTournament && (
+                                  <button
+                                    onClick={async () => {
+                                      if (confirm(`Remove ${pName} from lineup "${clan.lineups[activeLineup].name}"?`)) {
+                                        try {
+                                          await api.clans.removeLineupPlayer(clan._id || clan.id, clan.lineups[activeLineup]._id || clan.lineups[activeLineup].id, player._id || player.id);
+                                          alert(`Removed ${pName} from lineup`);
+                                          window.location.reload();
+                                        } catch (err: any) {
+                                          alert(err.message || "Failed to remove player");
+                                        }
+                                      }
+                                    }}
+                                    className="btn-ghost btn-sm"
+                                    style={{ padding: "4px 8px", fontSize: "0.65rem", color: "#ef4444" }}
+                                  >
+                                    Remove
+                                  </button>
+                                )}
                               </div>
                             );
                           })}
@@ -761,6 +848,80 @@ export default function ClanDetailPage() {
                       </div>
                     </div>
                   )}
+                </motion.div>
+              )}
+
+              {activeTab === "logs" && (
+                <motion.div
+                  key="logs"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                      <div>
+                        <h2 className="headline-md" style={{ fontSize: "1.1rem", margin: 0, color: "var(--cyan-glow)", display: "flex", alignItems: "center", gap: 8 }}>
+                          <ShieldAlert size={18} color="var(--cyan)" /> Clan Audit Logs
+                        </h2>
+                        <p style={{ margin: "4px 0 0", fontSize: "0.75rem", color: "var(--outline)" }}>
+                          Track member joins, voluntary leaves (with 24h lock), kicks (no 24h lock), lineup changes, and leadership roles.
+                        </p>
+                      </div>
+                    </div>
+
+                    {(clan.auditLogs && clan.auditLogs.length > 0) ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {[...clan.auditLogs].reverse().map((log: any, idx: number) => {
+                          const actionColors: Record<string, string> = {
+                            join: "#4ade80",
+                            leave: "#f87171",
+                            kick: "#ef4444",
+                            invite: "var(--cyan)",
+                            lineup_create: "var(--purple-glow)",
+                            lineup_rename: "var(--purple)",
+                            lineup_add_player: "#60a5fa",
+                            lineup_remove_player: "#fb7185",
+                            role_change: "#ffd700",
+                            other: "var(--outline)"
+                          };
+                          const color = actionColors[log.action] || "#fff";
+                          return (
+                            <div key={idx} style={{
+                              padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)",
+                              border: "1px solid rgba(255,255,255,0.05)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12
+                            }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                <span style={{
+                                  fontFamily: "var(--font-data)", fontSize: "0.7rem", fontWeight: 700,
+                                  color, background: `${color}15`, padding: "4px 8px", borderRadius: 4, textTransform: "uppercase"
+                                }}>
+                                  {log.action ? log.action.replace(/_/g, " ") : "activity"}
+                                </span>
+                                <div>
+                                  <div style={{ fontSize: "0.85rem", color: "#fff", fontWeight: 600 }}>
+                                    {log.details || log.action}
+                                  </div>
+                                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", marginTop: 2 }}>
+                                    Actor: <strong style={{ color: "var(--on-surface-variant)" }}>{log.actorName || "Member"}</strong>
+                                    {log.targetName && <span> → Target: <strong style={{ color: "var(--on-surface-variant)" }}>{log.targetName}</strong></span>}
+                                  </div>
+                                </div>
+                              </div>
+                              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", whiteSpace: "nowrap" }}>
+                                {log.timestamp ? new Date(log.timestamp).toLocaleString() : "Recently"}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div style={{ textAlign: "center", padding: 40, color: "var(--outline)", fontSize: "0.85rem" }}>
+                        No logs recorded yet. Recent clan activities will appear here.
+                      </div>
+                    )}
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

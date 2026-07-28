@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Search, Zap, User, LogOut, Menu } from "lucide-react";
+import { Bell, Search, Zap, User, LogOut, Menu, BookOpen, Info, ShieldAlert } from "lucide-react";
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
 
@@ -111,6 +111,8 @@ export default function Topbar({
       "/support": "Support",
       "/admin": "Admin Panel",
       "/search": "Search Results",
+      "/rules": "Platform Rules",
+      "/about": "About Arena-X",
     };
     for (const [key, val] of Object.entries(map)) {
       if (pathname.startsWith(key)) return val;
@@ -205,8 +207,28 @@ export default function Topbar({
       </div>
 
 
-      {/* Updates & Notifications */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      {/* Updates & Navigation */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <Link href="/rules" style={{
+          textDecoration: "none", color: "#e2e2e2", fontSize: "0.85rem",
+          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+          background: "rgba(255, 255, 255, 0.05)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid rgba(255, 255, 255, 0.1)",
+          transition: "all 0.2s"
+        }} className="glass-hover">
+          <BookOpen size={14} color="var(--purple-glow)" />
+          <span className="desktop-only">Rules</span>
+        </Link>
+        <Link href="/about" style={{
+          textDecoration: "none", color: "#e2e2e2", fontSize: "0.85rem",
+          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+          background: "rgba(255, 255, 255, 0.05)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid rgba(255, 255, 255, 0.1)",
+          transition: "all 0.2s"
+        }} className="glass-hover">
+          <Info size={14} color="var(--cyan-glow)" />
+          <span className="desktop-only">About Us</span>
+        </Link>
         <Link href="/updates" style={{
           textDecoration: "none", color: "var(--cyan-glow)", fontSize: "0.85rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
@@ -243,7 +265,7 @@ export default function Topbar({
             <div onClick={() => setNotifOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
             <div style={{
               position: "absolute", right: 0, top: "calc(100% + 10px)",
-              width: 320, maxHeight: 400, overflowY: "auto",
+              width: 340, maxHeight: 420, overflowY: "auto",
               padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
               background: "#0d0f0f", border: "1px solid rgba(188,19,254,0.3)",
               borderRadius: "8px", boxShadow: "0 10px 25px -5px rgba(0,0,0,0.8), 0 0 15px rgba(188,19,254,0.15)",
@@ -258,24 +280,36 @@ export default function Topbar({
               {notifications.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "24px 0", color: "var(--outline)", fontSize: "0.8rem" }}>No notifications yet.</div>
               ) : (
-                notifications.map(n => (
-                  <div key={n._id} style={{
-                    padding: 12, borderRadius: 8,
-                    background: n.read ? "rgba(255,255,255,0.02)" : "rgba(188,19,254,0.08)",
-                    border: "1px solid", borderColor: n.read ? "transparent" : "rgba(188,19,254,0.2)",
-                  }}>
-                    <div style={{ fontSize: "0.85rem", color: "#e2e2e2" }}>{n.message}</div>
-                    <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 4 }}>
-                      {new Date(n.createdAt).toLocaleDateString()}
+                notifications.map(n => {
+                  const titleText = n.title || n.subject || n.name || (n.message ? n.message.slice(0, 40) : "Notification");
+                  const bodyText = n.body || n.description || n.text || n.message || "";
+                  const isStrike = titleText.toLowerCase().includes("strike") || bodyText.toLowerCase().includes("strike") || n.type === "strike";
+                  return (
+                    <div key={n._id || Math.random()} style={{
+                      padding: 12, borderRadius: 8,
+                      background: n.read ? "rgba(255,255,255,0.02)" : "rgba(188,19,254,0.08)",
+                      border: "1px solid", borderColor: isStrike ? "rgba(248,113,113,0.4)" : (n.read ? "transparent" : "rgba(188,19,254,0.2)"),
+                    }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem", fontWeight: 700, color: isStrike ? "#f87171" : "#fff" }}>
+                        {isStrike && <ShieldAlert size={14} color="#f87171" />}
+                        <span>{titleText}</span>
+                      </div>
+                      {bodyText && titleText !== bodyText && (
+                        <div style={{ fontSize: "0.75rem", color: "#e2e2e2", marginTop: 4, lineHeight: 1.4 }}>{bodyText}</div>
+                      )}
+                      <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
+                        <span>{new Date(n.createdAt || Date.now()).toLocaleDateString()} {new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        {isStrike && <span style={{ color: "#f87171", fontWeight: 600 }}>Strike Alert</span>}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
               
               <Link href="/notifications" onClick={() => setNotifOpen(false)} style={{
                 textAlign: "center", fontSize: "0.8rem", color: "var(--purple)", textDecoration: "none", marginTop: 8, display: "block"
               }}>
-                View All
+                View All Notifications
               </Link>
             </div>
           </>

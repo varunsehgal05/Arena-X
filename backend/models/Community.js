@@ -25,7 +25,9 @@ CommunitySchema.set('toJSON', { virtuals: true });
 const CommunityPostSchema = new mongoose.Schema({
   community: { type: mongoose.Schema.Types.ObjectId, ref: 'Community', required: true, index: true },
   author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  text: { type: String, required: true },
+  text: { type: String, required: false, default: '' },
+  videoUrl: { type: String, default: '' },
+  caption: { type: String, default: '' },
   likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   winVotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   lossVotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],

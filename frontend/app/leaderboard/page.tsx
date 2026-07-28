@@ -239,7 +239,7 @@ export default function LeaderboardPage() {
                       <td><span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)" }}>{p.tag}</span></td>
                       <td>
                         <span style={{ fontFamily: "var(--font-data)", fontWeight: 600, color: "var(--cyan-glow)" }}>
-                          {p.points.toLocaleString()}
+                          {Number(p.points).toLocaleString("en-IN")}
                         </span>
                       </td>
                       <td><span style={{ fontFamily: "var(--font-data)", color: "var(--on-surface-variant)" }}>{p.wins}</span></td>

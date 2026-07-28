@@ -77,6 +77,7 @@ const VideoPostSchema = new mongoose.Schema({
   author:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   title:    { type: String, required: true },
   videoUrl: { type: String, required: true }, // Data URL or URL
+  caption:  { type: String, default: '' },
   likes:    [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   dislikes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   shares:   { type: Number, default: 0 },

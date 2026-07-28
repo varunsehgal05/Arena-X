@@ -25,24 +25,58 @@ router.get('/', async (req, res, next) => {
 // @access  Private
 router.post('/', protect, async (req, res, next) => {
   try {
-    const { title, videoUrl } = req.body;
+    const { title, videoUrl, caption } = req.body;
     if (!title || !videoUrl) {
       return res.status(400).json({ success: false, message: 'Please provide title and video url' });
     }
 
-    const fileData = getBufferFromDataUri(videoUrl);
-    if (fileData) {
-      const isValid = validateMagicBytes(fileData.buffer, ['mp4']);
-      if (!isValid) {
-        return res.status(400).json({ success: false, message: 'Invalid file signature. Only MP4 videos are allowed.' });
+    const { checkContentSafety } = require('../utils/profanityFilter');
+    const titleCheck = checkContentSafety(title);
+    if (titleCheck.isViolating) {
+      // Notify all admins about the violation
+      try {
+        const Notification = require('../models/Notification');
+        const User = require('../models/User');
+        const admins = await User.find({ role: { $in: ['admin', 'sub_admin'] } }).select('_id');
+        for (const admin of admins) {
+          await Notification.create({
+            user: admin._id,
+            type: 'report',
+            title: '🚨 Content Violation Detected',
+            body: `User ${req.user.name || req.user.username} attempted to upload a clip with prohibited content: "${title}"`,
+            link: '/admin'
+          });
+        }
+      } catch (notifErr) {
+        console.error('Failed to notify admins about clip violation:', notifErr);
+      }
+      return res.status(400).json({ success: false, message: 'Your clip title contains prohibited content. Please use appropriate language.' });
+    }
+
+    if (caption) {
+      const captionCheck = checkContentSafety(caption);
+      if (captionCheck.isViolating) {
+        return res.status(400).json({ success: false, message: 'Your clip caption contains prohibited content. Please use appropriate language.' });
       }
     }
 
+    const fileData = getBufferFromDataUri(videoUrl);
+    if (fileData) {
+      const isValid = validateMagicBytes(fileData.buffer, ['mp4', 'webm', 'mov']);
+      if (!isValid) {
+        return res.status(400).json({ success: false, message: 'Invalid file signature. Only MP4/WebM/MOV videos are allowed.' });
+      }
+    }
+
+    const { sanitizeInput } = require('../utils/sanitizer');
+    const sanitizedTitle = sanitizeInput(title);
+    const sanitizedCaption = caption ? sanitizeInput(caption) : '';
 
     const clip = await VideoPost.create({
       author: req.user._id,
-      title,
+      title: sanitizedTitle,
       videoUrl,
+      caption: sanitizedCaption,
       likes: [],
       dislikes: [],
       comments: [],

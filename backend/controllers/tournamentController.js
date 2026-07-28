@@ -113,7 +113,31 @@ exports.joinTournament = async (req, res) => {
         }
       }
 
-      t.teams.push({ players: [req.user.id], paid: t.entryFee > 0 });
+      const { clanId, lineupId, players } = req.body || {};
+      let teamPlayers = [req.user.id];
+      let clanRef = null;
+      let lineupRef = null;
+
+      if (clanId && lineupId) {
+        const Clan = require('../models/Clan');
+        const clanDoc = session ? await Clan.findById(clanId).session(session) : await Clan.findById(clanId);
+        if (clanDoc) {
+          const lineupDoc = clanDoc.lineups.id(lineupId);
+          if (lineupDoc) {
+            clanRef = clanDoc._id;
+            lineupRef = lineupDoc._id;
+            if (lineupDoc.players && lineupDoc.players.length > 0) {
+              teamPlayers = lineupDoc.players.map(p => p.toString());
+            }
+            lineupDoc.lockedForTournament = true;
+            if (session) await clanDoc.save({ session }); else await clanDoc.save();
+          }
+        }
+      } else if (players && Array.isArray(players) && players.length > 0) {
+        teamPlayers = players;
+      }
+
+      t.teams.push({ team: clanRef, lineupId: lineupRef, players: teamPlayers, paid: t.entryFee > 0 });
       if (session) {
         await t.save({ session });
       } else {
@@ -192,6 +216,23 @@ exports.updateTournament = async (req, res) => {
     allowed.forEach(k => { if (req.body[k] !== undefined) t[k] = req.body[k]; });
 
     await t.save();
+
+    if (t.status === 'completed' || t.status === 'cancelled') {
+      const Clan = require('../models/Clan');
+      for (const team of t.teams) {
+        if (team.team && team.lineupId) {
+          const clanDoc = await Clan.findById(team.team).catch(() => null);
+          if (clanDoc) {
+            const lineupDoc = clanDoc.lineups.id(team.lineupId);
+            if (lineupDoc) {
+              lineupDoc.lockedForTournament = false;
+              await clanDoc.save().catch(() => null);
+            }
+          }
+        }
+      }
+    }
+
     res.json({ success: true, data: t });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -260,6 +301,19 @@ exports.leaveTournament = async (req, res) => {
         }
       }
 
+      // Unlock lineup if applicable
+      if (team.team && team.lineupId) {
+        const Clan = require('../models/Clan');
+        const clanDoc = session ? await Clan.findById(team.team).session(session) : await Clan.findById(team.team);
+        if (clanDoc) {
+          const lineupDoc = clanDoc.lineups.id(team.lineupId);
+          if (lineupDoc) {
+            lineupDoc.lockedForTournament = false;
+            if (session) await clanDoc.save({ session }); else await clanDoc.save();
+          }
+        }
+      }
+
       // Remove team
       t.teams.splice(teamIndex, 1);
       if (session) {
@@ -298,9 +352,9 @@ exports.bookCommentary = async (req, res) => {
     const t = await Tournament.findById(req.params.id);
     if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
 
-    // Verify req.user is host
-    if (t.host.toString() !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'Only the tournament host can book commentary' });
+    // Verify req.user is host or admin
+    if (t.host.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'sub_admin') {
+      return res.status(403).json({ success: false, message: 'Only the tournament host or admin can book commentary' });
     }
 
     // Verify creator is a creator

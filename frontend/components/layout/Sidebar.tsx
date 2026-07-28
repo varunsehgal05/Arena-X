@@ -39,8 +39,6 @@ const NAV_SECTIONS = [
     items: [
       { href: "/achievements", icon: Award, label: "Achievements" },
       { href: "/wallet", icon: Wallet, label: "Wallet" },
-      { href: "/rules", icon: ShieldAlert, label: "Rules" },
-      { href: "/about", icon: Globe, label: "About Us" },
       { href: "/settings", icon: Settings, label: "Settings" },
     ],
   },

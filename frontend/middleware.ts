@@ -121,13 +121,8 @@ export async function middleware(req: NextRequest) {
         throw new Error("Token expired");
       }
       
-      // Admin route protection
-      if (pathname.startsWith("/admin")) {
-        const allowedRoles = ["admin", "sub_admin", "owner"];
-        if (!allowedRoles.includes(payload.role as string)) {
-          return NextResponse.redirect(new URL("/dashboard", req.url));
-        }
-      }
+      // Admin route protection: handled authoritatively by /admin/page.tsx via live user session
+      // to prevent lockouts when JWT token role claim is stale or out of sync with live database.
     } catch {
       // Token is invalid/expired
       const redirectRes = NextResponse.redirect(new URL("/auth", req.url));

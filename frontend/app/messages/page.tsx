@@ -1,7 +1,7 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2, Phone, PhoneOff, Video, Mic, MicOff, Volume2, VolumeX, PhoneCall } from "lucide-react";
+import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2, Phone, PhoneOff, Video, Mic, MicOff, Volume2, VolumeX, PhoneCall, UserPlus, Eye } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -112,6 +112,118 @@ export default function MessagesPage() {
   const [addUserSearchQuery, setAddUserSearchQuery] = useState("");
   const [addUserSearchResults, setAddUserSearchResults] = useState<any[]>([]);
   const [addUserSearchLoading, setAddUserSearchLoading] = useState(false);
+
+  // @ Mention states
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionTarget, setMentionTarget] = useState<"dm" | "group" | "global" | null>(null);
+
+  // Group Invite Modal
+  const [inviteGroupModalOpen, setInviteGroupModalOpen] = useState(false);
+  const [addingMemberId, setAddingMemberId] = useState<string | null>(null);
+
+  // Helper for deduplicating messages
+  const deduplicateMessages = useCallback((arr: any[]) => {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const result: any[] = [];
+    for (const m of arr) {
+      if (!m) continue;
+      const id = m._id || m.id || `${m.createdAt}-${m.content}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        result.push(m);
+      }
+    }
+    return result;
+  }, []);
+
+  // Helper for rendering messages with highlighted @mentions
+  const renderMessageText = (text: string) => {
+    if (!text) return null;
+    const tokens = text.split(/(\s+)/);
+    return tokens.map((token, idx) => {
+      if (token.startsWith("@") && token.length > 1) {
+        return (
+          <span key={idx} style={{ color: "#00eefc", fontWeight: 700, background: "rgba(0, 238, 252, 0.12)", padding: "1px 5px", borderRadius: 4 }}>
+            {token}
+          </span>
+        );
+      }
+      return token;
+    });
+  };
+
+  // Helper for computing mention suggestions
+  const getMentionSuggestions = () => {
+    if (mentionQuery === null) return [];
+    const q = mentionQuery.toLowerCase();
+    if (mentionTarget === "dm") {
+      return [activePartner].filter(Boolean).filter((u: any) =>
+        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
+      );
+    } else if (mentionTarget === "group") {
+      return (activeGroup?.members || []).filter((u: any) =>
+        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
+      );
+    } else if (mentionTarget === "global") {
+      const sendersMap = new Map();
+      globalMessages.forEach(m => {
+        if (m.sender && m.sender._id !== myId) {
+          sendersMap.set(m.sender._id || m.sender.id, m.sender);
+        }
+      });
+      partners.forEach(p => {
+        if (p && p._id) sendersMap.set(p._id, p);
+      });
+      return Array.from(sendersMap.values()).filter((u: any) =>
+        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
+      ).slice(0, 6);
+    }
+    return [];
+  };
+
+  const handleSelectMention = (userObj: any) => {
+    const handleName = userObj.username || userObj.name || "user";
+    if (mentionTarget === "dm") {
+      setMsgInput(prev => prev.replace(/@[^\s]*$/, `@${handleName} `));
+    } else if (mentionTarget === "group") {
+      setGroupMsgInput(prev => prev.replace(/@[^\s]*$/, `@${handleName} `));
+    } else if (mentionTarget === "global") {
+      setGlobalMsgInput(prev => prev.replace(/@[^\s]*$/, `@${handleName} `));
+    }
+    setMentionQuery(null);
+    setMentionTarget(null);
+  };
+
+  const checkMentionTrigger = (val: string, target: "dm" | "group" | "global") => {
+    const match = val.match(/@([a-zA-Z0-9_-]*)$/);
+    if (match) {
+      setMentionQuery(match[1]);
+      setMentionTarget(target);
+    } else {
+      if (mentionTarget === target) {
+        setMentionQuery(null);
+        setMentionTarget(null);
+      }
+    }
+  };
+
+  const handleAddMemberToGroup = async (userToAdd: any) => {
+    if (!activeGroup || addingMemberId) return;
+    setAddingMemberId(userToAdd._id || userToAdd.id);
+    try {
+      const res = await api.groups.addMember(activeGroup._id, userToAdd._id || userToAdd.id);
+      if (res && res.group) {
+        setActiveGroup(res.group);
+        setGroups(prev => prev.map(g => g._id === res.group._id ? res.group : g));
+        alert(`${userToAdd.name} added to group!`);
+      }
+    } catch (e: any) {
+      alert(e.message || "Failed to add member");
+    } finally {
+      setAddingMemberId(null);
+    }
+  };
 
   useEffect(() => {
     let timer: any = null;
@@ -398,6 +510,12 @@ export default function MessagesPage() {
         if (newMsg && newMsg.channel === "global" && newMsg.game === activeGlobalSlot) {
           setGlobalMessages(prev => {
             if (prev.some(m => m._id === newMsg._id)) return prev;
+            const optIdx = prev.findIndex(m => m.sending && m.content === newMsg.content && (String(m.sender?._id || m.sender) === String(newMsg.sender?._id || newMsg.sender)));
+            if (optIdx !== -1) {
+              const copy = [...prev];
+              copy[optIdx] = newMsg;
+              return copy;
+            }
             return [...prev, newMsg];
           });
         }
@@ -446,7 +564,14 @@ export default function MessagesPage() {
           if (activePartner && activePartner._id === partnerId) {
             setMessages(prev => {
               if (prev.some(m => m._id === newMsg._id)) return prev;
-              const next = [...prev, newMsg];
+              const optIdx = prev.findIndex(m => m.sending && m.content === newMsg.content && (String(m.sender?._id || m.sender) === String(newMsg.sender?._id || newMsg.sender)));
+              let next;
+              if (optIdx !== -1) {
+                next = [...prev];
+                next[optIdx] = newMsg;
+              } else {
+                next = [...prev, newMsg];
+              }
               setCachedMessages(`dm:${partnerId}`, next);
               return next;
             });
@@ -462,7 +587,14 @@ export default function MessagesPage() {
           if (activeGroup && activeGroup._id === gId) {
             setGroupMessages(prev => {
               if (prev.some(m => m._id === newMsg._id)) return prev;
-              const next = [...prev, newMsg];
+              const optIdx = prev.findIndex(m => m.sending && m.content === newMsg.content && (String(m.sender?._id || m.sender) === String(newMsg.sender?._id || newMsg.sender)));
+              let next;
+              if (optIdx !== -1) {
+                next = [...prev];
+                next[optIdx] = newMsg;
+              } else {
+                next = [...prev, newMsg];
+              }
               setCachedMessages(`group:${gId}`, next);
               return next;
             });
@@ -734,7 +866,12 @@ export default function MessagesPage() {
         content,
       });
       const newMsg = res.data || res;
-      setMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      setMessages(prev => {
+        if (prev.some(m => m._id === newMsg._id && m._id !== optimisticId)) {
+          return prev.filter(m => m._id !== optimisticId);
+        }
+        return prev.map(m => m._id === optimisticId ? newMsg : m);
+      });
       const freshCached = getCachedMessages<any[]>(channelId) || [];
       setCachedMessages(
         channelId,
@@ -797,7 +934,12 @@ export default function MessagesPage() {
     try {
       const res = await api.groups.sendMessage(activeGroup._id, content);
       const newMsg = res.data || res;
-      setGroupMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      setGroupMessages(prev => {
+        if (prev.some(m => m._id === newMsg._id && m._id !== optimisticId)) {
+          return prev.filter(m => m._id !== optimisticId);
+        }
+        return prev.map(m => m._id === optimisticId ? newMsg : m);
+      });
       const freshCached = getCachedMessages<any[]>(channelId) || [];
       setCachedMessages(
         channelId,
@@ -860,7 +1002,12 @@ export default function MessagesPage() {
     try {
       const res = await api.messages.sendGlobal(content, activeGlobalSlot);
       const newMsg = res.data || res;
-      setGlobalMessages(prev => prev.map(m => m._id === optimisticId ? newMsg : m));
+      setGlobalMessages(prev => {
+        if (prev.some(m => m._id === newMsg._id && m._id !== optimisticId)) {
+          return prev.filter(m => m._id !== optimisticId);
+        }
+        return prev.map(m => m._id === optimisticId ? newMsg : m);
+      });
       const freshCached = getCachedMessages<any[]>(channelId) || [];
       setCachedMessages(
         channelId,
@@ -1086,6 +1233,66 @@ export default function MessagesPage() {
                   <button onClick={handleJoinGroup} disabled={joiningGroup || !joinInviteCode.trim()} className="btn-primary btn-sm" style={{ background: "var(--cyan-glow)", color: "#000" }}>
                     {joiningGroup ? "Joining..." : "Join Group"}
                   </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* Invite / Add Player to Group Modal */}
+        <AnimatePresence>
+          {inviteGroupModalOpen && activeGroup && (
+            <>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setInviteGroupModalOpen(false); setInviteSearchQuery(""); setInviteGroupSuccess(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200 }} />
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{
+                position: "fixed", top: "25%", left: "50%", transform: "translateX(-50%)",
+                width: 420, background: "#14161a", border: "1px solid rgba(188,19,254,0.3)",
+                borderRadius: 14, padding: 24, zIndex: 201, boxShadow: "0 20px 60px rgba(0,0,0,0.8)"
+              }}>
+                <h3 style={{ margin: "0 0 8px", color: "#e2e2e2", fontFamily: "var(--font-headline)" }}>Invite Friends to {activeGroup.name}</h3>
+                <p style={{ margin: "0 0 16px", fontSize: "0.8rem", color: "var(--outline)" }}>Search for users by username or name to invite them directly to this group.</p>
+                {inviteGroupSuccess && (
+                  <div style={{ padding: "8px 12px", background: "rgba(34, 197, 94, 0.1)", border: "1px solid #22c55e", borderRadius: 8, color: "#22c55e", fontSize: "0.8rem", marginBottom: 14 }}>
+                    {inviteGroupSuccess}
+                  </div>
+                )}
+                <input
+                  autoFocus
+                  value={inviteSearchQuery}
+                  onChange={e => handleInviteSearch(e.target.value)}
+                  placeholder="Search player username or name..."
+                  style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(188,19,254,0.2)",
+                    borderRadius: 8, padding: "10px 12px", color: "#e2e2e2", fontSize: "0.875rem", outline: "none", boxSizing: "border-box", marginBottom: 16
+                  }}
+                />
+                <div style={{ maxHeight: 200, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                  {inviteSearchLoading && <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 10 }}>Searching players...</div>}
+                  {!inviteSearchLoading && inviteSearchResults.map((u: any) => (
+                    <div key={u._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", background: "rgba(255,255,255,0.03)", borderRadius: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }} />
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2" }}>{u.name}</div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>@{u.username}</div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleAddMemberToGroup(u._id)}
+                        disabled={invitingUserId === u._id}
+                        className="btn-primary btn-sm"
+                        style={{ padding: "4px 10px", fontSize: "0.75rem" }}
+                      >
+                        {invitingUserId === u._id ? "Adding..." : "Add"}
+                      </button>
+                    </div>
+                  ))}
+                  {!inviteSearchLoading && inviteSearchQuery.trim() && inviteSearchResults.length === 0 && (
+                    <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 10 }}>No players found matching "{inviteSearchQuery}"</div>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+                  <button onClick={() => { setInviteGroupModalOpen(false); setInviteSearchQuery(""); setInviteGroupSuccess(""); }} className="btn-ghost btn-sm">Close</button>
                 </div>
               </motion.div>
             </>
@@ -1454,47 +1661,53 @@ export default function MessagesPage() {
                   {/* Message Stream */}
                   <div style={{ flex: 1, overflowY: "auto", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
                     {msgsLoading && <div style={{ textAlign: "center", padding: 20, color: "var(--outline)" }}>Loading messages...</div>}
-                    {messages.map(m => {
+                    {deduplicateMessages(messages).map(m => {
                       const senderId = m.sender?._id || m.sender;
                       const isMine = senderId === myId;
+                      const senderName = m.sender?.name || (isMine ? (currentUser?.name || me?.name || "Me") : (activePartner.name || "Player"));
                       return (
                         <motion.div
                           key={m._id}
                           initial={{ opacity: 0, y: 12, scale: 0.95 }}
                           animate={{ opacity: m.sending ? 0.6 : 1, y: 0, scale: 1 }}
                           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                          style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}
+                          style={{ display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start", gap: 4 }}
                         >
-                          <div style={{
-                            maxWidth: "70%",
-                            padding: "10px 14px",
-                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                            background: isMine ? "linear-gradient(135deg, #a855f7, #7c3aed)" : "rgba(30, 30, 38, 0.85)",
-                            border: isMine ? "1px solid rgba(168, 85, 247, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
-                            color: "#ffffff",
-                            fontSize: "0.85rem",
-                            boxShadow: isMine ? "0 4px 12px rgba(124, 58, 237, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
-                          }}>
-                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                          <div style={{ fontSize: "0.7rem", fontWeight: 700, color: isMine ? "var(--purple-glow)" : "var(--cyan-glow)", padding: "0 4px", display: "flex", alignItems: "center", gap: 6 }}>
+                            {senderName}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8, width: "100%" }}>
                             <div style={{
-                              fontSize: "0.65rem",
-                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
-                              marginTop: 6,
-                              display: "flex",
-                              gap: 12,
-                              justifyContent: "space-between",
-                              alignItems: "center"
+                              maxWidth: "70%",
+                              padding: "10px 14px",
+                              borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                              background: isMine ? "linear-gradient(135deg, #a855f7, #7c3aed)" : "rgba(30, 30, 38, 0.85)",
+                              border: isMine ? "1px solid rgba(168, 85, 247, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                              color: "#ffffff",
+                              fontSize: "0.85rem",
+                              boxShadow: isMine ? "0 4px 12px rgba(124, 58, 237, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
                             }}>
-                              <span>{timeAgo(m.createdAt)}</span>
-                              {isMine && (
-                                <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                                  {m.read ? (
-                                    <span style={{ color: "#38bdf8", fontWeight: 700 }}>✓✓ Read</span>
-                                  ) : (
-                                    <span style={{ color: "rgba(255, 255, 255, 0.55)" }}>✓ Sent</span>
-                                  )}
-                                </span>
-                              )}
+                              <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{renderMessageText(m.content)}</div>
+                              <div style={{
+                                fontSize: "0.65rem",
+                                color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                                marginTop: 6,
+                                display: "flex",
+                                gap: 12,
+                                justifyContent: "space-between",
+                                alignItems: "center"
+                              }}>
+                                <span>{timeAgo(m.createdAt)}</span>
+                                {isMine && (
+                                  <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                    {m.read ? (
+                                      <span style={{ color: "#38bdf8", fontWeight: 700 }}>✓✓ Read</span>
+                                    ) : (
+                                      <span style={{ color: "rgba(255, 255, 255, 0.55)" }}>✓ Sent</span>
+                                    )}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </motion.div>
@@ -1512,6 +1725,24 @@ export default function MessagesPage() {
                         <button onClick={() => handleHideChat(activePartner._id)} className="btn-ghost btn-sm" style={{ color: "#f87171" }}>Hide Chat</button>
                       </div>
                     </div>
+                  ) : activePartner.isIgnored ? (
+                    <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(245, 158, 11, 0.2)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(245, 158, 11, 0.05)" }}>
+                      <span style={{ fontSize: "0.85rem", color: "#fbbf24", display: "flex", alignItems: "center", gap: 8 }}>
+                        <Eye size={16} /> This chat is currently hidden in your Requests tab.
+                      </span>
+                      <button onClick={() => handleAcceptChat(activePartner._id)} className="btn-primary btn-sm" style={{ background: "#fbbf24", color: "#000" }}>
+                        Unhide Chat
+                      </button>
+                    </div>
+                  ) : activePartner.isBlocked ? (
+                    <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(239, 68, 68, 0.2)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(239, 68, 68, 0.05)" }}>
+                      <span style={{ fontSize: "0.85rem", color: "#f87171", display: "flex", alignItems: "center", gap: 8 }}>
+                        <Ban size={16} /> You have blocked this user. Messages cannot be sent or received.
+                      </span>
+                      <button onClick={() => handleBlockUser(activePartner._id)} className="btn-ghost btn-sm" style={{ borderColor: "#f87171", color: "#f87171" }}>
+                        Unblock User
+                      </button>
+                    </div>
                   ) : !isVerified ? (
                     <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, background: "rgba(239, 68, 68, 0.02)" }}>
                       <span style={{ fontSize: "0.85rem", color: "#ef4444", display: "flex", alignItems: "center", gap: 8 }}>
@@ -1519,8 +1750,27 @@ export default function MessagesPage() {
                       </span>
                     </div>
                   ) : (
-                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", gap: 10 }}>
-                      <input value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMessage()} placeholder={`Message ${activePartner.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
+                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(188,19,254,0.08)", display: "flex", gap: 10, position: "relative" }}>
+                      {mentionQuery !== null && mentionTarget === "dm" && getMentionSuggestions().length > 0 && (
+                        <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid var(--purple-glow)", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
+                          {getMentionSuggestions().map((u: any) => (
+                            <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <span>{u.name} (@{u.username || u.name})</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <input
+                        value={msgInput}
+                        onChange={e => {
+                          setMsgInput(e.target.value);
+                          checkMentionTrigger(e.target.value, "dm");
+                        }}
+                        onKeyDown={e => e.key === "Enter" && sendMessage()}
+                        placeholder={`Message ${activePartner.name}... (type @ to mention)`}
+                        style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff", outline: "none" }}
+                      />
                       <button onClick={sendMessage} disabled={!msgInput.trim() || sendingMsg} className="btn-primary btn-sm">{sendingMsg ? "..." : <Send size={14} />}</button>
                     </div>
                   )}
@@ -1588,6 +1838,26 @@ export default function MessagesPage() {
                         Start Call
                       </button>
                     )}
+                    <button
+                      onClick={() => setInviteGroupModalOpen(true)}
+                      className="btn-ghost"
+                      style={{
+                        borderColor: "rgba(188, 19, 254, 0.3)",
+                        color: "var(--purple-glow)",
+                        padding: "6px 12px",
+                        borderRadius: 8,
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        cursor: "pointer"
+                      }}
+                      title="Invite Friends / Add Player"
+                    >
+                      <UserPlus size={12} />
+                      Invite
+                    </button>
                     {/* Leave Group Action */}
                     <button onClick={() => handleLeaveGroup(activeGroup._id)} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(248,113,113,0.3)", color: "#f87171" }} title="Leave Group"><LogOut size={14} /></button>
                   </div>
@@ -1595,7 +1865,7 @@ export default function MessagesPage() {
                   {/* Group Message Stream */}
                   <div style={{ flex: 1, overflowY: "auto", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
                     {groupMsgsLoading && <div style={{ textAlign: "center", padding: 20, color: "var(--outline)" }}>Loading group messages...</div>}
-                    {groupMessages.map(m => {
+                    {deduplicateMessages(groupMessages).map(m => {
                       const senderId = m.sender?._id || m.sender;
                       const isMine = senderId === myId;
                       const senderName = m.sender?.name || "Player";
@@ -1616,31 +1886,33 @@ export default function MessagesPage() {
                           initial={{ opacity: 0, y: 12, scale: 0.95 }}
                           animate={{ opacity: m.sending ? 0.6 : 1, y: 0, scale: 1 }}
                           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                          style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8 }}
+                          style={{ display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start", gap: 4 }}
                         >
-                          <div style={{
-                            maxWidth: "70%",
-                            padding: "10px 14px",
-                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                            background: isMine ? "linear-gradient(135deg, #06b6d4, #0891b2)" : "rgba(30, 30, 38, 0.85)",
-                            border: isMine ? "1px solid rgba(6, 182, 212, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
-                            color: "#ffffff",
-                            fontSize: "0.85rem",
-                            boxShadow: isMine ? "0 4px 12px rgba(6, 182, 212, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
-                          }}>
-                            {!isMine && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                                <span style={{ fontWeight: 700, fontSize: "0.75rem", color: "var(--cyan-glow)" }}>{senderName}</span>
-                                <span style={{ fontSize: "0.55rem", fontWeight: 700, padding: "1px 4px", borderRadius: 3, background: `${getRoleColor(role)}18`, color: getRoleColor(role) }}>{getRoleBadge(role)}</span>
-                              </div>
+                          <div style={{ fontSize: "0.7rem", fontWeight: 700, color: isMine ? "var(--purple-glow)" : "var(--cyan-glow)", padding: "0 4px", display: "flex", alignItems: "center", gap: 6 }}>
+                            {senderName}
+                            {role !== "player" && (
+                              <span style={{ fontSize: "0.55rem", fontWeight: 700, padding: "1px 4px", borderRadius: 3, background: `${getRoleColor(role)}18`, color: getRoleColor(role) }}>{getRoleBadge(role)}</span>
                             )}
-                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", gap: 8, width: "100%" }}>
                             <div style={{
-                              fontSize: "0.65rem",
-                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
-                              marginTop: 6
+                              maxWidth: "70%",
+                              padding: "10px 14px",
+                              borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                              background: isMine ? "linear-gradient(135deg, #06b6d4, #0891b2)" : "rgba(30, 30, 38, 0.85)",
+                              border: isMine ? "1px solid rgba(6, 182, 212, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                              color: "#ffffff",
+                              fontSize: "0.85rem",
+                              boxShadow: isMine ? "0 4px 12px rgba(6, 182, 212, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
                             }}>
-                              {timeAgo(m.createdAt)}
+                              <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{renderMessageText(m.content)}</div>
+                              <div style={{
+                                fontSize: "0.65rem",
+                                color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                                marginTop: 6
+                              }}>
+                                {timeAgo(m.createdAt)}
+                              </div>
                             </div>
                           </div>
                         </motion.div>
@@ -1657,8 +1929,27 @@ export default function MessagesPage() {
                       </span>
                     </div>
                   ) : (
-                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", gap: 10 }}>
-                      <input value={groupMsgInput} onChange={e => setGroupMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGroupMessage()} placeholder={`Message in ${activeGroup.name}...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
+                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(0,238,252,0.08)", display: "flex", gap: 10, position: "relative" }}>
+                      {mentionQuery !== null && mentionTarget === "group" && getMentionSuggestions().length > 0 && (
+                        <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid var(--cyan-glow)", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
+                          {getMentionSuggestions().map((u: any) => (
+                            <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <span>{u.name} (@{u.username || u.name})</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <input
+                        value={groupMsgInput}
+                        onChange={e => {
+                          setGroupMsgInput(e.target.value);
+                          checkMentionTrigger(e.target.value, "group");
+                        }}
+                        onKeyDown={e => e.key === "Enter" && sendGroupMessage()}
+                        placeholder={`Message in ${activeGroup.name}... (type @ to mention)`}
+                        style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff", outline: "none" }}
+                      />
                       <button onClick={sendGroupMessage} disabled={!groupMsgInput.trim() || sendingGroupMsg} className="btn-primary btn-sm" style={{ background: "var(--cyan-glow)", color: "#000" }}>{sendingGroupMsg ? "..." : <Send size={14} />}</button>
                     </div>
                   )}
@@ -1696,7 +1987,7 @@ export default function MessagesPage() {
                         No messages yet. Say hello!
                       </div>
                     )}
-                    {globalMessages.map(m => {
+                    {deduplicateMessages(globalMessages).map(m => {
                       const senderId = m.sender?._id || m.sender;
                       const isMine = senderId === myId;
                       const senderName = m.sender?.name || "Player";
@@ -1714,29 +2005,31 @@ export default function MessagesPage() {
                           {!isMine && (
                             <img src={avatar} alt={senderName} style={{ width: 28, height: 28, borderRadius: "50%", alignSelf: "flex-end", objectFit: "cover" }} />
                           )}
-                          <div style={{
-                            maxWidth: "70%",
-                            padding: "10px 14px",
-                            borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                            background: isMine ? "linear-gradient(135deg, #3b82f6, #1d4ed8)" : "rgba(30, 30, 38, 0.85)",
-                            border: isMine ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
-                            color: "#ffffff",
-                            fontSize: "0.85rem",
-                            boxShadow: isMine ? "0 4px 12px rgba(59, 130, 246, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
-                          }}>
-                            {!isMine && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                                <span style={{ fontWeight: 700, fontSize: "0.75rem", color: "var(--cyan-glow)" }}>{senderName}</span>
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start", gap: 4, maxWidth: "70%" }}>
+                            <div style={{ fontSize: "0.7rem", fontWeight: 700, color: isMine ? "var(--purple-glow)" : "var(--cyan-glow)", padding: "0 4px", display: "flex", alignItems: "center", gap: 6 }}>
+                              {senderName}
+                              {role !== "player" && (
                                 <span style={{ fontSize: "0.55rem", fontWeight: 700, padding: "1px 4px", borderRadius: 3, background: `${getRoleColor(role)}18`, color: getRoleColor(role) }}>{getRoleBadge(role)}</span>
-                              </div>
-                            )}
-                            <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{m.content}</div>
+                              )}
+                            </div>
                             <div style={{
-                              fontSize: "0.65rem",
-                              color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
-                              marginTop: 6
+                              width: "100%",
+                              padding: "10px 14px",
+                              borderRadius: isMine ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                              background: isMine ? "linear-gradient(135deg, #3b82f6, #1d4ed8)" : "rgba(30, 30, 38, 0.85)",
+                              border: isMine ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                              color: "#ffffff",
+                              fontSize: "0.85rem",
+                              boxShadow: isMine ? "0 4px 12px rgba(59, 130, 246, 0.15)" : "0 4px 12px rgba(0, 0, 0, 0.2)"
                             }}>
-                              {timeAgo(m.createdAt)}
+                              <div style={{ wordBreak: "break-word", lineHeight: 1.4 }}>{renderMessageText(m.content)}</div>
+                              <div style={{
+                                fontSize: "0.65rem",
+                                color: isMine ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.45)",
+                                marginTop: 6
+                              }}>
+                                {timeAgo(m.createdAt)}
+                              </div>
                             </div>
                           </div>
                         </motion.div>
@@ -1753,8 +2046,27 @@ export default function MessagesPage() {
                       </span>
                     </div>
                   ) : (
-                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: 10 }}>
-                      <input value={globalMsgInput} onChange={e => setGlobalMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendGlobalMessage()} placeholder={`Message in global chat...`} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff" }} />
+                    <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: 10, position: "relative" }}>
+                      {mentionQuery !== null && mentionTarget === "global" && getMentionSuggestions().length > 0 && (
+                        <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid #3b82f6", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
+                          {getMentionSuggestions().map((u: any) => (
+                            <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <span>{u.name} (@{u.username || u.name})</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <input
+                        value={globalMsgInput}
+                        onChange={e => {
+                          setGlobalMsgInput(e.target.value);
+                          checkMentionTrigger(e.target.value, "global");
+                        }}
+                        onKeyDown={e => e.key === "Enter" && sendGlobalMessage()}
+                        placeholder={`Message in global chat... (type @ to mention)`}
+                        style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 14px", color: "#fff", outline: "none" }}
+                      />
                       <button onClick={sendGlobalMessage} disabled={!globalMsgInput.trim() || sendingGlobalMsg} className="btn-primary btn-sm" style={{ background: "#3b82f6", color: "#fff" }}>{sendingGlobalMsg ? "..." : <Send size={14} />}</button>
                     </div>
                   )}

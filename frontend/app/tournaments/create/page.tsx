@@ -462,6 +462,11 @@ export default function CreateTournamentPage() {
               <div>
                 <label className="label-caps" style={labelStyle}>Prize Pool (₹) *</label>
                 <input type="number" value={form.prizePool} onChange={e => up("prizePool", e.target.value)} placeholder="Must be > ₹500" className="input-arena" />
+                {form.prizePool !== "" && !isNaN(Number(form.prizePool)) && Number(form.prizePool) <= 500 && (
+                  <div style={{ marginTop: 6, fontSize: "0.75rem", color: "#f87171", display: "flex", alignItems: "center", gap: 4, background: "rgba(248,113,113,0.1)", padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(248,113,113,0.3)" }}>
+                    ⚠️ Prize pool must be strictly greater than ₹500 INR.
+                  </div>
+                )}
               </div>
               <div>
                 <label className="label-caps" style={labelStyle}>Entry Fee (₹) *</label>

@@ -83,6 +83,45 @@ router.post('/join/:inviteCode', protect, async (req, res) => {
   }
 });
 
+// POST /api/groups/:groupId/add-member — Add a user directly to the group chat
+router.post('/:groupId/add-member', protect, async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ success: false, message: 'userId is required' });
+
+    const group = await GroupChat.findById(groupId);
+    if (!group) return res.status(404).json({ success: false, message: 'Group not found' });
+
+    if (!group.members.map(id => id.toString()).includes(req.user.id.toString())) {
+      return res.status(403).json({ success: false, message: 'You must be a member of this group to invite friends' });
+    }
+
+    const addedUser = await User.findById(userId);
+    if (!addedUser) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const addedUserIdStr = addedUser._id.toString();
+    if (group.members.some(m => m.toString() === addedUserIdStr)) {
+      return res.status(400).json({ success: false, message: 'User is already in this group' });
+    }
+
+    group.members.push(addedUser._id);
+    await group.save();
+
+    await Message.create({
+      sender: req.user.id,
+      group: groupId,
+      channel: 'group',
+      content: `👋 ${req.user.name} added ${addedUser.name} to the group.`,
+    });
+    await invalidateGroup(groupId);
+
+    res.json({ success: true, message: 'Friend added to group successfully', group });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // POST /api/groups/leave/:groupId — Leave group chat
 router.post('/leave/:groupId', protect, async (req, res) => {
   try {

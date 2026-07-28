@@ -26,6 +26,7 @@ const TournamentSchema = new mongoose.Schema({
 
   teams: [{
     team:        { type: mongoose.Schema.Types.ObjectId, ref: 'Clan' },
+    lineupId:    { type: mongoose.Schema.Types.ObjectId },
     players:    [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     registeredAt: { type: Date, default: Date.now },
     paid:        { type: Boolean, default: false },
