@@ -379,8 +379,10 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
-    // Check account lockout status
-    if (user.lockUntil && user.lockUntil > Date.now()) {
+    // Check account lockout status (Admins are immune to lockouts)
+    const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+    
+    if (!isAdmin && user.lockUntil && user.lockUntil > Date.now()) {
       const minutesLeft = Math.ceil((user.lockUntil - Date.now()) / 60000);
       return res.status(400).json({
         success: false,
@@ -391,7 +393,7 @@ exports.login = async (req, res, next) => {
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       user.loginAttempts = (user.loginAttempts || 0) + 1;
-      if (user.loginAttempts >= 3) {
+      if (!isAdmin && user.loginAttempts >= 3) {
         user.lockUntil = Date.now() + 15 * 60 * 1000; // 15 minutes lock
         if (user.email) {
           sendEmail(
