@@ -5,7 +5,6 @@ import { Search, UserPlus, Filter, Check, Clock, User, Award, ShieldAlert, Check
 import { useState, useMemo } from "react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
-import { useAuth } from "@/lib/useAuth";
 
 interface PlayerCard {
   id: string;
@@ -23,7 +22,7 @@ interface PlayerCard {
 }
 
 export default function RecruitmentPage() {
-  const { userProfile } = useAuth();
+  const { data: userProfile } = useLiveData(() => api.auth.getProfile(), { interval: 60000 });
   const [activeTab, setActiveTab] = useState<"find" | "post">("find");
   const { data: apiPlayers, refresh } = useLiveData(
     () => api.recruitment.getAll(),
