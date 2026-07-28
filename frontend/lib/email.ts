@@ -19,6 +19,37 @@ const getTransporter = () => {
   return null;
 };
 
+const sendResendEmail = async (to: string, subject: string, html: string, text: string) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return false;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || "Arena X <onboarding@resend.dev>",
+        to: [to],
+        subject,
+        html,
+        text
+      })
+    });
+    if (!res.ok) {
+      console.error("Resend API error:", await res.text());
+    } else {
+      console.log(`[RESEND] Successfully sent email to ${to}`);
+    }
+    return res.ok;
+  } catch (err) {
+    console.error("Resend API failed:", err);
+    return false;
+  }
+};
+
 const buildEmailTemplate = (subject: string, bodyContent: string, otpCode?: string) => {
   let contentHtml = '';
   if (otpCode) {
@@ -138,9 +169,9 @@ export async function sendWithdrawalApprovedEmail(to: string, username: string, 
 
   console.log(`[EMAIL] sendWithdrawalApprovedEmail to ${to}: amount=${amount}`);
 
+  const html = buildEmailTemplate(subject, text);
   const transporter = getTransporter();
   if (transporter) {
-    const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
       from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
       to,
@@ -148,6 +179,10 @@ export async function sendWithdrawalApprovedEmail(to: string, username: string, 
       text,
       html,
     });
+  } else if (process.env.RESEND_API_KEY) {
+    return sendResendEmail(to, subject, html, text);
+  } else {
+    console.warn("[EMAIL] No SMTP or RESEND_API_KEY configured for withdrawal approval email.");
   }
 }
 
@@ -157,9 +192,9 @@ export async function sendWithdrawalRejectedEmail(to: string, username: string, 
 
   console.log(`[EMAIL] sendWithdrawalRejectedEmail to ${to}: amount=${amount}, reason=${reason}`);
 
+  const html = buildEmailTemplate(subject, text);
   const transporter = getTransporter();
   if (transporter) {
-    const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
       from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
       to,
@@ -167,6 +202,10 @@ export async function sendWithdrawalRejectedEmail(to: string, username: string, 
       text,
       html,
     });
+  } else if (process.env.RESEND_API_KEY) {
+    return sendResendEmail(to, subject, html, text);
+  } else {
+    console.warn("[EMAIL] No SMTP or RESEND_API_KEY configured for withdrawal rejected email.");
   }
 }
 
