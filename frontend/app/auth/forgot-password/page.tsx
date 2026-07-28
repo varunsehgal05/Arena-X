@@ -59,9 +59,7 @@ export default function ForgotPasswordPage() {
       const data = await api.auth.forgotPassword({
         email: emailVal,
       });
-      if (data.resetCode) {
-        setResetCode(data.resetCode);
-      }
+
       setEmail(emailVal);
       setSuccess(data.message || `Reset code generated! Sent via email.`);
       setStep("code");
@@ -299,26 +297,6 @@ export default function ForgotPasswordPage() {
             {/* STEP 2: Enter Code */}
             {step === "code" && (
               <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {/* Show the reset code (since no email service) */}
-                {resetCode && (
-                  <div style={{
-                    background: "linear-gradient(135deg, rgba(188,19,254,0.08), rgba(0,238,252,0.08))",
-                    border: "1px solid rgba(188,19,254,0.2)",
-                    borderRadius: 10, padding: "14px 16px", textAlign: "center",
-                  }}>
-                    <p style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                      YOUR RESET CODE (SHOWN HERE — WOULD BE EMAILED IN PRODUCTION)
-                    </p>
-                    <p style={{
-                      fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900,
-                      letterSpacing: "0.3em",
-                      background: "linear-gradient(90deg, #bc13fe, #00eefc)",
-                      WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-                    }}>
-                      {resetCode}
-                    </p>
-                  </div>
-                )}
 
                 <div>
                   <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 10, letterSpacing: "0.08em", textAlign: "center" }}>

@@ -653,7 +653,6 @@ exports.forgotPassword = async (req, res) => {
     res.json({
       success: true,
       message: `Password reset code sent via ${useMobile ? 'mobile' : 'email'}.`,
-      ...(isMock ? { resetCode } : {}), // Kept in response for mock/test compatibility
       expiresIn: '15 minutes'
     });
   } catch (err) {
