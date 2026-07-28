@@ -379,8 +379,8 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
-    // Check account lockout status (Admins are immune to lockouts)
-    const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+    // Check account lockout status (Admins/Owners are immune to lockouts)
+    const isAdmin = ['admin', 'owner', 'superadmin', 'sub_admin'].includes(user.role);
     
     if (!isAdmin && user.lockUntil && user.lockUntil > Date.now()) {
       const minutesLeft = Math.ceil((user.lockUntil - Date.now()) / 60000);
