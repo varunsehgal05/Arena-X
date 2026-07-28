@@ -27,6 +27,7 @@ export default function HomePage() {
   const { data: tournamentsData } = useLiveData(() => api.tournaments.getAll(), { interval: 30000 });
   const { data: clansData } = useLiveData(() => api.clans.getAll(), { interval: 60000 });
   const { data: leaderboardData } = useLiveData(() => api.leaderboard.getGlobal(), { interval: 60000 });
+  const { data: userProfile } = useLiveData(() => api.auth.getProfile(), { interval: 60000 });
 
   const listTournaments = tournamentsData ?? [];
   const listClans = clansData ?? [];
@@ -99,8 +100,14 @@ export default function HomePage() {
           }}>{l}</Link>
         ))}
         <div style={{ display: "flex", gap: 10 }}>
-          <Link href="/auth" className="btn-ghost btn-sm">Log In</Link>
-          <Link href="/auth" className="btn-primary btn-sm"><Zap size={13} /> Join Free</Link>
+          {userProfile ? (
+            <Link href="/dashboard" className="btn-primary btn-sm"><Trophy size={13} /> Dashboard</Link>
+          ) : (
+            <>
+              <Link href="/auth" className="btn-ghost btn-sm">Log In</Link>
+              <Link href="/auth" className="btn-primary btn-sm"><Zap size={13} /> Join Free</Link>
+            </>
+          )}
         </div>
       </nav>
 

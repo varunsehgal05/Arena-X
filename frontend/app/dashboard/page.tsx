@@ -56,17 +56,18 @@ export default function DashboardPage() {
   const earningsValue = userProfile?.stats?.earnings ?? 0;
   const tournamentsCount = userProfile?.stats?.tournaments ?? 0;
 
-  const [stats, setStats] = useState({ onlineCount: 142, matchesToday: 28 });
-  useEffect(() => {
-    fetch("/api/v1/stats")
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setStats({ onlineCount: data.onlineCount, matchesToday: data.matchesToday });
-        }
-      })
-      .catch(err => console.error("Error fetching online stats:", err));
-  }, []);
+  const onlineCount = leaderboard.length > 0 ? leaderboard.length : 1;
+  const matchesToday = useMemo(() => {
+    const today = new Date().toDateString();
+    const sCount = scrims.filter(s => s.scheduledAt && new Date(s.scheduledAt).toDateString() === today).length;
+    const tCount = tournaments.filter(t => t.startsAt && new Date(t.startsAt).toDateString() === today).length;
+    return sCount + tCount;
+  }, [scrims, tournaments]);
+  
+  const nextMajorTournamentPool = useMemo(() => {
+    if (tournaments.length === 0) return 0;
+    return Math.max(...tournaments.map(t => t.prizePool || 0));
+  }, [tournaments]);
 
   const eloHistoryData = useMemo(() => {
     // Dynamically build ELO progression based on profile elo
@@ -211,11 +212,11 @@ export default function DashboardPage() {
           color: "var(--cyan-glow)",
           letterSpacing: "0.1em"
         }}>
-          <span style={{ display: "inline-block" }}>● MATCHES SCHEDULED TODAY: {stats.matchesToday}</span>
+          <span style={{ display: "inline-block" }}>● MATCHES SCHEDULED TODAY: {matchesToday}</span>
           <span style={{ display: "inline-block", color: "var(--outline)" }}>|</span>
           <span style={{ display: "inline-block" }}>● ALL SYSTEMS OPERATIONAL</span>
           <span style={{ display: "inline-block", color: "var(--outline)" }}>|</span>
-          <span style={{ display: "inline-block" }}>● NEXT MAJOR TOURNAMENT POOL: ₹1,50,000</span>
+          <span style={{ display: "inline-block" }}>● NEXT MAJOR TOURNAMENT POOL: {nextMajorTournamentPool === 0 ? 'TBD' : formatINR(nextMajorTournamentPool)}</span>
           <span style={{ display: "inline-block", color: "var(--outline)" }}>|</span>
           <span style={{ display: "inline-block" }}>● REALTIME ONLINE MATCH MAKING PROTOCOL ACTIVE</span>
         </div>
@@ -234,7 +235,7 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.65rem", fontFamily: "var(--font-data)", color: "#10b981" }}>
                   <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#10b981", display: "inline-block", boxShadow: "0 0 6px #10b981" }} />
-                  <span>{stats.onlineCount} ACTIVE PLAYERS</span>
+                  <span>{onlineCount} ACTIVE PLAYERS</span>
                 </div>
               </div>
               <h1 className="headline-lg" style={{ margin: 0, fontSize: "2rem" }}>
