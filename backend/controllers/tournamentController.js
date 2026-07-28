@@ -43,7 +43,12 @@ exports.getTournament = async (req, res) => {
 // POST /api/tournaments — host creates tournament
 exports.createTournament = async (req, res) => {
   try {
-    const t = await Tournament.create({ ...req.body, host: req.user.id });
+    const isAdmin = ['admin', 'owner'].includes(req.user.role?.toLowerCase());
+    const t = await Tournament.create({ 
+      ...req.body, 
+      host: req.user.id,
+      status: isAdmin ? 'open' : 'pending' 
+    });
     res.status(201).json({ success: true, data: t });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

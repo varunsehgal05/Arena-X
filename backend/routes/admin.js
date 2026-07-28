@@ -121,6 +121,46 @@ router.post('/reports/:id/resolve', adminOnly, async (req, res, next) => {
   }
 });
 
+// @desc    Get pending tournaments
+// @route   GET /api/admin/tournaments/pending
+// @access  Private/Admin
+router.get('/tournaments/pending', adminOnly, async (req, res, next) => {
+  try {
+    const Tournament = require('../models/Tournament');
+    const pending = await Tournament.find({ status: 'pending' })
+      .populate('host', 'name username');
+
+    res.json({ success: true, data: pending });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Approve or reject a pending tournament
+// @route   PATCH /api/admin/tournaments/:id/:action(approve|reject)
+// @access  Private/Admin
+router.patch('/tournaments/:id/:action', adminOnly, async (req, res, next) => {
+  try {
+    const Tournament = require('../models/Tournament');
+    const { action } = req.params;
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+    
+    if (action === 'approve') {
+      t.status = 'open';
+    } else if (action === 'reject') {
+      t.status = 'cancelled';
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid action' });
+    }
+    
+    await t.save();
+    res.json({ success: true, data: t });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // @desc    Get pending clan verifications
 // @route   GET /api/admin/clans/pending
 // @access  Private/Admin

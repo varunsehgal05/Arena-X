@@ -696,7 +696,7 @@ export default function TournamentDetailPage() {
                       color: isPending ? "#fbbf24" : undefined,
                       background: isPending ? "rgba(245, 158, 11, 0.08)" : undefined
                     }}>
-                      {isPending ? "PENDING REVIEW" : tournament.status.toUpperCase()}
+                      {isPending ? "PENDING REVIEW" : (tournament.status?.toUpperCase() || "OPEN")}
                     </span>
                     <span className="badge-purple">{tournament.mode}</span>
                     <span className="badge-purple">{tournament.region}</span>

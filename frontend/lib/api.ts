@@ -400,6 +400,11 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ action }),
       }),
+    getPendingTournaments: () => apiFetch<any[]>("/admin/tournaments/pending", { method: "GET" }),
+    actionTournament: (id: string, action: "approve" | "reject") =>
+      apiFetch<any>(`/admin/tournaments/${id}/${action}`, {
+        method: "PATCH",
+      }),
     banPlayer: (userId: string, banned: boolean, reason?: string) =>
       apiFetch<any>(`/admin/users/${userId}/ban`, {
         method: "POST",

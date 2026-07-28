@@ -14,7 +14,7 @@ const TournamentSchema = new mongoose.Schema({
 
   status: {
     type: String,
-    enum: ['draft', 'open', 'live', 'completed', 'cancelled'],
+    enum: ['draft', 'pending', 'open', 'live', 'completed', 'cancelled'],
     default: 'open',
   },
 

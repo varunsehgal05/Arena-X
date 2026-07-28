@@ -69,9 +69,9 @@ export default function ProfilePage() {
             }));
             if (targetProfile.games && targetProfile.games.length > 0) {
               setGames(targetProfile.games);
-            } else if (targetProfile.codm && targetProfile.codm.linked) {
+            } else if (targetProfile?.codm?.linked) {
               setGames([
-                { id: "g-codm", game: "CODM", uid: targetProfile.codm.uid, ign: targetProfile.name, rank: targetProfile.codm.rank, level: targetProfile.codm.level, kd: targetProfile.codm.kd, verified: true }
+                { id: "g-codm", game: "CODM", uid: targetProfile.codm?.uid, ign: targetProfile.name, rank: targetProfile.codm?.rank, level: targetProfile.codm?.level, kd: targetProfile.codm?.kd, verified: true }
               ]);
             } else {
               setGames([]);
@@ -88,9 +88,9 @@ export default function ProfilePage() {
           }));
           if (profile.games && profile.games.length > 0) {
             setGames(profile.games);
-          } else if (profile.codm && profile.codm.linked) {
+          } else if (profile?.codm?.linked) {
             setGames([
-              { id: "g-codm", game: "CODM", uid: profile.codm.uid, ign: profile.name, rank: profile.codm.rank, level: profile.codm.level, kd: profile.codm.kd, verified: true }
+              { id: "g-codm", game: "CODM", uid: profile.codm?.uid, ign: profile.name, rank: profile.codm?.rank, level: profile.codm?.level, kd: profile.codm?.kd, verified: true }
             ]);
           } else {
             setGames([]);

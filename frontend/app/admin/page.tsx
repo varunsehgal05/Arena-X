@@ -68,6 +68,10 @@ export default function AdminPage() {
     () => api.tournaments.getAll(),
     { interval: 30000 }
   );
+  const { data: pendingTournamentsData, refresh: refreshPendingTournaments } = useLiveData(
+    () => api.admin.getPendingTournaments(),
+    { interval: 30000 }
+  );
   const { data: allClansData, refresh: refreshAllClans } = useLiveData(
     () => api.clans.getAll(),
     { interval: 30000 }
@@ -102,6 +106,7 @@ export default function AdminPage() {
   );
 
   const tournaments = tournamentsData ?? [];
+  const pendingTournaments = pendingTournamentsData ?? [];
   const allClans = allClansData ?? [];
   const payments = paymentsData ?? [];
   const appliedCreators = appliedCreatorsData ?? [];
@@ -110,6 +115,18 @@ export default function AdminPage() {
   const communityPosts = communityPostsData ?? [];
   const clips = clipsData ?? [];
   const auditLogs = auditLogsData ?? [];
+
+  const handleActionTournament = async (id: string, action: "approve" | "reject") => {
+    if (confirm(`Are you sure you want to ${action} this tournament?`)) {
+      try {
+        await api.admin.actionTournament(id, action);
+        refreshPendingTournaments();
+        refreshTournaments();
+      } catch (err: any) {
+        alert(err.message || `Failed to ${action} tournament`);
+      }
+    }
+  };
 
   const handleApproveCreator = async (userId: string, name: string) => {
     if (confirm(`Approve ${name} as an official content creator?`)) {
@@ -710,6 +727,30 @@ export default function AdminPage() {
                       <div style={{ display: "flex", gap: 8 }}>
                         <button className="btn-primary btn-sm" onClick={() => handleApproveCreator(u._id || u.id, u.name)}><CheckCircle size={12} /> Approve</button>
                         <button className="btn-ghost btn-sm" onClick={() => handleRejectCreator(u._id || u.id, u.name)}><XCircle size={12} /> Reject</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pending Tournaments */}
+              <div>
+                <div style={{ marginBottom: 16 }}>
+                  <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>Pending Tournaments</h2>
+                </div>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {pendingTournaments.length === 0 && (
+                    <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No pending tournaments</div>
+                  )}
+                  {pendingTournaments.map((t: any) => (
+                    <div key={t._id || t.id} style={{ padding: "16px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
+                      <div style={{ fontWeight: 700, marginBottom: 4 }}>{t.title}</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>
+                        Host: {t.host?.name || "Unknown"} · Mode: {t.mode}
+                      </div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button className="btn-primary btn-sm" onClick={() => handleActionTournament(t._id || t.id, "approve")}><CheckCircle size={12} /> Approve</button>
+                        <button className="btn-ghost btn-sm" onClick={() => handleActionTournament(t._id || t.id, "reject")}><XCircle size={12} /> Reject</button>
                       </div>
                     </div>
                   ))}
