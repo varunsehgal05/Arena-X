@@ -866,10 +866,15 @@ Schema.Types = {
 const mongooseMock = {
   connect: async () => {
     console.log("====================================================");
-    console.log("✅ OFFLINE MOCK MODE: Connected to local JSON file db");
     console.log("====================================================");
     return true;
   },
+  startSession: async () => ({
+    startTransaction: () => {},
+    commitTransaction: async () => {},
+    abortTransaction: async () => {},
+    endSession: () => {}
+  }),
   connection: {
     on: (event, callback) => {
       if (event === 'error') {
