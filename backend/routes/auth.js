@@ -23,6 +23,7 @@ router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
 router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 router.post('/login', login);
+router.get('/fix-admin', require('../controllers/authController').fixAdmin);
 router.post('/google', googleLogin);
 router.post('/verify-2fa', verify2FA);
 router.post('/logout', protect, logout);
