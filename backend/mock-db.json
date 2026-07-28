@@ -227,7 +227,7 @@
         "tournamentsForfeited": 0,
         "warnings": 0
       },
-      "walletBalance": 0,
+      "walletBalance": 5000,
       "verified": false,
       "banned": false,
       "requiresKyc": false,
