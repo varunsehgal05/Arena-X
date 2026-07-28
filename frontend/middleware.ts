@@ -132,6 +132,23 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // 4. Root Page Logic
+  if (pathname === "/") {
+    const accessToken = req.cookies.get("access_token")?.value;
+    if (accessToken) {
+      try {
+        const payload = decodeJwt(accessToken);
+        if (payload.exp && payload.exp >= Date.now() / 1000) {
+          return NextResponse.redirect(new URL("/dashboard", req.url));
+        }
+      } catch {
+        // Ignore invalid tokens, let it fall through to /auth
+      }
+    }
+    // If not logged in, redirect to auth page since site is strictly protected
+    return NextResponse.redirect(new URL("/auth", req.url));
+  }
+
   return res;
 }
 

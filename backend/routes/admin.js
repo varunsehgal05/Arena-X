@@ -600,6 +600,25 @@ router.post('/payments/:id/approve', ownerOnly, async (req, res, next) => {
       }
     }
 
+    if (payment.type === 'withdraw' && user.email) {
+      const { sendResendEmail } = require('../utils/resend');
+      const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0c0d10; color: #fff; padding: 20px; border-radius: 10px;">
+          <h2 style="color: #00eefc;">ARENA X - Withdrawal Processed</h2>
+          <p>Hello <strong>${user.name}</strong>,</p>
+          <p>Your withdrawal request for <strong>₹${payment.amount}</strong> has been successfully processed by our team.</p>
+          <div style="background-color: #1a1c23; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #bc13fe;">
+            <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ${payment._id}</p>
+            <p style="margin: 5px 0;"><strong>Amount:</strong> ₹${payment.amount}</p>
+            <p style="margin: 5px 0;"><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+          </div>
+          <p>The funds should reflect in your bank account shortly.</p>
+          <p>Keep gaming,<br/>The ARENA X Team</p>
+        </div>
+      `;
+      sendResendEmail({ to: user.email, subject: 'ARENA X - Withdrawal Invoice', html }).catch(console.error);
+    }
+
     if (session) {
       await logAdminAction(req.user._id, 'APPROVE_PAYMENT', 'PaymentRequest', payment._id, `Type: ${payment.type}, Amount: ${payment.amount}`, session);
       await session.commitTransaction();

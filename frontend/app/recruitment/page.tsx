@@ -5,6 +5,7 @@ import { Search, UserPlus, Filter, Check, Clock, User, Award, ShieldAlert, Check
 import { useState, useMemo } from "react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
+import { useAuth } from "@/lib/useAuth";
 
 interface PlayerCard {
   id: string;
@@ -22,6 +23,7 @@ interface PlayerCard {
 }
 
 export default function RecruitmentPage() {
+  const { userProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<"find" | "post">("find");
   const { data: apiPlayers, refresh } = useLiveData(
     () => api.recruitment.getAll(),
@@ -106,6 +108,11 @@ export default function RecruitmentPage() {
     setSentInvites(prev => ({ ...prev, [id]: true }));
     triggerToast(`Team invitation sent to ${name}!`);
   };
+
+  const isLeaderOrVice = userProfile?.clan && (
+    userProfile?.role === "clan_leader" ||
+    (userProfile?.clan?.viceLeaders || []).includes(userProfile?._id || userProfile?.id)
+  );
 
   // Filter players
   const filteredPlayers = players.filter(p => {
@@ -400,8 +407,9 @@ export default function RecruitmentPage() {
 
                     {/* Invite Button */}
                     <button
-                      disabled={sentInvites[player.id] || player.hasClan}
+                      disabled={sentInvites[player.id] || player.hasClan || !isLeaderOrVice}
                       onClick={() => handleInvite(player.id, player.name)}
+                      title={!isLeaderOrVice ? "You must be a Clan Leader or Vice-Leader to invite players" : undefined}
                       style={{
                         width: "100%",
                         display: "flex",
@@ -409,17 +417,17 @@ export default function RecruitmentPage() {
                         justifyContent: "center",
                         gap: 6,
                         padding: "9px 12px",
-                        background: sentInvites[player.id] ? "rgba(0,238,252,0.04)" : player.hasClan ? "rgba(255,255,255,0.05)" : "rgba(188,19,254,0.08)",
-                        border: `1px solid ${sentInvites[player.id] ? "rgba(0,238,252,0.3)" : player.hasClan ? "rgba(255,255,255,0.1)" : "rgba(188,19,254,0.2)"}`,
+                        background: sentInvites[player.id] ? "rgba(0,238,252,0.04)" : player.hasClan || !isLeaderOrVice ? "rgba(255,255,255,0.05)" : "rgba(188,19,254,0.08)",
+                        border: `1px solid ${sentInvites[player.id] ? "rgba(0,238,252,0.3)" : player.hasClan || !isLeaderOrVice ? "rgba(255,255,255,0.1)" : "rgba(188,19,254,0.2)"}`,
                         borderRadius: 6,
-                        color: sentInvites[player.id] ? "var(--cyan)" : player.hasClan ? "var(--outline)" : "#fff",
+                        color: sentInvites[player.id] ? "var(--cyan)" : player.hasClan || !isLeaderOrVice ? "var(--outline)" : "#fff",
                         fontFamily: "var(--font-headline)",
                         fontSize: "0.75rem",
                         fontWeight: 700,
-                        cursor: sentInvites[player.id] || player.hasClan ? "not-allowed" : "pointer",
+                        cursor: sentInvites[player.id] || player.hasClan || !isLeaderOrVice ? "not-allowed" : "pointer",
                         transition: "all 0.2s"
                       }}
-                      className={sentInvites[player.id] || player.hasClan ? "" : "glass-hover"}
+                      className={sentInvites[player.id] || player.hasClan || !isLeaderOrVice ? "" : "glass-hover"}
                     >
                       {sentInvites[player.id] ? (
                         <>
@@ -430,6 +438,11 @@ export default function RecruitmentPage() {
                         <>
                           <ShieldAlert size={12} />
                           ALREADY IN CLAN
+                        </>
+                      ) : !isLeaderOrVice ? (
+                        <>
+                          <ShieldAlert size={12} />
+                          MEMBER ONLY
                         </>
                       ) : (
                         <>

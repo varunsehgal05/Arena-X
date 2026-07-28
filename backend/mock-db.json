@@ -35,7 +35,8 @@
         "wins": 0,
         "losses": 0,
         "tournaments": 0,
-        "earnings": 0
+        "earnings": 0,
+        "points": 0
       },
       "conductRecord": {
         "teamsLeft": 0,
@@ -61,7 +62,8 @@
       "blockedUsers": [],
       "ignoredChats": [],
       "id": "60b7e0000000000000000001",
-      "updatedAt": "2026-07-14T22:11:49.643Z"
+      "updatedAt": "2026-07-14T22:11:49.643Z",
+      "elo": 0
     },
     {
       "_id": "60b7e0000000000000000002",
@@ -98,7 +100,8 @@
         "wins": 0,
         "losses": 0,
         "tournaments": 0,
-        "earnings": 0
+        "earnings": 0,
+        "points": 0
       },
       "conductRecord": {
         "teamsLeft": 0,
@@ -124,7 +127,8 @@
       "blockedUsers": [],
       "ignoredChats": [],
       "id": "60b7e0000000000000000002",
-      "updatedAt": "2026-07-14T22:11:49.644Z"
+      "updatedAt": "2026-07-14T22:11:49.644Z",
+      "elo": 0
     },
     {
       "_id": "60b7e0000000000000000003",
@@ -158,7 +162,8 @@
         "wins": 0,
         "losses": 0,
         "tournaments": 0,
-        "earnings": 0
+        "earnings": 0,
+        "points": 0
       },
       "conductRecord": {
         "teamsLeft": 0,
@@ -185,7 +190,65 @@
       "acceptedChats": [],
       "ignoredChats": [],
       "id": "60b7e0000000000000000003",
-      "updatedAt": "2026-07-14T22:11:49.638Z"
+      "updatedAt": "2026-07-14T22:11:49.638Z",
+      "elo": 0
+    },
+    {
+      "name": "Varun Sehgal",
+      "username": "varunsehgal2005",
+      "email": "varunsehgal2005@gmail.com",
+      "password": "$2b$10$zXvwdLlnC7LYVvMh2VEkKuygwM5hlTADryinVGsl7dnEbiPF6nzaq",
+      "isEmailVerified": true,
+      "_id": "ebbb4728682f73ef977e7ae9",
+      "createdAt": "2026-07-28T15:28:47.987Z",
+      "role": "player",
+      "avatar": "",
+      "region": "IN",
+      "status": "online",
+      "codm": {
+        "linked": false
+      },
+      "clan": null,
+      "isCreator": false,
+      "level": 1,
+      "xp": 0,
+      "reputation": 50,
+      "stats": {
+        "wins": 0,
+        "losses": 0,
+        "tournaments": 0,
+        "earnings": 0
+      },
+      "conductRecord": {
+        "teamsLeft": 0,
+        "teamsLeftHistory": [],
+        "bansReceived": 0,
+        "reportsAgainst": 0,
+        "tournamentsForfeited": 0,
+        "warnings": 0
+      },
+      "walletBalance": 0,
+      "verified": false,
+      "banned": false,
+      "requiresKyc": false,
+      "isHighRisk": false,
+      "twoFactorEnabled": false,
+      "loginAttempts": 0,
+      "creatorStatus": "none",
+      "creatorMoneyApproved": false,
+      "isPhoneVerified": false,
+      "pfpApprovalStatus": "approved",
+      "followers": [],
+      "following": [],
+      "achievements": [],
+      "games": [],
+      "blockedUsers": [],
+      "acceptedChats": [],
+      "ignoredChats": [],
+      "callPrivacy": "everyone",
+      "id": "ebbb4728682f73ef977e7ae9",
+      "tag": "#M4DEBN",
+      "updatedAt": "2026-07-28T15:28:48.057Z"
     }
   ],
   "clans": [
@@ -389,5 +452,17 @@
   "communityposts": [],
   "chatviolations": [],
   "videoposts": [],
-  "recruitmentposts": []
+  "recruitmentposts": [],
+  "refreshtokens": [
+    {
+      "token": "0c56da293dc6fe41483771cd07070e6cd5f9b5fd190ca4e5a987f491b872f1cbf71df02abafb4c54",
+      "user": "ebbb4728682f73ef977e7ae9",
+      "expiresAt": "2026-08-04T15:28:48.075Z",
+      "_id": "7de07a462ccad0d273570ffc",
+      "createdAt": "2026-07-28T15:28:48.075Z",
+      "isRevoked": false,
+      "id": "7de07a462ccad0d273570ffc",
+      "updatedAt": "2026-07-28T15:28:48.075Z"
+    }
+  ]
 }

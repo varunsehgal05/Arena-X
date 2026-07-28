@@ -556,7 +556,7 @@ exports.verify2FA = async (req, res) => {
 
 // GET /api/auth/me
 exports.getMe = async (req, res) => {
-  const user = await User.findById(req.user._id).populate('clan', 'name tag logo members stats maxMembers').select('-password');
+  const user = await User.findById(req.user._id).populate('clan', 'name tag logo members stats maxMembers leader viceLeaders').select('-password');
   res.json({ success: true, user });
 };
 
