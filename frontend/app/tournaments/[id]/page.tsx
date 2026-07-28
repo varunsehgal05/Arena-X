@@ -359,16 +359,20 @@ export default function TournamentDetailPage() {
   const hostUserId = rawTournament ? getUserId(rawTournament.host) : null;
 
   useEffect(() => {
-    if (!chatOpen || !tournament?._id && !tournament?.id) return;
-    const tid = String(tournament._id || tournament.id);
+    if (!chatOpen || (!rawTournament?._id && !rawTournament?.id)) return;
+    const tid = String(rawTournament._id || rawTournament.id);
+    const currentUid = currentUser?._id || currentUser?.id;
     
     // Fetch public tournament chat
     api.messages.getTournamentMessages(tid).then((msgs) => {
       const formatted = (msgs || []).map((m: any) => ({
+        ...m,
         sender: m.sender?.name || "User",
         role: m.sender?.role || "player",
         text: m.content,
         time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        isMine: m.senderId === currentUid,
+        isHost: m.senderId === hostUserId
       }));
       setPublicMessages(formatted);
     }).catch(() => {});
@@ -377,15 +381,18 @@ export default function TournamentDetailPage() {
     if (hostUserId) {
       api.messages.getDm(String(hostUserId)).then((msgs) => {
         const formatted = (msgs || []).map((m: any) => ({
+          ...m,
           sender: m.sender?.name || "User",
           role: m.sender?.role || "player",
           text: m.content,
           time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+          isMine: m.senderId === currentUid,
+          isHost: m.senderId === hostUserId
         }));
         setPrivateMessages(formatted);
       }).catch(() => {});
     }
-  }, [chatOpen, hostUserId, tournament]);
+  }, [chatOpen, hostUserId, rawTournament, currentUser]);
 
   // --- Early return for loading state (after all hooks) ---
   if (!rawTournament) {
