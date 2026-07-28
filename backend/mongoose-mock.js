@@ -430,6 +430,11 @@ class QueryChain {
     return this;
   }
 
+  session(val) {
+    this._session = val;
+    return this;
+  }
+
   async exec() {
     let results = await this.executorFn();
 
