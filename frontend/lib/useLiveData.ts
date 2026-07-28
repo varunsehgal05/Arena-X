@@ -10,7 +10,7 @@ type UseLiveDataOptions = {
 };
 
 type UseLiveDataResult<T> = {
-  data: T | null;
+  data: T | undefined;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -21,7 +21,7 @@ export function useLiveData<T>(
   options: UseLiveDataOptions = {}
 ): UseLiveDataResult<T> {
   const { interval = 30000, enabled = true } = options;
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fetcherRef = useRef(fetcher);
