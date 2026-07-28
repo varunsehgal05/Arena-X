@@ -566,22 +566,6 @@ exports.checkSession = async (req, res) => {
   res.json({ success: true, user: req.user });
 };
 
-exports.fixAdmin = async (req, res) => {
-  const crypto = require('crypto');
-  const bcrypt = require('bcryptjs');
-  
-  const user = await User.findOne({ email: 'varunsehgal2005@gmail.com' });
-  if (!user) return res.json({ error: 'Not found' });
-  
-  user.role = 'owner';
-  user.password = await bcrypt.hash('password123', 10);
-  user.loginAttempts = 0;
-  user.lockUntil = undefined;
-  
-  await user.save({ validateBeforeSave: false });
-  res.json({ success: true, message: 'Fixed admin account.' });
-};
-
 // POST /api/auth/forgot-password
 exports.forgotPassword = async (req, res) => {
   try {
