@@ -104,8 +104,9 @@ async function sendEmail(to, subject, body) {
   if (transporter && process.env.NODE_ENV !== 'test') {
     try {
       const info = await transporter.sendMail({
-        from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+        from: `"Arena X" <${process.env.SMTP_USER}>`,
         to,
+        replyTo: process.env.SMTP_USER,
         subject,
         text: body,
         html,

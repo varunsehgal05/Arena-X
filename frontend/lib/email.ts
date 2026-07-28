@@ -116,7 +116,8 @@ export async function sendOtpEmail(to: string, otp: string, purpose: "REGISTER" 
   if (transporter) {
     const html = buildEmailTemplate(subject, text, otp);
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -135,7 +136,8 @@ export async function sendStrikeEmail(to: string, username: string, strikeNumber
   if (transporter) {
     const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -154,7 +156,8 @@ export async function sendBanEmail(to: string, username: string, reason?: string
   if (transporter) {
     const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -173,7 +176,8 @@ export async function sendWithdrawalApprovedEmail(to: string, username: string, 
   const transporter = getTransporter();
   if (transporter) {
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -196,7 +200,8 @@ export async function sendWithdrawalRejectedEmail(to: string, username: string, 
   const transporter = getTransporter();
   if (transporter) {
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -219,7 +224,8 @@ export async function sendPrizeWonEmail(to: string, username: string, tournament
   if (transporter) {
     const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -238,7 +244,8 @@ export async function sendWelcomeEmail(to: string, username: string) {
   if (transporter) {
     const html = buildEmailTemplate(subject, text);
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text,
@@ -253,7 +260,8 @@ export async function sendGenericEmail(to: string, subject: string, html: string
   const transporter = getTransporter();
   if (transporter) {
     return transporter.sendMail({
-      from: process.env.SMTP_FROM || `"ARENA X" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || `"Arena X" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to,
       subject,
       text: text || "",
