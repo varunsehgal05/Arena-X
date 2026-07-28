@@ -393,7 +393,7 @@ export default function HomePage() {
         >
           <div className="badge-purple" style={{ marginBottom: 20, display: "inline-flex" }}>Unlock Elite Loot & Prize Pools</div>
           <h2 className="headline-lg" style={{ marginBottom: 16 }}>
-            Join Over <span className="gradient-text">2 Million</span> Gamers
+            Join the <span className="gradient-text">Elite</span> Gaming Community
           </h2>
           <p style={{ color: "var(--on-surface-variant)", fontSize: "1rem", lineHeight: 1.7, marginBottom: 40 }}>
             Compete in weekly tournaments to earn Arena Points. Trade them for exclusive weapon skins, limited edition loot boxes, or cold hard cash.

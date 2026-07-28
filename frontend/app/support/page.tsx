@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import AppLayout from "@/components/layout/AppLayout";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { HelpCircle, MessageSquare, ChevronDown, ChevronUp, ExternalLink, Mail, Shield } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
@@ -20,7 +20,7 @@ export default function SupportPage() {
   const [formSent, setFormSent] = useState(false);
 
   return (
-    <AppLayout>
+    <PublicLayout>
       <div style={{ maxWidth: 780 }}>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 28 }}>
           <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>
@@ -111,6 +111,6 @@ export default function SupportPage() {
           )}
         </div>
       </div>
-    </AppLayout>
+    </PublicLayout>
   );
 }

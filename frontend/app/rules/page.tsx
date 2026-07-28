@@ -1,5 +1,5 @@
 "use client";
-import AppLayout from "@/components/layout/AppLayout";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { motion } from "motion/react";
 import { ShieldAlert, CheckCircle, AlertOctagon, Info } from "lucide-react";
 
@@ -48,7 +48,7 @@ export default function RulesPage() {
   ];
 
   return (
-    <AppLayout>
+    <PublicLayout>
       <div style={{ maxWidth: 800, paddingBottom: 60 }}>
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 32 }}>
@@ -106,6 +106,6 @@ export default function RulesPage() {
           <strong>Disclaimer:</strong> Arena-X is an independent, community-driven esports hub. By using our platform, hosting tournaments, or coordinating scrims, you agree to follow the platform rules. Violations may result in warning strikes, account suspensions, or permanent bans. Platform decisions are final.
         </motion.div>
       </div>
-    </AppLayout>
+    </PublicLayout>
   );
 }

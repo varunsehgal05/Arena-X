@@ -1,9 +1,9 @@
-import AppLayout from "@/components/layout/AppLayout";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { Lock } from "lucide-react";
 
 export default function PrivacyPolicyPage() {
   return (
-    <AppLayout>
+    <PublicLayout>
       <div style={{ maxWidth: 800, margin: "0 auto", padding: "40px 20px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
           <Lock size={28} color="var(--cyan)" />
@@ -35,6 +35,6 @@ export default function PrivacyPolicyPage() {
           </section>
         </div>
       </div>
-    </AppLayout>
+    </PublicLayout>
   );
 }

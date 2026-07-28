@@ -1,9 +1,9 @@
-import AppLayout from "@/components/layout/AppLayout";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { Star } from "lucide-react";
 
 export default function BrandKitPage() {
   return (
-    <AppLayout>
+    <PublicLayout>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "50vh", textAlign: "center" }}>
         <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(188,19,254,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
           <Star size={32} color="var(--purple-glow)" />
@@ -13,6 +13,6 @@ export default function BrandKitPage() {
           Our media assets and brand guidelines are currently being finalized. Coming soon!
         </p>
       </div>
-    </AppLayout>
+    </PublicLayout>
   );
 }
