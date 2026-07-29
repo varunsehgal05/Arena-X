@@ -51,6 +51,8 @@ export default function AdminPage() {
     }
   }, [router]);
 
+  if (!currentUser) return null;
+
   const { data: stats, loading: statsLoading, refresh: refreshStats } = useLiveData(
     () => api.admin.getStats(),
     

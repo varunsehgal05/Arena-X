@@ -147,10 +147,11 @@ export default function MessagesPage() {
     const tokens = text.split(/(\s+)/);
     return tokens.map((token, idx) => {
       if (token.startsWith("@") && token.length > 1) {
+        const username = token.slice(1);
         return (
-          <span key={idx} style={{ color: "#00eefc", fontWeight: 700, background: "rgba(0, 238, 252, 0.12)", padding: "1px 5px", borderRadius: 4 }}>
+          <Link key={idx} href={`/search?q=${username}`} style={{ color: "#00eefc", fontWeight: 700, background: "rgba(0, 238, 252, 0.12)", padding: "1px 5px", borderRadius: 4, textDecoration: "none" }}>
             {token}
-          </span>
+          </Link>
         );
       }
       return token;
