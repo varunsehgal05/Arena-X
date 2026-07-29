@@ -1761,7 +1761,6 @@ export default function ProfilePage() {
             </div>
           )}
         </AnimatePresence>
-      </div>
     </AppLayout>
   );
 }
