@@ -209,7 +209,7 @@
         "linked": false
       },
       "clan": null,
-      "isCreator": false,
+      "isCreator": true,
       "level": 1,
       "xp": 0,
       "reputation": 50,
@@ -234,7 +234,7 @@
       "isHighRisk": false,
       "twoFactorEnabled": false,
       "loginAttempts": 0,
-      "creatorStatus": "none",
+      "creatorStatus": "approved",
       "creatorMoneyApproved": false,
       "isPhoneVerified": false,
       "pfpApprovalStatus": "approved",
