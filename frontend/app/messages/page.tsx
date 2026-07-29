@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { MessageSquare, Send, Search, Plus, X, Users, Shield, Loader2, Copy, LogOut, ShieldAlert, MoreVertical, Ban, EyeOff, Trash2, Phone, PhoneOff, Video, Mic, MicOff, Volume2, VolumeX, PhoneCall, UserPlus, Eye } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import MentionToken from "@/components/chat/MentionToken";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   staggerContainerVariants,
@@ -120,6 +121,20 @@ export default function MessagesPage() {
   // @ Mention states
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionTarget, setMentionTarget] = useState<"dm" | "group" | "global" | null>(null);
+  const [mentionSearchResults, setMentionSearchResults] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (mentionQuery === null || mentionQuery.length === 0) {
+      setMentionSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api.users.search(mentionQuery, 6).then(res => {
+        setMentionSearchResults(res || []);
+      }).catch(() => setMentionSearchResults([]));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [mentionQuery]);
 
   // Group Invite Modal
   const [inviteGroupModalOpen, setInviteGroupModalOpen] = useState(false);
@@ -147,45 +162,14 @@ export default function MessagesPage() {
     const tokens = text.split(/(\s+)/);
     return tokens.map((token, idx) => {
       if (token.startsWith("@") && token.length > 1) {
-        const username = token.slice(1);
-        return (
-          <Link key={idx} href={`/search?q=${username}`} style={{ color: "#00eefc", fontWeight: 700, background: "rgba(0, 238, 252, 0.12)", padding: "1px 5px", borderRadius: 4, textDecoration: "none" }}>
-            {token}
-          </Link>
-        );
+        return <MentionToken key={idx} token={token} />;
       }
       return token;
     });
   };
 
   // Helper for computing mention suggestions
-  const getMentionSuggestions = () => {
-    if (mentionQuery === null) return [];
-    const q = mentionQuery.toLowerCase();
-    if (mentionTarget === "dm") {
-      return [activePartner].filter(Boolean).filter((u: any) =>
-        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
-      );
-    } else if (mentionTarget === "group") {
-      return (activeGroup?.members || []).filter((u: any) =>
-        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
-      );
-    } else if (mentionTarget === "global") {
-      const sendersMap = new Map();
-      globalMessages.forEach(m => {
-        if (m.sender && m.sender._id !== myId) {
-          sendersMap.set(m.sender._id || m.sender.id, m.sender);
-        }
-      });
-      partners.forEach(p => {
-        if (p && p._id) sendersMap.set(p._id, p);
-      });
-      return Array.from(sendersMap.values()).filter((u: any) =>
-        (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q)
-      ).slice(0, 6);
-    }
-    return [];
-  };
+  const getMentionSuggestions = () => mentionSearchResults;
 
   const handleSelectMention = (userObj: any) => {
     const handleName = userObj.username || userObj.name || "user";
