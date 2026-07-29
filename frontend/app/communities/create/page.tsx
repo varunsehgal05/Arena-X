@@ -87,12 +87,12 @@ export default function CreateCommunityPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div className="form-group">
-                <label className="form-label">Community Name</label>
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div>
+                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 8, letterSpacing: "0.05em" }}>COMMUNITY NAME</label>
                 <input
                   type="text"
-                  className="form-input"
+                  className="input-arena"
                   placeholder="e.g. Sc0ut's Army"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -100,22 +100,22 @@ export default function CreateCommunityPage() {
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Description</label>
+              <div>
+                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 8, letterSpacing: "0.05em" }}>DESCRIPTION</label>
                 <textarea
-                  className="form-input"
+                  className="input-arena"
                   placeholder="What is this community about?"
+                  rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  style={{ minHeight: 100, resize: "vertical" }}
                   required
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Category</label>
+              <div>
+                <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 8, letterSpacing: "0.05em" }}>CATEGORY</label>
                 <select
-                  className="form-input"
+                  className="input-arena"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 >
@@ -126,19 +126,41 @@ export default function CreateCommunityPage() {
                 </select>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Icon URL (Optional)</label>
-                <input
-                  type="url"
-                  className="form-input"
-                  placeholder="https://example.com/icon.png"
-                  value={icon}
-                  onChange={(e) => setIcon(e.target.value)}
+              <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
+                <img
+                  src={icon || `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "C")}&background=bc13fe&color=fff`}
+                  alt="Community Icon"
+                  style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover", border: "1px solid var(--purple)" }}
                 />
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 8, letterSpacing: "0.05em" }}>COMMUNITY ICON (OPTIONAL)</label>
+                  <button type="button" style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", borderRadius: 6, cursor: "pointer", color: "#fff", fontSize: "0.75rem", transition: "all 0.2s" }} className="glass-hover">
+                    <Upload size={14} /> Upload Icon
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = () => setIcon(reader.result as string);
+                          reader.readAsDataURL(file);
+                        }
+                      }} 
+                      style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} 
+                    />
+                  </button>
+                  <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 6 }}>Suggested size: 400x400. Max 2MB.</div>
+                </div>
               </div>
 
-              <button type="submit" className="btn-primary" disabled={loading} style={{ marginTop: 12, width: "100%", padding: 14 }}>
-                {loading ? <Loader2 className="animate-spin" size={18} /> : "Create Community"}
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary"
+                style={{ width: "100%", justifyContent: "center", marginTop: 12, padding: 14, fontSize: "0.95rem" }}
+              >
+                {loading ? <Loader2 size={18} className="animate-spin" /> : "Create Community"}
               </button>
             </form>
           </div>
