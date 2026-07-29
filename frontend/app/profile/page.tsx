@@ -147,6 +147,13 @@ export default function ProfilePage() {
   // Teams left modal state
   const [teamsLeftModalOpen, setTeamsLeftModalOpen] = useState(false);
 
+  // Creator offer modal state
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [offerForm, setOfferForm] = useState({ tournamentId: "", lineupId: "", amount: "", message: "" });
+  const [offerLoading, setOfferLoading] = useState(false);
+  const [offerError, setOfferError] = useState("");
+  const [offerSuccess, setOfferSuccess] = useState(false);
+
   // Add Social modal states
   const [socialModalOpen, setSocialModalOpen] = useState(false);
   const [socialPlatform, setSocialPlatform] = useState<"youtube" | "instagram" | "discord" | "twitter" | "twitch">("youtube");
@@ -449,6 +456,41 @@ export default function ProfilePage() {
     }
   };
 
+  // Submit creator offer
+  const handleSendOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!offerForm.tournamentId || !offerForm.lineupId || !offerForm.amount) {
+      setOfferError("Please fill all required fields.");
+      return;
+    }
+    setOfferLoading(true);
+    setOfferError("");
+    try {
+      const searchId = new URLSearchParams(window.location.search).get("id");
+      const res = await api.creatorOffers.create({
+        creatorId: searchId as string,
+        tournamentId: offerForm.tournamentId,
+        lineupId: offerForm.lineupId,
+        amount: Number(offerForm.amount),
+        message: offerForm.message,
+      });
+      if (res && res.success) {
+        setOfferSuccess(true);
+        setTimeout(() => {
+          setOfferModalOpen(false);
+          setOfferSuccess(false);
+          setOfferForm({ tournamentId: "", lineupId: "", amount: "", message: "" });
+        }, 1500);
+      } else {
+        setOfferError(res.message || "Failed to send offer.");
+      }
+    } catch (err: any) {
+      setOfferError(err.message || "An unexpected error occurred.");
+    } finally {
+      setOfferLoading(false);
+    }
+  };
+
   // Add or update social handle
   const handleSaveSocial = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -693,6 +735,11 @@ export default function ProfilePage() {
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
                   <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.6rem" }}>{user.name}</h1>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", color: "var(--outline)" }}>{user.tag || ""}</span>
+                  {user.isCreator && (
+                    <span style={{ background: "rgba(145,70,255,0.12)", border: "1px solid rgba(145,70,255,0.3)", color: "#9146ff", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>
+                      CREATOR
+                    </span>
+                  )}
                   
                   {/* Status Indicator text badge */}
                   <span
@@ -771,6 +818,16 @@ export default function ProfilePage() {
                   }}
                 >
                   <Edit2 size={13} /> Edit Profile
+                </button>
+              )}
+
+              {isOtherUser && user.isCreator && (
+                <button
+                  className="btn-primary btn-sm"
+                  onClick={() => setOfferModalOpen(true)}
+                  style={{ display: "flex", alignItems: "center", gap: 4 }}
+                >
+                  <Gamepad2 size={13} /> Invite to Tournament (Paid)
                 </button>
               )}
 
@@ -1662,7 +1719,49 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
 
-
+        {/* Offer Modal */}
+        <AnimatePresence>
+          {offerModalOpen && (
+            <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)" }}>
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass gradient-border" style={{ width: "90%", maxWidth: 450, padding: 24 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                  <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}>Invite to Tournament</h3>
+                  <button onClick={() => setOfferModalOpen(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
+                </div>
+                {offerError && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, padding: 12, color: "#ef4444", fontSize: "0.85rem", marginBottom: 16 }}>{offerError}</div>}
+                {offerSuccess ? (
+                  <div style={{ textAlign: "center", padding: "20px 0" }}>
+                    <div style={{ color: "#10b981", fontSize: "3rem", marginBottom: 10 }}>✓</div>
+                    <p style={{ margin: 0, color: "#fff", fontWeight: 700 }}>Offer Sent Successfully!</p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSendOffer} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div className="form-group">
+                      <label className="form-label">Tournament ID</label>
+                      <input type="text" className="form-input" required value={offerForm.tournamentId} onChange={e => setOfferForm({ ...offerForm, tournamentId: e.target.value })} placeholder="Enter Tournament ID" />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Lineup ID</label>
+                      <input type="text" className="form-input" required value={offerForm.lineupId} onChange={e => setOfferForm({ ...offerForm, lineupId: e.target.value })} placeholder="Enter Clan Lineup ID" />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Offer Amount (₹)</label>
+                      <input type="number" min="1" className="form-input" required value={offerForm.amount} onChange={e => setOfferForm({ ...offerForm, amount: e.target.value })} placeholder="e.g. 500" />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Message (Optional)</label>
+                      <textarea className="form-input" value={offerForm.message} onChange={e => setOfferForm({ ...offerForm, message: e.target.value })} placeholder="Hey, would love to have you on our team!" />
+                    </div>
+                    <button type="submit" className="btn-primary" disabled={offerLoading} style={{ width: "100%", padding: 12, marginTop: 8 }}>
+                      {offerLoading ? <div className="animate-spin" style={{ width: 16, height: 16, border: "2px solid #fff", borderTopColor: "transparent", borderRadius: "50%", margin: "0 auto" }} /> : "Send Paid Offer"}
+                    </button>
+                  </form>
+                )}
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+      </div>
     </AppLayout>
   );
 }

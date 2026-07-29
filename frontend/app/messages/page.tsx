@@ -54,7 +54,7 @@ export default function MessagesPage() {
   } | null>(null);
 
   // Tabs
-  const [sidebarTab, setSidebarTab] = useState<"dms" | "groups" | "global">("dms");
+  const [sidebarTab, setSidebarTab] = useState<"dms" | "groups" | "global" | "offers">("dms");
   const [chatTab, setChatTab] = useState<"all" | "requests">("all");
 
   // DMs States
@@ -81,6 +81,10 @@ export default function MessagesPage() {
   const [globalMsgInput, setGlobalMsgInput] = useState("");
   const [globalMsgsLoading, setGlobalMsgsLoading] = useState(false);
   const [sendingGlobalMsg, setSendingGlobalMsg] = useState(false);
+
+  // Offers States
+  const [offers, setOffers] = useState<any[]>([]);
+  const [offersLoading, setOffersLoading] = useState(false);
 
   // Create Group Modal
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
@@ -271,7 +275,15 @@ export default function MessagesPage() {
   useEffect(() => {
     fetchPartners();
     fetchGroups();
-  }, [fetchPartners, fetchGroups]);
+    
+    if (currentUser?.isCreator) {
+      api.creatorOffers.getAll().then(res => {
+        if (res && res.success) {
+          setOffers([...res.incoming, ...res.outgoing]);
+        }
+      }).catch(() => {});
+    }
+  }, [fetchPartners, fetchGroups, currentUser?.isCreator]);
 
   // Sync activePartner properties when partners state updates
   useEffect(() => {
@@ -1386,14 +1398,39 @@ export default function MessagesPage() {
               <button
                 onClick={() => setSidebarTab("global")}
                 style={{
-                  flex: 1, padding: "12px 0", background: "transparent", border: "none",
+                  background: "transparent",
+                  border: "none",
                   borderBottom: sidebarTab === "global" ? "2px solid #3b82f6" : "2px solid transparent",
+                  padding: "12px 10px",
                   color: sidebarTab === "global" ? "#fff" : "var(--outline)",
-                  fontFamily: "var(--font-headline)", fontSize: "0.75rem", fontWeight: 750, cursor: "pointer",
+                  cursor: "pointer",
+                  flex: 1,
+                  fontFamily: "var(--font-data)",
+                  fontSize: "0.8rem",
+                  transition: "all 0.2s"
                 }}
               >
                 Global
               </button>
+              {currentUser?.isCreator && (
+                <button
+                  onClick={() => setSidebarTab("offers")}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: sidebarTab === "offers" ? "2px solid #10b981" : "2px solid transparent",
+                    padding: "12px 10px",
+                    color: sidebarTab === "offers" ? "#fff" : "var(--outline)",
+                    cursor: "pointer",
+                    flex: 1,
+                    fontFamily: "var(--font-data)",
+                    fontSize: "0.8rem",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  Offers
+                </button>
+              )}
             </div>
 
             {/* Sub Tabs for DMs */}
@@ -1498,6 +1535,48 @@ export default function MessagesPage() {
                     })}
                   </motion.div>
                 </>
+              ) : sidebarTab === "offers" ? (
+                <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+                  {offers.length === 0 ? (
+                    <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--outline)" }}>
+                      No offers found.
+                    </div>
+                  ) : (
+                    offers.map((offer: any) => {
+                      const isIncoming = offer.creator?._id === myId || offer.creator === myId;
+                      const partner = isIncoming ? offer.sender : offer.creator;
+                      return (
+                        <div key={offer._id} className="glass" style={{ padding: 16, marginBottom: 12, borderRadius: 8, display: "flex", alignItems: "center", gap: 12 }}>
+                          <img src={partner?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(partner?.name || "User")}`} style={{ width: 40, height: 40, borderRadius: "50%" }} />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 700 }}>{partner?.name || "Unknown User"}</div>
+                            <div style={{ fontSize: "0.8rem", color: "var(--outline)" }}>
+                              {isIncoming ? "Offered you" : "You offered"} <strong style={{ color: "#10b981" }}>₹{offer.amount}</strong> for {offer.tournament?.title || "Tournament"}
+                            </div>
+                            <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 4 }}>
+                              Status: <span style={{ textTransform: "uppercase", color: offer.status === "accepted" ? "#10b981" : offer.status === "rejected" ? "#ef4444" : "#f59e0b" }}>{offer.status}</span>
+                            </div>
+                          </div>
+                          {isIncoming && offer.status === "pending" && (
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button onClick={() => {
+                                api.creatorOffers.accept(offer._id).then(() => {
+                                  alert("Offer accepted!");
+                                  setOffers(prev => prev.map(o => o._id === offer._id ? { ...o, status: "accepted" } : o));
+                                }).catch(err => alert(err.message));
+                              }} className="btn-primary btn-sm">Accept</button>
+                              <button onClick={() => {
+                                api.creatorOffers.reject(offer._id).then(() => {
+                                  setOffers(prev => prev.map(o => o._id === offer._id ? { ...o, status: "rejected" } : o));
+                                }).catch(err => alert(err.message));
+                              }} className="btn-ghost btn-sm" style={{ color: "#ef4444" }}>Reject</button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   {[

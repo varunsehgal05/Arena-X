@@ -105,6 +105,7 @@ app.use('/api/admin',       require('./routes/admin'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/communities',   require('./routes/communities'));
 app.use('/api/search',        require('./routes/search'));
+app.use('/api/creator-offers', require('./routes/creatorOffers'));
 app.use('/api/recruitment',   require('./routes/recruitment'));
 app.use('/api/groups',        require('./routes/groups'));
 app.use('/api/clips',         require('./routes/clips'));

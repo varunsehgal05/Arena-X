@@ -1,15 +1,21 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { motion } from "motion/react";
-import { Globe, Users, MessageSquare, Lock, Search } from "lucide-react";
+import { Globe, Users, MessageSquare, Lock, Search, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 
 export default function CommunitiesPage() {
   const [search, setSearch] = useState("");
   const [selectedGame, setSelectedGame] = useState("All");
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("user");
+    if (saved) setUser(JSON.parse(saved));
+  }, []);
 
   const { data: communitiesData, loading, error } = useLiveData(
     () => api.communities.getAll(),
@@ -61,7 +67,11 @@ export default function CommunitiesPage() {
               }}
             />
           </div>
-
+          {user?.isCreator && (
+            <Link href="/communities/create" className="btn-primary" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8, padding: "10px 16px" }}>
+              <Plus size={16} /> Create Community
+            </Link>
+          )}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

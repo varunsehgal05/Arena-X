@@ -567,4 +567,12 @@ export const api = {
     report: (id: string) => apiFetch<any>(`/clips/${id}/report`, { method: "POST" }),
     delete: (id: string) => apiFetch<any>(`/clips/${id}`, { method: "DELETE" }),
   },
+  
+  creatorOffers: {
+    create: (data: { creatorId: string, tournamentId: string, lineupId: string, amount: number, message?: string }) => 
+      apiFetch<any>("/creator-offers", { method: "POST", body: JSON.stringify(data) }),
+    getAll: () => apiFetch<any>("/creator-offers", { method: "GET" }),
+    accept: (id: string) => apiFetch<any>(`/creator-offers/${id}/accept`, { method: "POST" }),
+    reject: (id: string) => apiFetch<any>(`/creator-offers/${id}/reject`, { method: "POST" }),
+  },
 };

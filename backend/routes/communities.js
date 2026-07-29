@@ -51,6 +51,10 @@ router.get('/:id', async (req, res, next) => {
 // @access  Private
 router.post('/', protect, async (req, res, next) => {
   try {
+    if (!req.user.isCreator) {
+      return res.status(403).json({ success: false, message: 'Only Content Creators can create communities' });
+    }
+
     const { name, description, category, icon } = req.body;
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
