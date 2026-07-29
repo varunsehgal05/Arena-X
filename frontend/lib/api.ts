@@ -445,25 +445,6 @@ export const api = {
     clearUserStrikes: (userId: string) => apiFetch<any>(`/admin/users/${userId}/clear-strikes`, { method: "POST" }),
   },
 
-  communities: {
-    getAll: () => apiFetch<any[]>("/communities", { method: "GET" }),
-    getById: (id: string) => apiFetch<any>(`/communities/${id}`, { method: "GET" }),
-    create: (data: Record<string, unknown>) =>
-      apiFetch<any>("/communities", { method: "POST", body: JSON.stringify(data) }),
-    join: (id: string) =>
-      apiFetch<any>(`/communities/${id}/join`, { method: "POST" }),
-    getPosts: (id: string) => apiFetch<any[]>(`/communities/${id}/posts`, { method: "GET" }),
-    createPost: (id: string, text: string, videoUrl?: string, caption?: string) =>
-      apiFetch<any>(`/communities/${id}/posts`, {
-        method: "POST",
-        body: JSON.stringify({ text, videoUrl, caption }),
-      }),
-    reactToPost: (communityId: string, postId: string, type: "win" | "loss") =>
-      apiFetch<any>(`/communities/${communityId}/posts/${postId}/react`, {
-        method: "POST",
-        body: JSON.stringify({ type }),
-      }),
-  },
 
   notifications: {
     getAll: () => apiFetch<any[]>("/notifications", { method: "GET" }),

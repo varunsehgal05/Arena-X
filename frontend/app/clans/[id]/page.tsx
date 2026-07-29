@@ -661,7 +661,7 @@ export default function ClanDetailPage() {
                                       try {
                                         await api.clans.renameLineup(clan._id || clan.id, current._id || current.id, newName.trim());
                                         alert("Lineup renamed successfully!");
-                                        window.location.reload();
+                                        refreshClan();
                                       } catch (err: any) {
                                         alert(err.message || "Failed to rename lineup");
                                       }
@@ -676,8 +676,8 @@ export default function ClanDetailPage() {
                               <button
                                 onClick={async () => {
                                   const current = clan.lineups[activeLineup];
-                                  const currentMemberIds = (current.players || []).map((p: any) => p._id || p.id || p);
-                                  const availableMembers = members.filter((m: any) => !currentMemberIds.includes(m._id || m.id));
+                                  const currentMemberIds = (current.players || []).map((p: any) => String(p._id || p.id || p));
+                                  const availableMembers = members.filter((m: any) => !currentMemberIds.includes(String(m._id || m.id)));
                                   if (availableMembers.length === 0) {
                                     alert("All clan members are already in this lineup!");
                                     return;
@@ -710,7 +710,7 @@ export default function ClanDetailPage() {
                                   const current = clan.lineups[activeLineup];
                                   setEditingLineupId(current._id || current.id);
                                   setLineupName(current.name);
-                                  const playersList = (current.players || []).map((p: any) => p._id || p.id || p);
+                                  const playersList = (current.players || []).map((p: any) => String(p._id || p.id || p));
                                   setSelectedPlayers([
                                     playersList[0] || null,
                                     playersList[1] || null,
