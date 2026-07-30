@@ -1268,7 +1268,7 @@ export default function MessagesPage() {
                   {!inviteSearchLoading && inviteSearchResults.map((u: any) => (
                     <div key={u._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", background: "rgba(255,255,255,0.03)", borderRadius: 8 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }} />
+                        <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }} />
                         <div>
                           <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2" }}>{u.name}</div>
                           <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>@{u.username}</div>
@@ -1339,7 +1339,7 @@ export default function MessagesPage() {
                       onMouseEnter={e => (e.currentTarget.style.background = "rgba(188,19,254,0.08)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
                     >
-                      <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt={u.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                      <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt={u.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "#e2e2e2" }}>{u.name}</div>
                         <div style={{ fontSize: "0.7rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>@{u.username} • {u.tag}</div>
@@ -1464,7 +1464,7 @@ export default function MessagesPage() {
                       .map(p => {
                         const isActive = activePartner?._id === p._id;
                         const displayName = p.name || p.username;
-                        const avatar = p.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
+                        const avatar = p.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
                         return (
                           <motion.div
                             key={p._id}
@@ -1497,7 +1497,7 @@ export default function MessagesPage() {
                   <motion.div variants={staggerContainerVariants} initial="hidden" animate="visible" style={{ display: "flex", flexDirection: "column" }}>
                     {groups.map(g => {
                       const isActive = activeGroup?._id === g._id;
-                      const avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(g.name)}&background=00eefc&color=000`;
+                      const avatar = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(g.name)}&background=00eefc&color=000`;
                       return (
                         <motion.div
                           key={g._id}
@@ -1532,7 +1532,7 @@ export default function MessagesPage() {
                       const partner = isIncoming ? offer.sender : offer.creator;
                       return (
                         <div key={offer._id} className="glass" style={{ padding: 16, marginBottom: 12, borderRadius: 8, display: "flex", alignItems: "center", gap: 12 }}>
-                          <img src={partner?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(partner?.name || "User")}`} style={{ width: 40, height: 40, borderRadius: "50%" }} />
+                          <img src={partner?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(partner?.name || "User")}`} style={{ width: 40, height: 40, borderRadius: "50%" }} />
                           <div style={{ flex: 1 }}>
                             <div style={{ fontWeight: 700 }}>{partner?.name || "Unknown User"}</div>
                             <div style={{ fontSize: "0.8rem", color: "var(--outline)" }}>
@@ -1622,7 +1622,7 @@ export default function MessagesPage() {
                 <>
                   {/* Chat Header */}
                   <div style={{ padding: "12px 18px", borderBottom: "1px solid rgba(188,19,254,0.08)", display: "flex", alignItems: "center", gap: 12 }}>
-                    <img src={activePartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(activePartner.name)}&background=bc13fe&color=fff`} alt={activePartner.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                    <img src={activePartner.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activePartner.name)}&background=bc13fe&color=fff`} alt={activePartner.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>{activePartner.name}</div>
                       <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>@{activePartner.username}</div>
@@ -1819,7 +1819,7 @@ export default function MessagesPage() {
                         <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid var(--purple-glow)", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
                           {getMentionSuggestions().map((u: any) => (
                             <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
                               <span>{u.name} (@{u.username || u.name})</span>
                             </div>
                           ))}
@@ -1852,7 +1852,7 @@ export default function MessagesPage() {
                 <>
                   {/* Group Chat Header */}
                   <div style={{ padding: "12px 18px", borderBottom: "1px solid rgba(0,238,252,0.08)", display: "flex", alignItems: "center", gap: 12 }}>
-                    <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(activeGroup.name)}&background=00eefc&color=000`} alt={activeGroup.name} style={{ width: 36, height: 36, borderRadius: "50%" }} />
+                    <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeGroup.name)}&background=00eefc&color=000`} alt={activeGroup.name} style={{ width: 36, height: 36, borderRadius: "50%" }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>{activeGroup.name}</div>
                       <div style={{ fontSize: "0.7rem", color: "var(--cyan-glow)", fontFamily: "var(--font-data)" }}>
@@ -1998,7 +1998,7 @@ export default function MessagesPage() {
                         <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid var(--cyan-glow)", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
                           {getMentionSuggestions().map((u: any) => (
                             <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
                               <span>{u.name} (@{u.username || u.name})</span>
                             </div>
                           ))}
@@ -2056,7 +2056,7 @@ export default function MessagesPage() {
                       const isMine = senderId === myId;
                       const senderName = m.sender?.name || "Player";
                       const role = m.sender?.role || "player";
-                      const avatar = m.sender?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(senderName)}&background=bc13fe&color=fff`;
+                      const avatar = m.sender?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(senderName)}&background=bc13fe&color=fff`;
 
                       return (
                         <motion.div
@@ -2115,7 +2115,7 @@ export default function MessagesPage() {
                         <div style={{ position: "absolute", bottom: "100%", left: 18, marginBottom: 8, width: 220, maxHeight: 150, overflowY: "auto", zIndex: 50, background: "#14161a", border: "1px solid #3b82f6", borderRadius: 8, boxShadow: "0 10px 25px rgba(0,0,0,0.8)" }}>
                           {getMentionSuggestions().map((u: any) => (
                             <div key={u._id || u.username || u.name} onClick={() => handleSelectMention(u)} style={{ padding: "8px 12px", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 8, color: "#fff" }} onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                              <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
+                              <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name || "User")}`} alt="" style={{ width: 20, height: 20, borderRadius: "50%" }} />
                               <span>{u.name} (@{u.username || u.name})</span>
                             </div>
                           ))}
@@ -2265,7 +2265,7 @@ export default function MessagesPage() {
                         }}
                       />
                       <img
-                        src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                        src={callPartner.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
                         alt={callPartner.name}
                         style={{ width: 110, height: 110, borderRadius: "50%", border: "3px solid var(--purple)", objectFit: "cover", position: "relative", zIndex: 1 }}
                       />
@@ -2332,7 +2332,7 @@ export default function MessagesPage() {
                         {/* Remote Video */}
                         <div style={{ position: "relative", background: "linear-gradient(45deg, #1f122e, #0f1c24)", borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <img
-                            src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                            src={callPartner.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
                             alt={callPartner.name}
                             style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", opacity: 0.6, border: "2px solid var(--purple)" }}
                           />
@@ -2345,7 +2345,7 @@ export default function MessagesPage() {
                         {/* Local Video */}
                         <div style={{ position: "relative", background: "linear-gradient(45deg, #0f1c24, #1f122e)", borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <img
-                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            src={currentUser?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
                             alt="Me"
                             style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", opacity: 0.6, border: "2px solid var(--cyan-glow)" }}
                           />
@@ -2360,7 +2360,7 @@ export default function MessagesPage() {
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
                         <div style={{ display: "flex", gap: 32, alignItems: "center", marginBottom: 24 }}>
                           <img
-                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            src={currentUser?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
                             alt="Me"
                             style={{ width: 70, height: 70, borderRadius: "50%", border: "2.5px solid var(--cyan-glow)", objectFit: "cover" }}
                           />
@@ -2376,7 +2376,7 @@ export default function MessagesPage() {
                             ))}
                           </div>
                           <img
-                            src={callPartner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
+                            src={callPartner.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(callPartner.name)}&background=bc13fe&color=fff`}
                             alt={callPartner.name}
                             style={{ width: 70, height: 70, borderRadius: "50%", border: "2.5px solid var(--purple)", objectFit: "cover" }}
                           />
@@ -2496,7 +2496,7 @@ export default function MessagesPage() {
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                         <div style={{ position: "relative" }}>
                           <img
-                            src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
+                            src={currentUser?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser?.name || "Me")}&background=00eefc&color=000`}
                             alt="You"
                             style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid var(--cyan-glow)", objectFit: "cover" }}
                           />
@@ -2512,7 +2512,7 @@ export default function MessagesPage() {
                           <div key={m._id || m.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                             <div style={{ position: "relative" }}>
                               <img
-                                src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=bc13fe&color=fff`}
+                                src={m.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.name)}&background=bc13fe&color=fff`}
                                 alt={m.name}
                                 style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid var(--purple)", objectFit: "cover" }}
                               />
@@ -2637,7 +2637,7 @@ export default function MessagesPage() {
                       onMouseEnter={e => (e.currentTarget.style.background = "rgba(188,19,254,0.08)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
                     >
-                      <img src={u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt={u.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                      <img src={u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`} alt={u.name} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "#e2e2e2" }}>{u.name}</div>
                         <div style={{ fontSize: "0.7rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>@{u.username} • {u.tag}</div>

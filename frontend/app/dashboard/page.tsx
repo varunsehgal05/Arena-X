@@ -712,7 +712,7 @@ export default function DashboardPage() {
                       <div className="glass glass-hover" style={{ padding: 20 }}>
                         <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
                           <img
-                            src={clanLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(clanName)}&background=bc13fe&color=fff&bold=true`}
+                            src={clanLogo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(clanName)}&background=bc13fe&color=fff&bold=true`}
                             alt="Clan"
                             style={{ width: 44, height: 44, borderRadius: 10 }}
                           />

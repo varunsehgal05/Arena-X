@@ -37,7 +37,7 @@ export default function GlobalCallModal({ incomingCall, onDismiss }: { incomingC
   if (!incomingCall) return null;
 
   const initiatorName = incomingCall.initiator?.name || "Someone";
-  const avatar = incomingCall.initiator?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(initiatorName)}&background=bc13fe&color=fff`;
+  const avatar = incomingCall.initiator?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(initiatorName)}&background=bc13fe&color=fff`;
 
   return (
     <AnimatePresence>

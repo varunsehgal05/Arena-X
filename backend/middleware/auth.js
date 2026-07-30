@@ -81,9 +81,13 @@ exports.protect = async (req, res, next) => {
       // Sync ban status and role to MongoDB
       let needSave = false;
       const pgRoleLower = pgUser.role ? pgUser.role.toLowerCase() : 'player';
+      const isAdminRole = (r) => ['admin', 'owner', 'sub_admin'].includes(r);
       if (mongoUser.role !== pgRoleLower) {
-        mongoUser.role = pgRoleLower;
-        needSave = true;
+        // Only overwrite if granting/revoking admin privileges, or upgrading from player
+        if (isAdminRole(pgRoleLower) || isAdminRole(mongoUser.role) || mongoUser.role === 'player') {
+          mongoUser.role = pgRoleLower;
+          needSave = true;
+        }
       }
       if (mongoUser.banned !== pgUser.banned) {
         mongoUser.banned = pgUser.banned;

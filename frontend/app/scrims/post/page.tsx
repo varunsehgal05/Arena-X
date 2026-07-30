@@ -97,6 +97,11 @@ export default function PostScrimPage() {
         mode: form.mode,
         region: form.region,
         scheduledAt: form.scheduledAt,
+        game: form.game,
+        avgKD: form.avgKD,
+        members: form.members,
+        note: form.note,
+        contact: form.contact
       });
       setSubmitted(true);
       setTimeout(() => router.push("/scrims"), 1500);

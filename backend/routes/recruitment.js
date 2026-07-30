@@ -25,10 +25,7 @@ router.get('/', async (req, res) => {
       kd: p.kd ?? p.user?.codm?.kd ?? 0,
       availability: p.availability || 'Flexible',
       bio: p.bio || '',
-      avatar: p.user?.avatar || `https://ui-avatars.com/api/?name=Player&background=bc13fe&color=fff`,
-      region: p.user?.region || 'IN',
-      postedAt: p.createdAt,
-    }));
+      avatar: p.user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=Player}));
 
     res.json({ success: true, data });
   } catch (err) {
@@ -74,6 +71,46 @@ router.delete('/:id', protect, async (req, res) => {
     post.active = false;
     await post.save();
     res.json({ success: true, message: 'Listing removed' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/recruitment/:id/invite
+router.post('/:id/invite', protect, async (req, res) => {
+  try {
+    const post = await RecruitmentPost.findById(req.params.id).populate('user');
+    if (!post || !post.active) return res.status(404).json({ success: false, message: 'Listing not found or inactive' });
+    
+    if (post.user._id.toString() === req.user.id.toString()) {
+      return res.status(400).json({ success: false, message: 'You cannot invite yourself' });
+    }
+
+    const { Message } = require('../models/index');
+    const Clan = require('../models/Clan');
+    
+    const clan = await Clan.findOne({
+      $or: [
+        { leader: req.user.id },
+        { moderators: req.user.id },
+        { viceLeaders: req.user.id }
+      ]
+    });
+    
+    if (!clan) {
+      return res.status(403).json({ success: false, message: 'Only clan leaders or vice leaders can invite players' });
+    }
+
+    const inviteText = `Hi ${post.user.name}, you have been invited to join the clan **${clan.name}** [${clan.tag}]. Please reply to this message to coordinate!`;
+
+    await Message.create({
+      sender: req.user.id,
+      recipient: post.user._id,
+      channel: 'dm',
+      content: inviteText
+    });
+
+    res.json({ success: true, message: 'Invite sent successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

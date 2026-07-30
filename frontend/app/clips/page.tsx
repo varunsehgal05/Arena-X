@@ -480,7 +480,7 @@ export default function ClipsPage() {
                         {/* Author Card */}
                         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
                           <img 
-                            src={activeClip.author?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(activeClip.author?.name || "Player")}&background=bc13fe&color=fff`} 
+                            src={activeClip.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeClip.author?.name || "Player")}&background=bc13fe&color=fff`} 
                             alt={activeClip.author?.name}
                             style={{ width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(188,19,254,0.3)" }}
                           />

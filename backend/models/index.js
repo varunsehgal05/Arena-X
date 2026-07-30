@@ -15,6 +15,11 @@ const ScrimSchema = new mongoose.Schema({
   mode:       String,
   region:     { type: String, default: 'IN' },
   scheduledAt: Date,
+  game:       { type: String, default: 'codm' },
+  avgKD:      Number,
+  members:    Number,
+  note:       String,
+  contact:    String,
   status:     { type: String, enum: ['pending', 'accepted', 'live', 'completed', 'cancelled'], default: 'pending' },
   result: {
     winner:   { type: mongoose.Schema.Types.ObjectId, ref: 'Clan' },

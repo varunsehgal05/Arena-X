@@ -425,7 +425,7 @@ export default function TournamentsPage() {
                       </h3>
                       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <img src={t.host.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.host.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
+                          <img src={t.host.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.host.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
                           <span style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>
                             Hosted by: {t.host.name} {t.host.verified && <span style={{ color: "var(--cyan)" }}>✓</span>}
                           </span>

@@ -83,31 +83,39 @@ export default function SupportPage() {
               <button className="btn-ghost btn-sm" onClick={() => setFormSent(false)}>Send Another</button>
             </motion.div>
           ) : (
-            <div className="glass" style={{ padding: 28 }}>
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await api.support.create({ name: (e.target as any).name.value, contact: (e.target as any).contact.value, subject: (e.target as any).subject.value, message: (e.target as any).message.value });
+                setFormSent(true);
+              } catch (err: any) {
+                alert(err.message || "Failed to send message");
+              }
+            }} className="glass" style={{ padding: 28 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                   <div>
                     <label className="label-caps" style={{ display: "block", color: "var(--outline)", marginBottom: 8 }}>Your Name</label>
-                    <input placeholder="Enter name" className="input-arena" />
+                    <input name="name" required placeholder="Enter name" className="input-arena" />
                   </div>
                   <div>
                     <label className="label-caps" style={{ display: "block", color: "var(--outline)", marginBottom: 8 }}>Email / Phone</label>
-                    <input placeholder="your@email.com" className="input-arena" />
+                    <input name="contact" required placeholder="your@email.com" className="input-arena" />
                   </div>
                 </div>
                 <div>
                   <label className="label-caps" style={{ display: "block", color: "var(--outline)", marginBottom: 8 }}>Subject</label>
-                  <input placeholder="What do you need help with?" className="input-arena" />
+                  <input name="subject" required placeholder="What do you need help with?" className="input-arena" />
                 </div>
                 <div>
                   <label className="label-caps" style={{ display: "block", color: "var(--outline)", marginBottom: 8 }}>Message</label>
-                  <textarea rows={4} placeholder="Describe your issue or question in detail..." className="input-arena" style={{ resize: "vertical" }} />
+                  <textarea name="message" required rows={4} placeholder="Describe your issue or question in detail..." className="input-arena" style={{ resize: "vertical" }} />
                 </div>
-                <button className="btn-primary" style={{ alignSelf: "flex-start" }} onClick={() => setFormSent(true)}>
+                <button type="submit" className="btn-primary" style={{ alignSelf: "flex-start" }}>
                   <Mail size={14} /> Send Message
                 </button>
               </div>
-            </div>
+            </form>
           )}
         </div>
       </div>

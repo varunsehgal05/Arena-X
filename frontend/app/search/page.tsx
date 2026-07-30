@@ -118,7 +118,7 @@ function SearchContent() {
             >
               {item.type === "clan" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || 'Clan')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+                  <img src={(item as any).logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(item.name || 'Clan')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span className="badge-purple">CLAN</span>
@@ -139,7 +139,7 @@ function SearchContent() {
 
               {item.type === "people" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} />
+                  <img src={(item as any).avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span className="badge-cyan">PLAYER</span>
@@ -159,7 +159,7 @@ function SearchContent() {
 
               {item.type === "pro" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", border: "2px solid #ffd700" }} />
+                  <img src={(item as any).avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", border: "2px solid #ffd700" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ background: "rgba(255,215,0,0.12)", border: "1px solid rgba(255,215,0,0.3)", color: "#ffd700", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>PRO</span>
@@ -179,7 +179,7 @@ function SearchContent() {
 
               {item.type === "creator" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} />
+                  <img src={(item as any).avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(item.name || 'User')}&background=bc13fe&color=fff`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ background: "rgba(145,70,255,0.12)", border: "1px solid rgba(145,70,255,0.3)", color: "#9146ff", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>CREATOR</span>
@@ -199,7 +199,7 @@ function SearchContent() {
 
               {item.type === "tournament" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).logo || `https://ui-avatars.com/api/?name=T&background=ffd700&color=000`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "8px", objectFit: "cover" }} />
+                  <img src={(item as any).logo || `https://api.dicebear.com/7.x/initials/svg?seed=T} alt={item.name} style={{ width: 48, height: 48, borderRadius: "8px", objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ background: "rgba(255,215,0,0.12)", border: "1px solid rgba(255,215,0,0.3)", color: "#ffd700", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>TOURNAMENT</span>

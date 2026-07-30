@@ -32,9 +32,12 @@ import { formatINR } from "@/lib/config";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 
+import Unauthorized from "@/components/ui/Unauthorized";
+
 export default function AdminPage() {
     if (typeof window !== 'undefined') window.confirm = () => true;
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isUnauthorized, setIsUnauthorized] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export default function AdminPage() {
     if (local) {
       const user = JSON.parse(local);
       if (user.role !== "admin" && user.role !== "sub_admin" && user.role !== "owner") {
-        router.push("/dashboard");
+        setIsUnauthorized(true);
       } else {
         setCurrentUser(user);
       }
@@ -51,6 +54,7 @@ export default function AdminPage() {
     }
   }, [router]);
 
+  if (isUnauthorized) return <Unauthorized title="Admin Access Required" message="You need administrator privileges to view this page." />;
   if (!currentUser) return null;
 
   const { data: stats, loading: statsLoading, refresh: refreshStats } = useLiveData(

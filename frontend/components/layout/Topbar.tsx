@@ -86,7 +86,7 @@ export default function Topbar({
 
   const user = currentUser;
   const displayName = user?.name || user?.username || "Guest";
-  const displayAvatar = user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
+  const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
   const displayLevel = user?.level ?? 1;
   const displayXp = user?.xp ?? 0;
   const displayXpNext = user?.xpNext ?? 1000;

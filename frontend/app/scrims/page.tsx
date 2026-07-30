@@ -95,12 +95,22 @@ export default function ScrimsPage() {
     }
   };
 
-  const handleCancelScrim = (_scrimId: string) => {
-    refreshScrims();
+  const handleCancelScrim = async (scrimId: string) => {
+    try {
+      await api.scrims.cancel(scrimId);
+      refreshScrims();
+    } catch (e) {
+      setConflictError(e instanceof Error ? e.message : "Failed to cancel scrim");
+    }
   };
 
-  const handleDeleteScrim = (_scrimId: string) => {
-    refreshScrims();
+  const handleDeleteScrim = async (scrimId: string) => {
+    try {
+      await api.scrims.delete(scrimId);
+      refreshScrims();
+    } catch (e) {
+      setConflictError(e instanceof Error ? e.message : "Failed to delete scrim request");
+    }
   };
 
   const handleOpenChat = async (scrim: any, target: "IGL" | "Manager") => {

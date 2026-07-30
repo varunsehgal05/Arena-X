@@ -58,7 +58,7 @@ export async function POST(
       .setExpirationTime("10m")
       .sign(LOBBY_SECRET);
 
-    const accessLink = `/api/v1/tournaments/${params.id}/lobby?token=${token}`;
+    const accessLink = `/api/v1/tournaments/${params.id}/lobby`;
 
     return success({
       message: "Lobby details updated successfully.",
@@ -78,8 +78,7 @@ export async function GET(
 ) {
   const params = await props.params;
   try {
-    const { searchParams } = new URL(req.url);
-    const token = searchParams.get("token");
+    const token = req.headers.get("x-lobby-token");
 
     if (!token) {
       return error("Access token is required.", 401);

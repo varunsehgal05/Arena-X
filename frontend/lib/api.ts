@@ -113,7 +113,11 @@ export const api = {
   auth: {
     getProfile: async () => {
       const res = await apiFetch<{ user?: any }>("/auth/me", { method: "GET" });
-      return (res as { user?: any }).user ?? res;
+      const user = (res as { user?: any }).user ?? res;
+      if (user && typeof window !== "undefined" && user._id) {
+        localStorage.setItem("user", JSON.stringify(user));
+      }
+      return user;
     },
 
     login: async (credentials: { identifier?: string; email?: string; username?: string; password: string }) => {
@@ -123,7 +127,8 @@ export const api = {
       });
       if (data.token && typeof window !== "undefined") {
         localStorage.setItem("token", data.token);
-        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; Secure`;
+        const isSecure = window.location.protocol === 'https:' ? 'Secure;' : '';
+        document.cookie = `access_token=${data.token}; path=/; max-age=604800; SameSite=Lax; ${isSecure}`;
         if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       }
       return data;
@@ -233,6 +238,8 @@ export const api = {
   tournaments: {
     getAll: () => apiFetch<any[]>("/tournaments", { method: "GET" }),
     getById: (id: string) => apiFetch<any>(`/tournaments/${id}`, { method: "GET" }),
+    update: (id: string, updates: Record<string, unknown>) =>
+      apiFetch<any>(`/tournaments/${id}`, { method: "PATCH", body: JSON.stringify(updates) }),
     create: (data: Record<string, unknown>) =>
       apiFetch<any>("/tournaments", { method: "POST", body: JSON.stringify(data) }),
     join: (id: string, teamId?: string) =>
@@ -379,6 +386,8 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ teamBId }),
       }),
+    cancel: (id: string) => apiFetch<any>(`/scrims/${id}/cancel`, { method: "PATCH" }),
+    delete: (id: string) => apiFetch<any>(`/scrims/${id}`, { method: "DELETE" }),
   },
 
   reports: {
@@ -475,6 +484,13 @@ export const api = {
       apiFetch<any>("/recruitment", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) =>
       apiFetch<any>(`/recruitment/${id}`, { method: "DELETE" }),
+    invite: (id: string) =>
+      apiFetch<any>(`/recruitment/${id}/invite`, { method: "POST" }),
+  },
+
+  support: {
+    create: (data: Record<string, unknown>) =>
+      apiFetch<any>("/support", { method: "POST", body: JSON.stringify(data) }),
   },
 
   messages: {

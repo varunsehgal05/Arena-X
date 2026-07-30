@@ -159,7 +159,7 @@ export default function ClansPage() {
                     overflow: "hidden", flexShrink: 0,
                     boxShadow: (clan.rank || clan.stats?.rank || 1) <= 3 ? "0 0 20px rgba(188,19,254,0.3)" : "none",
                   }}>
-                    <img src={clan.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(clan.name || 'Clan')}&background=bc13fe&color=fff`} alt={clan.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={clan.logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(clan.name || 'Clan')}&background=bc13fe&color=fff`} alt={clan.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>

@@ -103,9 +103,14 @@ export default function RecruitmentPage() {
     }
   };
 
-  const handleInvite = (id: string, name: string) => {
-    setSentInvites(prev => ({ ...prev, [id]: true }));
-    triggerToast(`Team invitation sent to ${name}!`);
+  const handleInvite = async (id: string, name: string) => {
+    try {
+      await api.recruitment.invite(id);
+      setSentInvites(prev => ({ ...prev, [id]: true }));
+      triggerToast(`Team invitation sent to ${name}!`);
+    } catch (e) {
+      triggerToast(e instanceof Error ? e.message : "Failed to send invitation.");
+    }
   };
 
   const isLeaderOrVice = userProfile?.clan && (
@@ -339,7 +344,7 @@ export default function RecruitmentPage() {
                     <div>
                       {/* Top Row: Avatar & Basic Stats */}
                       <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
-                        <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 48, height: 48, borderRadius: 8 }} />
+                        <img src={player.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 48, height: 48, borderRadius: 8 }} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, color: "#fff", display: "flex", alignItems: "center", gap: 6 }}>
                             {player.name}

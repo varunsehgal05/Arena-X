@@ -47,7 +47,7 @@ export default function CreateCommunityPage() {
         name: name.trim(),
         description: description.trim(),
         category,
-        icon: icon || `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=bc13fe&color=fff`
+        icon: icon || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name.trim())}&background=bc13fe&color=fff`
       });
 
       if (res && (res._id || res.id || res.success)) {
@@ -128,7 +128,7 @@ export default function CreateCommunityPage() {
 
               <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
                 <img
-                  src={icon || `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "C")}&background=bc13fe&color=fff`}
+                  src={icon || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name || "C")}&background=bc13fe&color=fff`}
                   alt="Community Icon"
                   style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover", border: "1px solid var(--purple)" }}
                 />

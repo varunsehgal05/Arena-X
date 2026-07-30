@@ -8,7 +8,7 @@ import { useLiveData } from "@/lib/useLiveData";
 import { API_BASE } from "@/lib/config";
 import { 
   Edit2, Link2, Video, Globe, Plus, Trash2, X, Gamepad2, 
-  ShieldCheck, Upload, AlertCircle, RefreshCw, MessageSquare, Camera, Crop
+  ShieldCheck, Upload, AlertCircle, RefreshCw, MessageSquare, Camera, Crop, Star
 } from "lucide-react";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
@@ -675,7 +675,7 @@ export default function ProfilePage() {
               {/* Profile Image & Status Ring */}
               <div style={{ position: "relative" }}>
                 <img
-                  src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
+                  src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
                   alt={user.name}
                   onClick={isOtherUser ? undefined : () => setPfpActionModalOpen(true)}
                   style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: isOtherUser ? "default" : "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
@@ -760,6 +760,22 @@ export default function ProfilePage() {
                   </span>
 
                   <span className="badge-cyan">{user.rankIcon} {user.rank}</span>
+                  {user.isCreator && (
+                    <span style={{ 
+                      background: "rgba(145,70,255,0.12)", 
+                      border: "1px solid rgba(145,70,255,0.3)", 
+                      color: "#9146ff", 
+                      padding: "2px 8px", 
+                      borderRadius: 12, 
+                      fontSize: "0.7rem", 
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4
+                    }}>
+                      <Star size={10} fill="currentColor" /> CONTENT CREATOR
+                    </span>
+                  )}
                 </div>
                 <p style={{ color: "var(--on-surface-variant)", marginBottom: 12, fontSize: "0.875rem" }}>{user.bio}</p>
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -1063,7 +1079,7 @@ export default function ProfilePage() {
                 {/* Avatar upload option */}
                 <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
                   <img
-                    src={editForm.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
+                    src={editForm.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
                     alt="Avatar preview"
                     style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
                   />

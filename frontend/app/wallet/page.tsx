@@ -9,6 +9,7 @@ import { useState, useRef, useMemo } from "react";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
 import WalletCard from "@/components/WalletCard";
 import TransactionList from "@/components/TransactionList";
+import CreatorOffersList from "@/components/wallet/CreatorOffersList";
 
 const PRESET_AMOUNTS = [50, 100, 200, 500, 1000, 2000];
 
@@ -31,6 +32,7 @@ const statusBadge = (status: string) => {
 export default function WalletPage() {
   const { data: wallet, loading, error, refresh } = useLiveData(() => api.wallet.getBalance(), { interval: 10000 });
   const [modal, setModal] = useState<"deposit" | "withdraw" | null>(null);
+  const [activeView, setActiveView] = useState<"overview" | "offers">("overview");
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -200,11 +202,38 @@ export default function WalletPage() {
   return (
     <AppLayout>
       <div style={{ maxWidth: 820 }}>
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 28 }}>
-          <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Wallet</h1>
-        </motion.div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+            <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Wallet</h1>
+          </motion.div>
 
-        {/* Balance card */}
+          <div style={{ display: "flex", gap: 8, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 10, border: "1px solid rgba(255,255,255,0.05)" }}>
+            <button
+              onClick={() => setActiveView("overview")}
+              style={{
+                padding: "8px 16px", background: activeView === "overview" ? "rgba(255,255,255,0.1)" : "transparent",
+                border: "none", borderRadius: 6, color: activeView === "overview" ? "#fff" : "var(--outline)",
+                fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
+              }}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveView("offers")}
+              style={{
+                padding: "8px 16px", background: activeView === "offers" ? "rgba(0,238,252,0.1)" : "transparent",
+                border: "none", borderRadius: 6, color: activeView === "offers" ? "var(--cyan-glow)" : "var(--outline)",
+                fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
+              }}
+            >
+              Paid Offers
+            </button>
+          </div>
+        </div>
+
+        {activeView === "overview" ? (
+          <>
+            {/* Balance card */}
         <WalletCard
           balance={balance}
           balanceHistory={balanceHistory}
@@ -273,13 +302,16 @@ export default function WalletPage() {
           </div>
         )}
 
-        {/* Transactions */}
         <TransactionList
           transactions={transactions}
           loading={loading}
           error={error || undefined}
           onDownloadReceipt={downloadReceipt}
         />
+          </>
+        ) : (
+          <CreatorOffersList />
+        )}
       </div>
 
       {/* ===== DEPOSIT MODAL ===== */}

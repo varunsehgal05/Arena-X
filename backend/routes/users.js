@@ -8,6 +8,7 @@ const { checkIdempotency } = require('../utils/transactions');
 const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
 const db = require('../utils/db');
 const mongoose = require('mongoose');
+const cloudinary = require('../utils/cloudinary');
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -124,6 +125,29 @@ router.patch('/me', protect, async (req, res) => {
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (updates.avatar) {
+      if (updates.avatar.startsWith('data:image')) {
+        try {
+          // Attempt upload with AWS Rekognition moderation for 18+ filtering
+          let uploadResult;
+          try {
+            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
+              folder: 'arenax_avatars',
+              moderation: 'aws_rek',
+            });
+          } catch (modErr) {
+            // Fallback if AWS Rekognition add-on is not enabled on this Cloudinary account
+            console.warn('Cloudinary moderation failed or not enabled, uploading without moderation:', modErr.message);
+            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
+              folder: 'arenax_avatars',
+            });
+          }
+          updates.avatar = uploadResult.secure_url;
+        } catch (uploadErr) {
+          console.error('Cloudinary avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a smaller image.' });
+        }
+      }
+
       try {
         await db.query('UPDATE users SET avatar = $1 WHERE id = $2', [updates.avatar, req.user.id.toString()]);
       } catch (pgErr) {
@@ -188,6 +212,29 @@ router.patch('/:id', protect, async (req, res) => {
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (updates.avatar) {
+      if (updates.avatar.startsWith('data:image')) {
+        try {
+          // Attempt upload with AWS Rekognition moderation for 18+ filtering
+          let uploadResult;
+          try {
+            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
+              folder: 'arenax_avatars',
+              moderation: 'aws_rek',
+            });
+          } catch (modErr) {
+            // Fallback if AWS Rekognition add-on is not enabled
+            console.warn('Cloudinary moderation failed or not enabled, uploading without moderation:', modErr.message);
+            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
+              folder: 'arenax_avatars',
+            });
+          }
+          updates.avatar = uploadResult.secure_url;
+        } catch (uploadErr) {
+          console.error('Cloudinary avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a smaller image.' });
+        }
+      }
+
       try {
         await db.query('UPDATE users SET avatar = $1 WHERE id = $2', [updates.avatar, req.params.id.toString()]);
       } catch (pgErr) {
@@ -577,7 +624,7 @@ router.get('/leaderboard/monthly', async (req, res) => {
 });
 
 // POST /api/users/leaderboard/seed — Dev only: seed leaderboard with registered users
-router.post('/leaderboard/seed', protect, async (req, res) => {
+router.post('/leaderboard/seed', protect, authorize('admin', 'owner'), async (req, res) => {
   try {
     const { Leaderboard } = require('../models/index');
     const month = new Date().toISOString().slice(0, 7);

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Trophy, Users, Clock, MessageSquare, Shield, ChevronRight, Zap, MapPin, X, Tv, ExternalLink, Globe, Lock, Send, ShieldAlert, Wallet, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { getUserId } from "@/lib/utils";
+import RecruitCreatorModal from "@/components/tournaments/RecruitCreatorModal";
 
 function LobbyCountdown({ startsAt }: { startsAt: string }) {
   const [timeLeft, setTimeLeft] = useState("");
@@ -141,6 +142,7 @@ export default function TournamentDetailPage() {
   const [chatInput, setChatInput] = useState("");
   const [publicMessages, setPublicMessages] = useState<any[]>([]);
   const [privateMessages, setPrivateMessages] = useState<any[]>([]);
+  const [showRecruitModal, setShowRecruitModal] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"overview" | "teams" | "bracket" | "rules">("overview");
 
@@ -409,7 +411,7 @@ export default function TournamentDetailPage() {
     ...rawTournament,
     host: rawTournament.host || {
       name: "System Admin",
-      avatar: "https://ui-avatars.com/api/?name=System+Admin&background=00eefc&color=000",
+      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=System+Admin",
       verified: true
     },
     tags: Array.isArray(rawTournament.tags)
@@ -666,9 +668,14 @@ export default function TournamentDetailPage() {
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   if (confirm("Cancel this tournament hosting request?")) {
-                    window.location.href = "/tournaments";
+                    try {
+                      await api.tournaments.update(String(tournament._id || tournament.id), { status: "cancelled" });
+                      window.location.href = "/tournaments";
+                    } catch (e) {
+                      alert(e instanceof Error ? e.message : "Failed to cancel tournament");
+                    }
                   }
                 }}
                 className="btn-ghost btn-sm"
@@ -834,7 +841,7 @@ export default function TournamentDetailPage() {
                             <div key={b._id || b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
                               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                                 <img 
-                                  src={b.creator?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
+                                  src={b.creator?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
                                   alt={b.creator?.name} 
                                   style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)" }} 
                                 />
@@ -951,7 +958,7 @@ export default function TournamentDetailPage() {
                             }}
                             className="glass-hover"
                           >
-                            <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
+                            <img src={player.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
                             <div>
                               <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
                                 {player.name}
@@ -1058,7 +1065,7 @@ export default function TournamentDetailPage() {
                                     }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <img 
-                                          src={match.team1?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(match.team1?.name || '?')}&background=00eefc&color=000`} 
+                                          src={match.team1?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team1?.name || '?')}&background=00eefc&color=000`} 
                                           alt="" 
                                           style={{ 
                                             width: 22, 
@@ -1099,7 +1106,7 @@ export default function TournamentDetailPage() {
                                     }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <img 
-                                          src={match.team2?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(match.team2?.name || '?')}&background=bc13fe&color=fff`} 
+                                          src={match.team2?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team2?.name || '?')}&background=bc13fe&color=fff`} 
                                           alt="" 
                                           style={{ 
                                             width: 22, 
@@ -1279,8 +1286,16 @@ export default function TournamentDetailPage() {
                 </button>
               )}
 
-              <button onClick={() => setChatOpen(true)} className="btn-ghost" style={{ width: "100%", justifyContent: "center" }}>
+              <button onClick={() => setChatOpen(true)} className="btn-ghost" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }}>
                 <MessageSquare size={14} /> Tournament Chat
+              </button>
+
+              <button 
+                onClick={() => setShowRecruitModal(true)} 
+                className="btn-ghost" 
+                style={{ width: "100%", justifyContent: "center", borderColor: "var(--cyan)", color: "var(--cyan)" }}
+              >
+                <Users size={14} /> Recruit Creators
               </button>
             </div>
 
@@ -1306,6 +1321,12 @@ export default function TournamentDetailPage() {
           </div>
         </div>
       </div>
+
+      <RecruitCreatorModal 
+        isOpen={showRecruitModal} 
+        onClose={() => setShowRecruitModal(false)} 
+        tournamentId={String(tournament._id || tournament.id)} 
+      />
 
       {/* --- Registered Player Profile Overlay --- */}
       {selectedPlayerProfile && (

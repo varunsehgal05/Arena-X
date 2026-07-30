@@ -11,7 +11,7 @@ export function getUserId(user: any): string | null {
 }
 
 export function avatarUrl(name: string, color = "bc13fe", size = 36): string {
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=${color}&color=fff&size=${size}&bold=true`;
+  return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name || "User")}&background=${color}&color=fff&size=${size}&bold=true`;
 }
 
 export function isUserInTournamentTeams(teams: any[], userId: string | null): boolean {

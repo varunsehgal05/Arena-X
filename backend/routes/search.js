@@ -50,7 +50,7 @@ router.get('/', async (req, res) => {
           members: `${c.members?.length || 0}/${c.maxMembers || 25}`,
           rank: c.stats?.rank ? `#${c.stats.rank}` : '—',
           winRate: c.stats?.winRate ? `${c.stats.winRate}%` : '—',
-          logo: c.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.tag || c.name)}&background=bc13fe&color=fff`,
+          logo: c.logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.tag || c.name)}`,
         });
       }
     }
@@ -94,7 +94,7 @@ router.get('/', async (req, res) => {
             platform: u.socials?.youtube ? 'YouTube' : u.socials?.twitch ? 'Twitch' : 'Social',
             subscribers: u.followers?.length ? `${u.followers.length}` : '—',
             game: u.codm?.rank ? 'CODM' : 'Multi-game',
-            avatar: u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`,
+            avatar: u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}`,
           });
         } else {
           results.push({
@@ -108,7 +108,7 @@ router.get('/', async (req, res) => {
             role: u.role === 'admin' ? 'Player / Admin' : 'Player',
             rank: u.codm?.rank || 'Unranked',
             rankIcon: '💎',
-            avatar: u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=bc13fe&color=fff`,
+            avatar: u.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}`,
           });
         }
       }
@@ -127,7 +127,7 @@ router.get('/', async (req, res) => {
           game: t.game,
           prizePool: t.prizePool,
           status: t.status,
-          logo: `https://ui-avatars.com/api/?name=T&background=ffd700&color=000`,
+          logo: `https://api.dicebear.com/7.x/initials/svg?seed=T`,
         });
       }
     }

@@ -12,7 +12,7 @@ router.post('/', protect, async (req, res, next) => {
     if (!req.user.isEmailVerified || !req.user.isPhoneVerified) {
       return res.status(403).json({ success: false, message: 'You must verify both your email and phone number in your profile before participating in scrims' });
     }
-    const { teamAId, mode, region, scheduledAt } = req.body;
+    const { teamAId, mode, region, scheduledAt, game, avgKD, members, note, contact } = req.body;
 
     const clan = await Clan.findById(teamAId);
     if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
@@ -27,6 +27,11 @@ router.post('/', protect, async (req, res, next) => {
       mode,
       region: region || 'IN',
       scheduledAt: scheduledAt || new Date(),
+      game: game || 'codm',
+      avgKD: Number(avgKD) || undefined,
+      members: Number(members) || undefined,
+      note,
+      contact,
       status: 'pending',
     });
 
@@ -169,6 +174,67 @@ router.post('/:id/result', protect, async (req, res, next) => {
       success: true,
       data: scrim,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Cancel a scrim booking
+// @route   PATCH /api/scrims/:id/cancel
+// @access  Private
+router.patch('/:id/cancel', protect, async (req, res, next) => {
+  try {
+    const scrim = await Scrim.findById(req.params.id).populate('teamA').populate('teamB');
+    if (!scrim) return res.status(404).json({ success: false, message: 'Scrim not found' });
+    
+    // Allow cancellation only if accepted or live
+    if (scrim.status !== 'accepted' && scrim.status !== 'live' && scrim.status !== 'pending') {
+      return res.status(400).json({ success: false, message: 'Cannot cancel a scrim in this status' });
+    }
+
+    // Check auth
+    let isAuthorized = false;
+    if (scrim.teamA && (scrim.teamA.leader.toString() === req.user._id.toString() || (scrim.teamA.moderators && scrim.teamA.moderators.includes(req.user._id)))) {
+      isAuthorized = true;
+    }
+    if (scrim.teamB && (scrim.teamB.leader.toString() === req.user._id.toString() || (scrim.teamB.moderators && scrim.teamB.moderators.includes(req.user._id)))) {
+      isAuthorized = true;
+    }
+
+    if (!isAuthorized && req.user.role !== 'admin' && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, message: 'Not authorized to cancel this scrim' });
+    }
+
+    scrim.status = 'cancelled';
+    await scrim.save();
+
+    res.json({ success: true, message: 'Scrim cancelled successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc    Delete a pending scrim request
+// @route   DELETE /api/scrims/:id
+// @access  Private
+router.delete('/:id', protect, async (req, res, next) => {
+  try {
+    const scrim = await Scrim.findById(req.params.id).populate('teamA');
+    if (!scrim) return res.status(404).json({ success: false, message: 'Scrim not found' });
+    
+    if (scrim.status !== 'pending') {
+      return res.status(400).json({ success: false, message: 'Only pending scrim requests can be deleted' });
+    }
+
+    // Check auth
+    if (!scrim.teamA || (scrim.teamA.leader.toString() !== req.user._id.toString() && !(scrim.teamA.moderators && scrim.teamA.moderators.includes(req.user._id)))) {
+      if (req.user.role !== 'admin' && req.user.role !== 'owner') {
+        return res.status(403).json({ success: false, message: 'Not authorized to delete this scrim' });
+      }
+    }
+
+    await scrim.deleteOne();
+    res.json({ success: true, message: 'Scrim request deleted successfully' });
   } catch (err) {
     next(err);
   }

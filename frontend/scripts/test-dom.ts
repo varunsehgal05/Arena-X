@@ -162,7 +162,7 @@ const TEST_FIXTURES = {
 };
 
 const TEST_RECRUITMENT_PLAYERS = [
-  { id: "r1", name: "TestPlayer", avatar: "https://ui-avatars.com/api/?name=Test", role: "Sniper", kd: 3.2, game: "CODM", bio: "Looking for team", discord: "test#1234", availability: "Evenings" },
+  { id: "r1", name: "TestPlayer", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Test", role: "Sniper", kd: 3.2, game: "CODM", bio: "Looking for team", discord: "test#1234", availability: "Evenings" },
 ];
 
 const { TOURNAMENTS: MOCK_TOURNAMENTS, CLANS: MOCK_CLANS, USER: MOCK_USER } = TEST_FIXTURES;

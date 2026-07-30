@@ -98,7 +98,7 @@ router.post('/:id/lobby', protect, async (req, res, next) => {
       { expiresIn: '10m' }
     );
 
-    const accessLink = `/api/v1/tournaments/${req.params.id}/lobby?token=${token}`;
+    const accessLink = `/api/v1/tournaments/${req.params.id}/lobby`;
 
     res.json({
       success: true,
@@ -116,7 +116,7 @@ router.post('/:id/lobby', protect, async (req, res, next) => {
 // @access  Private
 router.get('/:id/lobby', protect, async (req, res, next) => {
   try {
-    const { token } = req.query;
+    const token = req.headers['x-lobby-token'];
     if (!token) {
       return res.status(401).json({ success: false, message: 'Access token is required.' });
     }

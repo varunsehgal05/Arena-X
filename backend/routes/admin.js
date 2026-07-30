@@ -720,10 +720,34 @@ router.post('/payments/:id/reject', ownerOnly, async (req, res, next) => {
 router.post('/payments/send-money', ownerOnly, async (req, res, next) => {
   let session = null;
   try {
-    const { userId, amount, description } = req.body;
+    const { userId, amount, description, twoFactorCode } = req.body;
     const parsedAmount = Number(amount);
     if (!userId || isNaN(parsedAmount) || parsedAmount <= 0) {
       return res.status(400).json({ success: false, message: 'Valid user ID and amount required' });
+    }
+
+    if (parsedAmount >= 5000) {
+      if (!twoFactorCode) {
+        const crypto = require('crypto');
+        const otpCode = crypto.randomInt(100000, 1000000).toString();
+        req.user.twoFactorCode = otpCode;
+        req.user.twoFactorExpire = Date.now() + 5 * 60 * 1000;
+        await req.user.save();
+        
+        const { sendEmail } = require('../utils/sendEmail');
+        if (req.user.email) {
+          sendEmail(req.user.email, 'Admin Action: Transfer OTP', `Your OTP to send ₹${parsedAmount} to user ${userId} is ${otpCode}. It expires in 5 minutes.`);
+        }
+        
+        return res.json({ success: false, require2FA: true, message: 'Verification code sent to your email for this high-value transfer.' });
+      } else {
+        if (req.user.twoFactorCode !== twoFactorCode || req.user.twoFactorExpire < Date.now()) {
+          return res.status(400).json({ success: false, message: 'Invalid or expired OTP code' });
+        }
+        req.user.twoFactorCode = undefined;
+        req.user.twoFactorExpire = undefined;
+        await req.user.save();
+      }
     }
 
     try {

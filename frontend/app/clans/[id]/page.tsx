@@ -43,7 +43,7 @@ function DraggablePlayer({ member }: { member: any }) {
 
   return (
     <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
-      <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mName)}&background=bc13fe&color=fff`} alt={mName} style={{ width: 20, height: 20, borderRadius: "50%" }} />
+      <img src={member.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(mName)}&background=bc13fe&color=fff`} alt={mName} style={{ width: 20, height: 20, borderRadius: "50%" }} />
       <span style={{ fontSize: "0.8rem", color: "#fff" }}>{mName}</span>
     </div>
   );
@@ -76,7 +76,7 @@ function DroppableSlot({ index, player, onRemove, allMembers }: { index: number,
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>#{index + 1}</span>
-            <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name || 'User')}&background=bc13fe&color=fff`} style={{ width: 20, height: 20, borderRadius: "50%" }} />
+            <img src={member.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(member.name || 'User')}&background=bc13fe&color=fff`} style={{ width: 20, height: 20, borderRadius: "50%" }} />
             <span style={{ fontSize: "0.8rem", color: "#fff" }}>{member.name || member.username}</span>
           </div>
           <button type="button" onClick={onRemove} style={{ background: "transparent", border: "none", color: "#f87171", cursor: "pointer", fontSize: "1rem", lineHeight: 1 }}>×</button>
@@ -363,7 +363,7 @@ export default function ClanDetailPage() {
                 <div className="bg-radial-purple" style={{ position: "absolute", inset: 0 }} />
                 <div style={{ position: "relative", zIndex: 1, display: "flex", gap: 20, alignItems: "flex-start" }}>
                   <div style={{ width: 80, height: 80, borderRadius: 16, overflow: "hidden", flexShrink: 0, boxShadow: "0 0 20px rgba(188,19,254,0.4)" }}>
-                    <img src={clan.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(clan.name || 'Clan')}&background=bc13fe&color=fff`} alt={clan.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={clan.logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(clan.name || 'Clan')}&background=bc13fe&color=fff`} alt={clan.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
@@ -505,7 +505,7 @@ export default function ClanDetailPage() {
                               transition: "background 0.2s"
                             }}
                           >
-                            <img src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name || 'User')}&background=bc13fe&color=fff`} alt={m.name} style={{ width: 36, height: 36, borderRadius: "50%" }} />
+                            <img src={m.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.name || 'User')}&background=bc13fe&color=fff`} alt={m.name} style={{ width: 36, height: 36, borderRadius: "50%" }} />
                             <div style={{ flex: 1 }}>
                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>{m.name}</span>
@@ -747,7 +747,7 @@ export default function ClanDetailPage() {
                                 justifyContent: "space-between"
                               }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                                  <img src={player.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(pName)}&background=bc13fe&color=fff`} alt={pName} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
+                                  <img src={player.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(pName)}&background=bc13fe&color=fff`} alt={pName} style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid var(--purple)" }} />
                                   <div>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                       <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "#fff" }}>{pName}</span>

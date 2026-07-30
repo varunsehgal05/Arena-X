@@ -338,7 +338,7 @@ export default function LeaderboardPage() {
                             padding: "8px 12px",
                           }}>
                             <img
-                              src={`https://ui-avatars.com/api/?name=${encodeURIComponent(player.name)}&background=282a2b&color=e2e2e2&size=28&bold=true`}
+                              src={`https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(player.name)}&background=282a2b&color=e2e2e2&size=28&bold=true`}
                               alt={player.name}
                               style={{ width: 24, height: 24, borderRadius: 6 }}
                             />

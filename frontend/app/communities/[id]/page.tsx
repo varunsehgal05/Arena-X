@@ -84,8 +84,7 @@ export default function CommunityDetailPage() {
   const posts = (apiPosts ?? []).map((p: any) => ({
     id: p._id || p.id,
     author: p.author?.name || "User",
-    avatar: p.author?.avatar || `https://ui-avatars.com/api/?name=User&background=bc13fe&color=fff`,
-    text: p.text || "",
+    avatar: p.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=User"",
     videoUrl: p.videoUrl || "",
     caption: p.caption || "",
     time: p.createdAt ? new Date(p.createdAt).toLocaleString() : "Recently",
@@ -312,7 +311,7 @@ export default function CommunityDetailPage() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             <div className="glass" style={{ padding: "16px 20px", marginBottom: 20 }}>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <img src={currentUser ? (currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name || currentUser.username || "User")}&background=bc13fe&color=fff`) : "https://ui-avatars.com/api/?name=User&background=bc13fe&color=fff"} alt="You" style={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0 }} />
+                <img src={currentUser ? (currentUser.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser.name || currentUser.username || "User")}&background=bc13fe&color=fff`) : "https://api.dicebear.com/7.x/initials/svg?seed=User"} alt="You" style={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0 }} />
                 <input
                   value={postText}
                   onChange={e => setPostText(e.target.value)}
@@ -520,7 +519,7 @@ export default function CommunityDetailPage() {
                 .map((m: any, i: number) => (
                   <div key={m._id || m.id || i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <img src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name || "User")}&background=bc13fe&color=fff`} alt={m.name} style={{ width: 38, height: 38, borderRadius: "50%" }} />
+                      <img src={m.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.name || "User")}&background=bc13fe&color=fff`} alt={m.name} style={{ width: 38, height: 38, borderRadius: "50%" }} />
                       <div>
                         <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{m.name || "User"}</div>
                         <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>@{m.username || "gamer"}</div>

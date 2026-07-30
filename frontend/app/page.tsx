@@ -55,7 +55,7 @@ export default function HomePage() {
   const getPlayerAvatar = (p: any) => {
     if (p.user?.avatar) return p.user.avatar;
     if (p.logo && p.logo.length > 2 && p.logo.startsWith("http")) return p.logo;
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(getPlayerName(p))}&background=282a2b&color=fff&size=36&bold=true`;
+    return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(getPlayerName(p))}&background=282a2b&color=fff&size=36&bold=true`;
   };
 
   return (
@@ -252,7 +252,7 @@ export default function HomePage() {
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <img src={t.host?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.host?.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host?.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
+                      <img src={t.host?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.host?.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host?.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
                       <span style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>{t.host?.name || "ArenaX"}</span>
                     </div>
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: t.status === "live" ? "var(--cyan)" : "var(--outline)" }}>
@@ -292,7 +292,7 @@ export default function HomePage() {
                   <Link href={`/clans/${c.id || c._id}`} style={{ textDecoration: "none" }}>
                     <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
                       <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "1rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>#{i + 1}</span>
-                      <img src={c.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Clan')}&background=bc13fe&color=fff`} alt={c.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />
+                      <img src={c.logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.name || 'Clan')}&background=bc13fe&color=fff`} alt={c.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.name}</div>
                         <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{(Array.isArray(c.members) ? c.members.length : Number(c.members || 0))}/{c.maxMembers} members</div>
