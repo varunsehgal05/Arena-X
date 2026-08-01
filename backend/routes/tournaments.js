@@ -139,6 +139,14 @@ router.get('/:id/lobby', protect, async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Lobby details are not set yet or tournament not found.' });
     }
 
+    const FIFTEEN_MINS = 15 * 60 * 1000;
+    const isWithin15Mins = tournament.startsAt && (Date.now() >= (new Date(tournament.startsAt).getTime() - FIFTEEN_MINS));
+    const isSentByAdmin = !!tournament.roomSentAt;
+    
+    if (!isWithin15Mins && !isSentByAdmin) {
+      return res.status(403).json({ success: false, message: 'Room details will be available 15 minutes before the tournament starts.' });
+    }
+
     const crypto = require('crypto');
     const ALGORITHM = 'aes-256-gcm';
     const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'arenax_encryption_key_32_bytes_long_change_me!';

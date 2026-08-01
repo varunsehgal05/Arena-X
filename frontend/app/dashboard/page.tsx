@@ -410,7 +410,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Main grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 24 }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
 
           {/* Left column */}
           <div>
