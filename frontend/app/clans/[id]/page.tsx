@@ -356,7 +356,7 @@ export default function ClanDetailPage() {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
+        <div className="responsive-sidebar-grid">
           {/* Main */}
           <div>
             {/* Hero */}
@@ -426,7 +426,7 @@ export default function ClanDetailPage() {
                   transition={{ duration: 0.15 }}
                 >
                   {/* Stats Cards */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 12, marginBottom: 20 }}>
+                  <div className="responsive-grid-3" style={{ marginBottom: 20 }}>
                     {[
                       { label: "WINS", value: wins, color: "#4ade80" },
                       { label: "LOSSES", value: losses, color: "#f87171" },
@@ -447,7 +447,7 @@ export default function ClanDetailPage() {
                       <Trophy size={18} color="var(--cyan)" /> Tournament Statistics
                     </h2>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+                    <div className="responsive-grid-2" style={{ marginBottom: 20 }}>
                       <div style={{ background: "rgba(255,255,255,0.02)", padding: 16, borderRadius: 8, border: "1px solid rgba(255,255,255,0.04)" }}>
                         <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em" }}>TOTAL PARTICIPATIONS</span>
                         <div style={{ fontFamily: "var(--font-headline)", fontSize: "1.8rem", fontWeight: 800, color: "#fff", marginTop: 4 }}>

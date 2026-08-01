@@ -737,3 +737,21 @@ html {
   .headline-lg { font-size: 1.4rem; }
   .btn-primary, .btn-ghost { padding: 10px 20px; font-size: 0.8rem; }
 }
+/* Responsive Grid Utilities */
+.responsive-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.responsive-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.responsive-sidebar-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+.responsive-sidebar-grid-left { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+
+@media (max-width: 1024px) {
+  .responsive-grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .responsive-sidebar-grid { grid-template-columns: 1fr 280px; gap: 16px; }
+  .responsive-sidebar-grid-left { grid-template-columns: 240px 1fr; gap: 16px; }
+}
+
+@media (max-width: 768px) {
+  .responsive-grid-2 { grid-template-columns: 1fr; }
+  .responsive-grid-3 { grid-template-columns: 1fr; }
+  .responsive-sidebar-grid { grid-template-columns: 1fr; }
+  .responsive-sidebar-grid-left { grid-template-columns: 1fr; }
+}

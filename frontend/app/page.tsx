@@ -235,7 +235,7 @@ export default function HomePage() {
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", background: "rgba(255,255,255,0.04)", padding: "2px 8px", borderRadius: 4 }}>{t.mode}</span>
                   </div>
                   <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.95rem", color: "#e2e2e2", marginBottom: 14 }}>{t.title}</h3>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+                  <div className="responsive-grid-3" style={{ marginBottom: 14 }}>
                     {[
                       { label: "PRIZE", val: formatINR(t.prizePool), col: "var(--cyan-glow)" },
                       { label: "ENTRY", val: t.entryFee === 0 ? "FREE" : formatINR(t.entryFee), col: t.entryFee === 0 ? "#4ade80" : "var(--purple-glow)" },
@@ -268,7 +268,7 @@ export default function HomePage() {
 
       {/* ── Top Clans + Top Players ── */}
       <section style={{ padding: "64px var(--margin-desktop)", background: "var(--surface-container-low)" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
+        <div className="responsive-grid-2" style={{ gap: 40 }}>
           {/* Clans */}
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
@@ -360,7 +360,7 @@ export default function HomePage() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.1 }}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}
+          className="responsive-grid-3"
         >
           {FEATURES.map((f) => (
             <motion.div

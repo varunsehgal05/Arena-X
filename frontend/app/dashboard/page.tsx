@@ -263,7 +263,7 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* 3 Clickable Stats Boxes (Box 4 is removed) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16, marginBottom: 32 }}>
+        <div className="responsive-grid-3" style={{ marginBottom: 32 }}>
           {/* Card 1: Tournament Wins */}
           <motion.div
             initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -751,7 +751,7 @@ export default function DashboardPage() {
             {/* Quick actions */}
             <div>
               <h2 className="headline-md" style={{ fontSize: "1rem", marginBottom: 12 }}>Quick Actions</h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div className="responsive-grid-2">
                 {[
                   { label: "Find Scrim", href: "/scrims", icon: Swords },
                   { label: "Wallet", href: "/wallet", icon: Wallet },
@@ -791,7 +791,7 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
+            <div className="responsive-grid-3" style={{ marginBottom: 20 }}>
               {[
                 { label: "Wins", value: winsCount, color: "#10b981" },
                 { label: "Losses", value: lossesCount, color: "#ef4444" },
