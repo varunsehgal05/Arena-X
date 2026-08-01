@@ -15,6 +15,8 @@ import {
   pageVariants,
   fadeUpVariants
 } from "@/lib/animations";
+import ClanChatRoom from "@/components/ClanChatRoom";
+
 
 import { DndContext, useDraggable, useDroppable } from "@dnd-kit/core";
 
@@ -106,7 +108,7 @@ export default function ClanDetailPage() {
     { interval: 30000 }
   );
 
-  const [activeTab, setActiveTab] = useState<"overview" | "lineups" | "history" | "logs">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "lineups" | "history" | "logs" | "chat">("overview");
   const [activeLineup, setActiveLineup] = useState(0);
 
   // Lineup and vice-leader management states
@@ -389,7 +391,8 @@ export default function ClanDetailPage() {
                 { id: "overview", label: "Overview" },
                 { id: "lineups", label: `Lineups (${(clan.lineups || []).length})` },
                 { id: "history", label: "History & Achievements" },
-                { id: "logs", label: "Clan Logs" }
+                { id: "logs", label: "Clan Logs" },
+                ...(isMember ? [{ id: "chat", label: "Clan Chat" }] : [])
               ].map(t => (
                 <button
                   key={t.id}
@@ -922,6 +925,18 @@ export default function ClanDetailPage() {
                       </div>
                     )}
                   </div>
+                </motion.div>
+              )}
+
+              {activeTab === "chat" && (
+                <motion.div
+                  key="chat"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <ClanChatRoom clanId={clan._id || clan.id} currentUserId={currentUserId} />
                 </motion.div>
               )}
             </AnimatePresence>
