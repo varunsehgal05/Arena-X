@@ -84,7 +84,7 @@ export default function CommunityDetailPage() {
   const posts = (apiPosts ?? []).map((p: any) => ({
     id: p._id || p.id,
     author: p.author?.name || "User",
-    avatar: p.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=User"",
+    avatar: p.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=User`,
     videoUrl: p.videoUrl || "",
     caption: p.caption || "",
     time: p.createdAt ? new Date(p.createdAt).toLocaleString() : "Recently",
