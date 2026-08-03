@@ -199,7 +199,7 @@ function SearchContent() {
 
               {item.type === "tournament" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={(item as any).logo || `https://api.dicebear.com/7.x/initials/svg?seed=T} alt={item.name} style={{ width: 48, height: 48, borderRadius: "8px", objectFit: "cover" }} />
+                  <img src={(item as any).logo || `https://api.dicebear.com/7.x/initials/svg?seed=T`} alt={item.name} style={{ width: 48, height: 48, borderRadius: "8px", objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ background: "rgba(255,215,0,0.12)", border: "1px solid rgba(255,215,0,0.3)", color: "#ffd700", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>TOURNAMENT</span>

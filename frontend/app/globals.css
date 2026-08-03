@@ -754,4 +754,23 @@ html {
   .responsive-grid-3 { grid-template-columns: 1fr; }
   .responsive-sidebar-grid { grid-template-columns: 1fr; }
   .responsive-sidebar-grid-left { grid-template-columns: 1fr; }
+
+  /* Mobile Sidebar styling */
+  .arena-sidebar {
+    position: fixed;
+    z-index: 9999;
+    left: -100%;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .arena-sidebar.mobile-open {
+    left: 0;
+  }
+  
+  /* Topbar should show hamburger if needed */
+  .mobile-menu-btn { display: flex !important; }
+  
+  /* Hide elements on mobile */
+  .desktop-only { display: none !important; }
 }
+
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }

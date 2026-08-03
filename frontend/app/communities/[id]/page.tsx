@@ -194,7 +194,7 @@ export default function CommunityDetailPage() {
     };
     return (
       <AppLayout>
-        <style>{`@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
+
         <div style={{ maxWidth: 900 }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
             <div style={{ ...skeletonPulse, width: 100, height: 14 }} />
