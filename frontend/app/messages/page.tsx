@@ -523,6 +523,7 @@ export default function MessagesPage() {
       if (channel && pusherInstance) {
         channel.unbind_all();
         pusherInstance.unsubscribe(`global-chat-${activeGlobalSlot}`);
+        pusherInstance.disconnect();
       }
     };
   }, [myId, sidebarTab, activeGlobalSlot]);
@@ -706,6 +707,7 @@ export default function MessagesPage() {
       if (channel && pusherInstance) {
         channel.unbind_all();
         pusherInstance.unsubscribe(`private-user-${myId}`);
+        pusherInstance.disconnect();
       }
     };
   }, [myId, activePartner, activeGroup, fetchPartners, fetchGroups, activeGroupCall]);

@@ -10,6 +10,7 @@ import { Trophy, Users, Clock, MessageSquare, Shield, ChevronRight, Zap, MapPin,
 import { useState, useEffect, useMemo } from "react";
 import { getUserId } from "@/lib/utils";
 import RecruitCreatorModal from "@/components/tournaments/RecruitCreatorModal";
+import { toast } from "sonner";
 
 function LobbyCountdown({ startsAt }: { startsAt: string }) {
   const [timeLeft, setTimeLeft] = useState("");
@@ -91,6 +92,12 @@ export default function TournamentDetailPage() {
     import("pusher-js").then(({ default: Pusher }) => {
       const pusher = new Pusher(pusherKey, {
         cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "ap2",
+        authEndpoint: `${process.env.NEXT_PUBLIC_API_URL || "https://arena-x-pn24.onrender.com/api"}/pusher/auth`,
+        auth: {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token") || ""}`
+          }
+        }
       });
 
       const channel = pusher.subscribe(`tournament-${tId}`);
@@ -101,12 +108,33 @@ export default function TournamentDetailPage() {
       channel.bind("tournament-updated", handleUpdate);
       channel.bind("bracket-updated", handleUpdate);
 
+      // Also subscribe to user's private channel for room code delivery
+      let privateChannel: any = null;
+      if (currentUser && (currentUser.id || currentUser._id)) {
+        const uid = currentUser.id || currentUser._id;
+        privateChannel = pusher.subscribe(`private-user-${uid}`);
+        privateChannel.bind("roomCodeReceived", (data: any) => {
+          if (data.tournamentId === tId) {
+            toast.success(`Room Code Received for ${data.title}!`, {
+              description: `Room ID: ${data.roomId} | Password: ${data.roomPassword}`,
+              duration: 10000,
+            });
+            refreshTournament(tId).catch(() => {}); // Refresh to show it in UI
+          }
+        });
+      }
+
       return () => {
         channel.unbind_all();
         pusher.unsubscribe(`tournament-${tId}`);
+        if (privateChannel && currentUser) {
+          privateChannel.unbind_all();
+          pusher.unsubscribe(`private-user-${currentUser.id || currentUser._id}`);
+        }
+        pusher.disconnect();
       };
     });
-  }, [params.id]);
+  }, [params.id, currentUser]);
 
   // All hooks must be declared before any early return (Rules of Hooks)
   const [isRegistered, setIsRegistered] = useState(() => {

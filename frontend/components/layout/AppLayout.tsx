@@ -92,12 +92,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       channel.bind("new-notification", () => {
         setHasNewNotification(true);
       });
+
+      channel.bind("force-logout", (data: any) => {
+        alert(data.reason || "Your session has been terminated by an administrator.");
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        window.location.href = "/auth";
+      });
     });
 
     return () => {
       if (channel && pusherInstance) {
         channel.unbind_all();
         pusherInstance.unsubscribe(`private-user-${myId}`);
+        pusherInstance.disconnect();
       }
     };
   }, [profile]);
