@@ -1,8 +1,10 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { Trophy, Swords, TrendingUp, Wallet, Bell, Users, ChevronRight, Zap, Star, X, AlertCircle } from "lucide-react";
+import { Trophy, Swords, TrendingUp, Wallet, Bell, Users, ChevronRight, Zap, Star, X, AlertCircle, Command, Keyboard } from "lucide-react";
 import Link from "next/link";
+import { useHotkeys } from "@/lib/useHotkeys";
 import AppLayout from "@/components/layout/AppLayout";
 import VirtualizedLeaderboard from "@/components/VirtualizedLeaderboard";
 import {
@@ -23,6 +25,8 @@ import { useLiveData } from "@/lib/useLiveData";
 import { avatarUrl, getUserId, isUserInTournamentTeams } from "@/lib/utils";
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
   const { data: userProfile, loading: profileLoading } = useLiveData(
     () => api.auth.getProfile(),
     { interval: 30000 }
@@ -142,6 +146,24 @@ export default function DashboardPage() {
     return regs.sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   }, [tournaments, scrims, userId, myClanId]);
 
+  // Keyboard shortcuts system
+  useHotkeys({
+    "t": () => {
+      router.push("/tournaments");
+    },
+    "c": () => {
+      router.push("/clans");
+    },
+    "/": (e) => {
+      if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault();
+        router.push("/search");
+      }
+    },
+    "?": () => {
+      setHelpModalOpen(true);
+    },
+  }, !!userProfile);
   const earningsList = useMemo(() => {
     return (
     <AppLayout>
@@ -716,6 +738,104 @@ export default function DashboardPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Help Modal */}
+      <AnimatePresence>
+        {helpModalOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0" onClick={() => setHelpModalOpen(false)}></div>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-surface-card border-t-2 border-primary-container w-full max-w-2xl relative z-10">
+              <div className="flex justify-between items-center p-6 border-b border-white/10">
+                <div>
+                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Keyboard Shortcuts</div>
+                  <div className="text-[10px] uppercase tracking-widest text-primary-container">Quick Reference</div>
+                </div>
+                <button onClick={() => setHelpModalOpen(false)} className="text-on-surface hover:text-white transition-colors"><X size={20} /></button>
+              </div>
+              <div className="p-6">
+                <div className="space-y-4 text-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+                      T
+                    </span>
+                    <span>Go to Tournaments</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+                      C
+                    </span>
+                    <span>Go to Clans</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+                      /
+                    </span>
+                    <span>Search</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+                      ?
+                    </span>
+                    <span>Show this help</span>
+                  </div>
+                </div>
+                <div className="mt-6 text-center">
+                  <button
+                    onClick={() => setHelpModalOpen(false)}
+                    className="btn-primary w-full py-2 text-xs font-bold uppercase tracking-widest"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
-}
+
+  // Help modal content
+  const helpContent = (
+    <div className="p-6">
+      <h3 className="font-headline-lg text-[24px] uppercase text-white m-0 mb-4">
+        Keyboard Shortcuts
+      </h3>
+      <div className="space-y-4 text-sm">
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+            T
+          </span>
+          <span>Go to Tournaments</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+            C
+          </span>
+          <span>Go to Clans</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+            /
+          </span>
+          <span>Search</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
+            ?
+          </span>
+          <span>Show this help</span>
+        </div>
+      </div>
+      <div className="mt-6 text-center">
+        <button
+          onClick={() => setHelpModalOpen(false)}
+          className="btn-primary w-full py-2 text-xs font-bold uppercase tracking-widest"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+
+  return (

@@ -341,7 +341,7 @@ export const api = {
 
   wallet: {
     getBalance: async () => {
-      const res = await apiFetch<{ balance: number; transactions?: any[]; paymentRequests?: any[] }>("/users/wallet", { method: "GET" });
+      const res = await apiFetch<{ balance: number; transactions?: any[]; paymentRequests?: any[] }>("/wallet", { method: "GET" });
       return {
         balance: res.balance ?? 0,
         transactions: res.transactions ?? [],
@@ -349,29 +349,29 @@ export const api = {
       };
     },
     requestDeposit: (amount: number) =>
-      apiFetch<any>("/users/wallet/deposit", {
+      apiFetch<any>("/wallet/deposit", {
         method: "POST",
         body: JSON.stringify({ amount }),
       }),
     confirmDeposit: (requestId: string, data: { upiId: string; screenshot: string }) =>
-      apiFetch<any>("/users/wallet/deposit/confirm", {
+      apiFetch<any>("/wallet/deposit/confirm", {
         method: "POST",
         body: JSON.stringify({ requestId, ...data }),
       }),
     withdraw: (data: { amount: number; bankName?: string; accountNumber?: string; ifscCode?: string; accountHolder?: string; upiId?: string }) =>
-      apiFetch<any>("/users/wallet/withdraw", {
+      apiFetch<any>("/wallet/withdraw", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     getBankDetails: () =>
-      apiFetch<any>("/users/wallet/bank-details", { method: "GET" }),
+      apiFetch<any>("/wallet/bank-details", { method: "GET" }),
     saveBankDetails: (details: Record<string, string>) =>
-      apiFetch<any>("/users/wallet/bank-details", {
+      apiFetch<any>("/wallet/bank-details", {
         method: "POST",
         body: JSON.stringify(details),
       }),
     deposit: (amount: number) =>
-      apiFetch<any>("/users/wallet/deposit", {
+      apiFetch<any>("/wallet/deposit", {
         method: "POST",
         body: JSON.stringify({ amount }),
       }),

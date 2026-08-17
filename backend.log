@@ -7,24 +7,6 @@
 [33m[nodemon] watching path(s): *.*[39m
 [33m[nodemon] watching extensions: js,mjs,cjs,json[39m
 [32m[nodemon] starting `node server.js`[39m
-◇ injected env (29) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
-◇ injected env (1) from ..\.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (29) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (1) from ..\.env // tip: ⌁ auth for agents [www.vestauth.com]
 ✅ Environment variables validated successfully
-[WARN] Firebase Admin environment variables missing. Falling back to Mock verification mode.
-Redis OTP Manager Error: ConnectionTimeoutError: Connection timeout
-    at TLSSocket.onTimeout (C:\Users\Varun\Downloads\Arena-X\node_modules\[4m@redis\client[24m\dist\lib\client\socket.js:246:46)
-[90m    at Object.onceWrapper (node:events:630:28)[39m
-[90m    at TLSSocket.emit (node:events:509:28)[39m
-[90m    at Socket._onTimeout (node:net:611:8)[39m
-[90m    at listOnTimeout (node:internal/timers:605:17)[39m
-[90m    at process.processTimers (node:internal/timers:541:7)[39m
-Redis Rate Limiter Error: ConnectionTimeoutError: Connection timeout
-    at TLSSocket.onTimeout (C:\Users\Varun\Downloads\Arena-X\node_modules\[4m@redis\client[24m\dist\lib\client\socket.js:246:46)
-[90m    at Object.onceWrapper (node:events:630:28)[39m
-[90m    at TLSSocket.emit (node:events:509:28)[39m
-[90m    at Socket._onTimeout (node:net:611:8)[39m
-[90m    at listOnTimeout (node:internal/timers:605:17)[39m
-[90m    at process.processTimers (node:internal/timers:541:7)[39m
-Redis Connection Error: Connection timeout
-❌ MongoDB connection failed: querySrv ECONNREFUSED _mongodb._tcp.arena-x.zne7hfh.mongodb.net
-[31m[nodemon] app crashed - waiting for file changes before starting...[39m
