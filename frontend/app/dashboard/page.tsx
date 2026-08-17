@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -27,10 +28,14 @@ import { avatarUrl, getUserId, isUserInTournamentTeams } from "@/lib/utils";
 export default function DashboardPage() {
   const router = useRouter();
   const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [winsModalOpen, setWinsModalOpen] = useState(false);
+  const [earningsModalOpen, setEarningsModalOpen] = useState(false);
+  const [playedModalOpen, setPlayedModalOpen] = useState(false);
   const { data: userProfile, loading: profileLoading } = useLiveData(
     () => api.auth.getProfile(),
     { interval: 30000 }
   );
+  const user = userProfile || {};
   const { data: tournaments = [] } = useLiveData(
     () => api.tournaments.getAll(),
     { interval: 30000 }
@@ -165,6 +170,22 @@ export default function DashboardPage() {
     },
   }, !!userProfile);
 
+  const handleCancelRegistration = async (r: any) => {
+    if (confirm(`Abort booking for ${r.title}?`)) {
+      try {
+        if (r.type === "scrim") {
+          await api.scrims.decline(r.id);
+        } else {
+          await api.tournaments.leave(r.id);
+        }
+      } catch (err: any) {
+        alert(err.message || "Failed to abort booking");
+      }
+    }
+  };
+
+  const unread = useMemo(() => (notifications ?? []).filter((n: any) => !n.read), [notifications]);
+
   const earningsList = useMemo(() => {
     return (userProfile?.earningsBreakdown || []).map((e: any) => ({
       tournament: e.title || "Tournament Prize",
@@ -172,6 +193,15 @@ export default function DashboardPage() {
       date: new Date(e.date || Date.now()).toLocaleDateString(),
     }));
   }, [userProfile]);
+
+  const playedList = useMemo(() => {
+    return (tournaments || []).filter((t: any) => isUserInTournamentTeams(t.teams || [], userId)).map((t: any) => ({
+      name: t.title,
+      game: t.game,
+      rank: t.status === "live" ? "Live" : "Completed",
+      date: new Date(t.startsAt || Date.now()).toLocaleDateString(),
+    }));
+  }, [tournaments, userId]);
 
   return (
     <AppLayout>
@@ -426,8 +456,8 @@ export default function DashboardPage() {
               </div>
               
               <div className="flex flex-col gap-4">
-                {myTournaments.map((t, i) => (
-                  <motion.div key={t.id} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
+                {(tournaments ?? []).slice(0, 5).map((t: any, i: number) => (
+                  <motion.div key={t.id || t._id || i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
                     <Link href={`/tournaments/${t.id}`}>
                       <div className="bg-surface-container border border-white/20 hover:border-primary-container transition-colors p-5 flex justify-between items-center group">
                         <div className="flex items-center gap-6">

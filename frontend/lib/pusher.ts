@@ -29,3 +29,15 @@ export const triggerPusherEvent = async (channel: string, event: string, data: a
     console.log(`[Pusher Mock Frontend] Channel: ${channel}, Event: ${event}, Data:`, data);
   }
 };
+
+import PusherClient from "pusher-js";
+
+export const pusherClient = typeof window !== "undefined" && process.env.NEXT_PUBLIC_PUSHER_KEY
+  ? new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "ap2",
+    })
+  : ({
+      subscribe: () => ({ bind: () => {}, unbind_all: () => {} }),
+      unsubscribe: () => {},
+    } as any);
+

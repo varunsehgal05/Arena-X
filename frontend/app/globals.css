@@ -11,26 +11,27 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: #131313;
-  --color-foreground: #e5e2e1;
-  --color-primary: #ffb693;
-  --color-primary-container: #5cdda5;
-  --color-on-primary-container: #572000;
-  --color-secondary: #c6c6c7;
-  --color-secondary-container: #454747;
-  --color-tertiary: #5cdda5;
-  --color-tertiary-container: #1cae7a;
+  --color-background: #0b0e14;
+  --color-foreground: #e2e8f0;
+  --color-primary: #00f0ff;
+  --color-primary-container: #008899;
+  --color-on-primary-container: #002233;
+  --color-secondary: #ff0055;
+  --color-secondary-container: #88002a;
+  --color-tertiary: #00ff88;
+  --color-tertiary-container: #008844;
   --color-on-tertiary-fixed: #002113;
-  --color-error: #ffb4ab;
-  --color-surface: #131313;
-  --color-on-surface: #e5e2e1;
-  --color-on-surface-variant: #e2bfb0;
-  --color-surface-container: #201f1f;
-  --color-surface-container-high: #2a2a2a;
-  --color-surface-card: #121212;
-  --color-surface-card-hover: #1a1a1a;
-  --color-border-subtle: rgba(255, 255, 255, 0.1);
-  --color-glow-orange: rgba(255, 107, 0, 0.6);
+  --color-error: #ff4d4d;
+  --color-surface: #0b0e14;
+  --color-on-surface: #e2e8f0;
+  --color-on-surface-variant: #94a3b8;
+  --color-surface-container: #141821;
+  --color-surface-container-high: #1e2430;
+  --color-surface-card: rgba(20, 24, 33, 0.85);
+  --color-surface-card-hover: rgba(30, 36, 48, 0.95);
+  --color-border-subtle: rgba(0, 240, 255, 0.15);
+  --color-glow-cyan: rgba(0, 240, 255, 0.5);
+  --color-glow-rose: rgba(255, 0, 85, 0.5);
 
   --font-sans: var(--font-body);
   --font-mono: var(--font-data);
@@ -41,32 +42,33 @@
   --font-body:     'Geist', 'Inter', system-ui, sans-serif;
   --font-data:     'JetBrains Mono', monospace;
 
-  /* Legacy aliases for existing components */
-  --surface-base: #131313;
-  --surface-dim: #121212;
-  --outline: #a98a7d;
-  --outline-variant: rgba(255, 255, 255, 0.1);
-  --accent-cyan: #5cdda5;
-  --accent-white: #e5e2e1;
-  --accent-black: #131313;
+  /* Tactical Esports HUD Theme Tokens */
+  --surface-base: #0b0e14;
+  --surface-dim: #10141d;
+  --outline: #00f0ff;
+  --outline-variant: rgba(0, 240, 255, 0.15);
+  --accent-cyan: #00f0ff;
+  --accent-rose: #ff0055;
+  --accent-emerald: #00ff88;
+  --accent-white: #f8fafc;
+  --accent-black: #05070a;
   
   --background: var(--surface-base);
   --foreground: var(--accent-white);
   --card: var(--surface-dim);
   --card-foreground: var(--accent-white);
   --primary: var(--accent-cyan);
-  --primary-foreground: #002113; 
+  --primary-foreground: #001520; 
   --secondary: var(--color-surface-container);
   --secondary-foreground: var(--accent-white);
   --muted: var(--color-surface-container);
-  --muted-foreground: var(--outline);
+  --muted-foreground: #94a3b8;
   --border: var(--outline-variant);
-  --radius: 0.25rem;
+  --radius: 0.375rem;
 
-  --sidebar: var(--surface-base);
-
-  --sidebar-border: var(--outline-variant);
-  --sidebar-foreground: var(--on-surface-variant);
+  --sidebar: #0e111a;
+  --sidebar-border: rgba(0, 240, 255, 0.12);
+  --sidebar-foreground: #94a3b8;
 }
 
 html {

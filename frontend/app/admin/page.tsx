@@ -209,9 +209,6 @@ export default function AdminPage() {
     return () => clearTimeout(timer);
   }, [sendMoneyQuery]);
 
-  const reports = reportsData ?? [];
-  const clans = clansData ?? [];
-
   const platformStats = useMemo(() => {
     const list = [
       { label: "Active Users", val: stats?.activeUsers?.toLocaleString?.() ?? stats?.activeUsers ?? "—", icon: Users, col: "var(--cyan)" },

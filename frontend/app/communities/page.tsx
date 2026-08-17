@@ -27,10 +27,12 @@ export default function CommunitiesPage() {
     const nameStr = c.name || "";
     const descStr = c.desc || c.description || "";
     const catStr = c.category || "";
+    const gameStr = c.game || c.gameTitle || "";
     const matchSearch = nameStr.toLowerCase().includes(search.toLowerCase()) || 
                         descStr.toLowerCase().includes(search.toLowerCase()) || 
                         catStr.toLowerCase().includes(search.toLowerCase());
-    return matchSearch;
+    const matchGame = selectedGame === "All" || gameStr.toUpperCase() === selectedGame.toUpperCase();
+    return matchSearch && matchGame;
   });
 
   return (
@@ -67,6 +69,28 @@ export default function CommunitiesPage() {
               }}
             />
           </div>
+          <select
+            value={selectedGame}
+            onChange={e => setSelectedGame(e.target.value)}
+            style={{
+              background: "var(--surface-container)",
+              border: "1px solid rgba(0, 240, 255, 0.2)",
+              borderRadius: 8,
+              padding: "10px 14px",
+              color: "var(--on-surface)",
+              fontFamily: "var(--font-body)",
+              fontSize: "0.875rem",
+              outline: "none",
+              cursor: "pointer"
+            }}
+          >
+            <option value="All">ALL GAMES</option>
+            <option value="CODM">CODM</option>
+            <option value="VALORANT">VALORANT</option>
+            <option value="PUBGM">PUBGM</option>
+            <option value="BGMI">BGMI</option>
+            <option value="FREEFIRE">FREEFIRE</option>
+          </select>
           {user?.isCreator && (
             <Link href="/communities/create" className="btn-primary" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8, padding: "10px 16px" }}>
               <Plus size={16} /> Create Community

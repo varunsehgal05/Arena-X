@@ -83,4 +83,10 @@ function SkeletonRectangle({ className, width = "100%", height = "1rem", ...prop
   );
 }
 
+Skeleton.text = SkeletonText;
+Skeleton.circle = SkeletonCircle;
+Skeleton.square = SkeletonSquare;
+Skeleton.rectangle = SkeletonRectangle;
+
 export { Skeleton, SkeletonText, SkeletonCircle, SkeletonSquare, SkeletonRectangle };
+
