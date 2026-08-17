@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Trophy, Swords, TrendingUp, Wallet, Bell, Users, ChevronRight, Zap, Star, X, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import VirtualizedLeaderboard from "@/components/VirtualizedLeaderboard";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -437,53 +438,13 @@ export default function DashboardPage() {
                   Full Board <ChevronRight size={14} />
                 </Link>
               </div>
-              <div className="glass-card overflow-hidden">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-black/50 border-b border-white/10 uppercase tracking-widest text-[10px] text-on-surface">
-                    <tr>
-                      <th className="p-4 font-bold">Rank</th>
-                      <th className="p-4 font-bold">Competitor</th>
-                      <th className="p-4 font-bold">Tag</th>
-                      <th className="p-4 font-bold">Points</th>
-                      <th className="p-4 font-bold">Record</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {((leaderboard ?? []).slice(0, 5)).map((item: any, idx: number) => {
-                      const userObj = item.user || {};
-                      const clan = userObj.clan || {};
-                      const rank = idx + 1;
-                      const wins = item.wins ?? userObj.stats?.wins ?? 0;
-                      const losses = item.losses ?? userObj.stats?.losses ?? 0;
-                      
-                      const name = clan.name || userObj.name || userObj.username || "Player";
-                      const tag = clan.tag || userObj.tag || "";
-                      const logo = clan.logo || userObj.avatar || "";
-                      const isMyTeam = myClanId && getUserId(clan) === myClanId;
-                      const imgSrc = logo.startsWith("http") ? logo : avatarUrl(logo || name, isMyTeam ? "5cdda5" : "ffffff", 24);
-
-                      return (
-                        <tr key={rank} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${isMyTeam ? 'bg-primary-container/10 border-l-2 border-primary-container' : ''}`}>
-                          <td className="p-4">
-                            <span className={`font-stats-number text-lg ${rank === 1 ? 'text-[#FFD700]' : rank === 2 ? 'text-[#C0C0C0]' : rank === 3 ? 'text-[#CD7F32]' : 'text-on-surface'}`}>
-                              0{rank}
-                            </span>
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center gap-3">
-                              <img src={imgSrc} alt={name} className="w-6 h-6 border border-white/20" />
-                              <span className={`font-bold uppercase ${isMyTeam ? 'text-primary-container' : 'text-white'}`}>{name}</span>
-                            </div>
-                          </td>
-                          <td className="p-4 text-xs font-bold uppercase tracking-widest text-on-surface">{tag || '---'}</td>
-                          <td className="p-4 font-stats-number text-lg text-primary-container">{Number(item.points ?? 0).toLocaleString("en-IN")}</td>
-                          <td className="p-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant">{wins}W / {losses}L</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <VirtualizedLeaderboard
+                leaderboard={leaderboard}
+                myClanId={myClanId}
+                getUserId={getUserId}
+                avatarUrl={avatarUrl}
+                maxRows={5}
+              />
             </section>
 
           </div>
