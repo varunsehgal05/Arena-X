@@ -35,31 +35,30 @@ import { useLiveData } from "@/lib/useLiveData";
 import Unauthorized from "@/components/ui/Unauthorized";
 
 export default function AdminPage() {
-    if (typeof window !== 'undefined') window.confirm = () => true;
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isUnauthorized, setIsUnauthorized] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    const local = localStorage.getItem("user");
-    if (local) {
-      const user = JSON.parse(local);
-      if (user.role !== "admin" && user.role !== "sub_admin" && user.role !== "owner") {
-        setIsUnauthorized(true);
+    try {
+      const local = localStorage.getItem("user");
+      if (local) {
+        const user = JSON.parse(local);
+        if (user.role !== "admin" && user.role !== "sub_admin" && user.role !== "owner") {
+          setIsUnauthorized(true);
+        } else {
+          setCurrentUser(user);
+        }
       } else {
-        setCurrentUser(user);
+        router.push("/auth");
       }
-    } else {
-      router.push("/login");
+    } catch (e) {
+      router.push("/auth");
     }
   }, [router]);
 
-  if (isUnauthorized) return <Unauthorized title="Admin Access Required" message="You need administrator privileges to view this page." />;
-  if (!currentUser) return null;
-
   const { data: stats, loading: statsLoading, refresh: refreshStats } = useLiveData(
     () => api.admin.getStats(),
-    
     { interval: 30000 }
   );
   const { data: reportsData, refresh: refreshReports } = useLiveData(
@@ -111,16 +110,18 @@ export default function AdminPage() {
     { interval: 30000 }
   );
 
-  const tournaments = tournamentsData ?? [];
-  const pendingTournaments = pendingTournamentsData ?? [];
-  const allClans = allClansData ?? [];
-  const payments = paymentsData ?? [];
-  const appliedCreators = appliedCreatorsData ?? [];
-  const violations = violationsData ?? [];
-  const allUsers = allUsersData ?? [];
-  const communityPosts = communityPostsData ?? [];
-  const clips = clipsData ?? [];
-  const auditLogs = auditLogsData ?? [];
+  const tournaments = Array.isArray(tournamentsData) ? tournamentsData : [];
+  const pendingTournaments = Array.isArray(pendingTournamentsData) ? pendingTournamentsData : [];
+  const allClans = Array.isArray(allClansData) ? allClansData : [];
+  const payments = Array.isArray(paymentsData) ? paymentsData : [];
+  const appliedCreators = Array.isArray(appliedCreatorsData) ? appliedCreatorsData : [];
+  const violations = Array.isArray(violationsData) ? violationsData : [];
+  const allUsers = Array.isArray(allUsersData) ? allUsersData : [];
+  const communityPosts = Array.isArray(communityPostsData) ? communityPostsData : [];
+  const clips = Array.isArray(clipsData) ? clipsData : [];
+  const auditLogs = Array.isArray(auditLogsData) ? auditLogsData : [];
+  const reports = Array.isArray(reportsData) ? reportsData : [];
+  const clans = Array.isArray(clansData) ? clansData : [];
 
   const handleActionTournament = async (id: string, action: "approve" | "reject") => {
     if (confirm(`Are you sure you want to ${action} this tournament?`)) {
@@ -473,6 +474,9 @@ export default function AdminPage() {
     outline: "none",
     transition: "all 0.2s"
   };
+
+  if (isUnauthorized) return <Unauthorized title="Admin Access Required" message="You need administrator privileges to view this page." />;
+  if (!currentUser) return null;
 
   return (
     <AppLayout>
