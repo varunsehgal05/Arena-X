@@ -36,6 +36,10 @@ const config: Config = {
         accent: {
           DEFAULT: "var(--accent)",
           foreground: "var(--accent-foreground)",
+          cyan: "var(--accent-cyan)",
+          orange: "var(--accent-orange)",
+          white: "var(--accent-white)",
+          black: "var(--accent-black)",
         },
         popover: {
           DEFAULT: "var(--popover)",
@@ -48,8 +52,6 @@ const config: Config = {
         border: "var(--border)",
         input: "var(--input)",
         ring: "var(--ring)",
-
-        // Arena-X specific color tokens
         surface: {
           base: "var(--surface-base)",
           dim: "var(--surface-dim)",
@@ -58,12 +60,6 @@ const config: Config = {
           containerHigh: "var(--surface-container-high)",
           card: "var(--surface-card)",
           cardHover: "var(--surface-card-hover)",
-        },
-        accent: {
-          cyan: "var(--accent-cyan)",
-          orange: "var(--accent-orange)",
-          white: "var(--accent-white)",
-          black: "var(--accent-black)",
         },
         outline: {
           DEFAULT: "var(--outline)",
