@@ -1560,7 +1560,7 @@ export default function TournamentDetailPage() {
                     color: "#ef4444",
                     textAlign: "center"
                   }}>
-                    You must verify both your email and phone in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can send messages.
+                    You must verify your email in your <Link href="/profile" style={{ color: "var(--cyan)", textDecoration: "underline" }}>Profile</Link> before you can send messages.
                   </div>
                 ) : (
                   <div style={{ display: "flex", gap: 8 }}>

@@ -1,8 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { cn } from "@/lib/utils";
 
 function Skeleton({
   className,
@@ -19,15 +18,13 @@ function Skeleton({
     >
       {children}
     </div>
-  )
+  );
 }
 
-Skeleton.text = ({ className, width = "full", height = "0.5rem", ...props }: {
-  className?: string
-  width?: string
-  height?: string
-  ...props: React.ComponentProps<"div">
-}) => {
+function SkeletonText({ className, width = "full", height = "0.5rem", ...props }: React.ComponentProps<"div"> & {
+  width?: string;
+  height?: string;
+}) {
   return (
     <Skeleton
       className={cn(
@@ -37,14 +34,12 @@ Skeleton.text = ({ className, width = "full", height = "0.5rem", ...props }: {
       style={{ height, width }}
       {...props}
     />
-  )
+  );
 }
 
-Skeleton.circle = ({ className, size = "1rem", ...props }: {
-  className?: string
-  size?: string
-  ...props: React.ComponentProps<"div">
-}) => {
+function SkeletonCircle({ className, size = "1rem", ...props }: React.ComponentProps<"div"> & {
+  size?: string;
+}) {
   return (
     <Skeleton
       className={cn(
@@ -54,14 +49,12 @@ Skeleton.circle = ({ className, size = "1rem", ...props }: {
       style={{ height: size, width: size }}
       {...props}
     />
-  )
+  );
 }
 
-Skeleton.square = ({ className, size = "1rem", ...props }: {
-  className?: string
-  size?: string
-  ...props: React.ComponentProps<"div">
-}) => {
+function SkeletonSquare({ className, size = "1rem", ...props }: React.ComponentProps<"div"> & {
+  size?: string;
+}) {
   return (
     <Skeleton
       className={cn(
@@ -71,15 +64,13 @@ Skeleton.square = ({ className, size = "1rem", ...props }: {
       style={{ height: size, width: size }}
       {...props}
     />
-  )
+  );
 }
 
-Skeleton.rectangle = ({ className, width = "100%", height = "1rem", ...props }: {
-  className?: string
-  width?: string
-  height?: string
-  ...props: React.ComponentProps<"div">
-}) => {
+function SkeletonRectangle({ className, width = "100%", height = "1rem", ...props }: React.ComponentProps<"div"> & {
+  width?: string;
+  height?: string;
+}) {
   return (
     <Skeleton
       className={cn(
@@ -89,7 +80,7 @@ Skeleton.rectangle = ({ className, width = "100%", height = "1rem", ...props }: 
       style={{ height, width }}
       {...props}
     />
-  )
+  );
 }
 
-export { Skeleton }
+export { Skeleton, SkeletonText, SkeletonCircle, SkeletonSquare, SkeletonRectangle };

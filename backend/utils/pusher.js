@@ -30,5 +30,8 @@ module.exports = {
       console.log(`[Pusher Mock] Channel: ${channel}, Event: ${event}, Data:`, data);
     }
   },
+  invalidateDM: async () => {},
+  invalidateClan: async () => {},
+  invalidateGlobal: async () => {},
   pusher
 };

@@ -35,7 +35,7 @@ function ModalOverlay({
         className
       )}
       {...props}
-    )
+    />
   )
 }
 

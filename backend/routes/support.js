@@ -44,4 +44,16 @@ router.post('/', async (req, res) => {
   }
 });
 
+// GET /api/support
+router.get('/', async (req, res) => {
+  res.json({
+    success: true,
+    faqs: [
+      { q: "How do I register for a tournament?", a: "Navigate to Tournaments, select an open event, and click Register." },
+      { q: "How are leaderboard points calculated?", a: "Points are awarded based on tournament placement, wins, and active play." }
+    ],
+    status: "Support services online"
+  });
+});
+
 module.exports = router;

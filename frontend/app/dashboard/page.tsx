@@ -164,15 +164,23 @@ export default function DashboardPage() {
       setHelpModalOpen(true);
     },
   }, !!userProfile);
+
   const earningsList = useMemo(() => {
-    return (
+    return (userProfile?.earningsBreakdown || []).map((e: any) => ({
+      tournament: e.title || "Tournament Prize",
+      prize: e.prize || 0,
+      date: new Date(e.date || Date.now()).toLocaleDateString(),
+    }));
+  }, [userProfile]);
+
+  return (
     <AppLayout>
       <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 24px" }}>
         
         {/* Ticker Banner */}
         <div className="flex items-center gap-4 mb-8">
           <span className="bg-primary-container text-on-tertiary-fixed text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest">
-            > SYSTEM_STATUS: ONLINE
+            &gt; SYSTEM_STATUS: ONLINE
           </span>
           <div className="flex items-center gap-6 overflow-hidden">
             <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
@@ -747,7 +755,7 @@ export default function DashboardPage() {
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-surface-card border-t-2 border-primary-container w-full max-w-2xl relative z-10">
               <div className="flex justify-between items-center p-6 border-b border-white/10">
                 <div>
-                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Keyboard Shortcuts</div>
+                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Keyboard Shortcuts</h3>
                   <div className="text-[10px] uppercase tracking-widest text-primary-container">Quick Reference</div>
                 </div>
                 <button onClick={() => setHelpModalOpen(false)} className="text-on-surface hover:text-white transition-colors"><X size={20} /></button>
@@ -794,48 +802,4 @@ export default function DashboardPage() {
       </AnimatePresence>
     </AppLayout>
   );
-
-  // Help modal content
-  const helpContent = (
-    <div className="p-6">
-      <h3 className="font-headline-lg text-[24px] uppercase text-white m-0 mb-4">
-        Keyboard Shortcuts
-      </h3>
-      <div className="space-y-4 text-sm">
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
-            T
-          </span>
-          <span>Go to Tournaments</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
-            C
-          </span>
-          <span>Go to Clans</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
-            /
-          </span>
-          <span>Search</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-full text-white">
-            ?
-          </span>
-          <span>Show this help</span>
-        </div>
-      </div>
-      <div className="mt-6 text-center">
-        <button
-          onClick={() => setHelpModalOpen(false)}
-          className="btn-primary w-full py-2 text-xs font-bold uppercase tracking-widest"
-        >
-          Close
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
+}

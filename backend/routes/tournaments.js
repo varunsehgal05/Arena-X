@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize, requireVerification } = require('../middleware/auth');
+const { protect, authorize, requireVerification, optionalProtect } = require('../middleware/auth');
 const { 
   getTournaments, 
   getTournament, 
@@ -16,9 +16,9 @@ const {
   rejectCommentaryBooking
 } = require('../controllers/tournamentController');
 
-router.get('/', protect, getTournaments);
+router.get('/', optionalProtect, getTournaments);
 router.get('/creator/my-bookings', protect, getMyCommentaryBookings);
-router.get('/:id', protect, getTournament);
+router.get('/:id', optionalProtect, getTournament);
 router.post('/', protect, authorize('host', 'admin'), createTournament);
 router.post('/:id/join', protect, requireVerification, joinTournament);
 router.post('/:id/leave', protect, leaveTournament);

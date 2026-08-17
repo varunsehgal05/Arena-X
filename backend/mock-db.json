@@ -249,6 +249,64 @@
       "id": "ebbb4728682f73ef977e7ae9",
       "tag": "#M4DEBN",
       "updatedAt": "2026-07-28T15:28:48.057Z"
+    },
+    {
+      "name": "Test User",
+      "username": "testuser123",
+      "email": "testuser123@e2e.com",
+      "password": "$2b$10$z7HNA/4g1Q7FLMMbsSPGb.nphd.L.ftriSzgpEBLksG2aWlZHvWsC",
+      "isPhoneVerified": false,
+      "isEmailVerified": true,
+      "lastIp": "127.0.0.1",
+      "requiresKyc": false,
+      "isHighRisk": false,
+      "_id": "7edbaa6cb96801043276ac57",
+      "createdAt": "2026-08-17T20:37:32.042Z",
+      "role": "player",
+      "avatar": "",
+      "region": "IN",
+      "status": "online",
+      "codm": {
+        "linked": false
+      },
+      "clan": null,
+      "isCreator": false,
+      "level": 1,
+      "xp": 0,
+      "reputation": 50,
+      "stats": {
+        "wins": 0,
+        "losses": 0,
+        "tournaments": 0,
+        "earnings": 0
+      },
+      "conductRecord": {
+        "teamsLeft": 0,
+        "teamsLeftHistory": [],
+        "bansReceived": 0,
+        "reportsAgainst": 0,
+        "tournamentsForfeited": 0,
+        "warnings": 0
+      },
+      "walletBalance": 0,
+      "verified": false,
+      "banned": false,
+      "twoFactorEnabled": false,
+      "loginAttempts": 0,
+      "creatorStatus": "none",
+      "creatorMoneyApproved": false,
+      "pfpApprovalStatus": "approved",
+      "followers": [],
+      "following": [],
+      "achievements": [],
+      "games": [],
+      "blockedUsers": [],
+      "acceptedChats": [],
+      "ignoredChats": [],
+      "callPrivacy": "everyone",
+      "id": "7edbaa6cb96801043276ac57",
+      "tag": "#LES4DZ",
+      "updatedAt": "2026-08-17T20:37:40.984Z"
     }
   ],
   "clans": [
@@ -473,6 +531,26 @@
       "isRevoked": false,
       "id": "30cc0cb2df358a2328a74451",
       "updatedAt": "2026-07-28T15:47:18.752Z"
+    },
+    {
+      "token": "c61ad37cc6c4797e10b3f9ad19468549524ea0c8e89a4f4895b7a5bbb6156647491e6f2865858b04",
+      "user": "7edbaa6cb96801043276ac57",
+      "expiresAt": "2026-08-24T20:37:32.153Z",
+      "_id": "a3c9d44743e4d8c9bd73b197",
+      "createdAt": "2026-08-17T20:37:32.153Z",
+      "isRevoked": false,
+      "id": "a3c9d44743e4d8c9bd73b197",
+      "updatedAt": "2026-08-17T20:37:32.154Z"
+    },
+    {
+      "token": "67b65aa0829f4cfbcd1a1f570bff2d7f9e06163fca8877f39237c42395ffced499bc1c813f0710ad",
+      "user": "7edbaa6cb96801043276ac57",
+      "expiresAt": "2026-08-24T20:37:41.026Z",
+      "_id": "6b428eb3fe9fca56505651f5",
+      "createdAt": "2026-08-17T20:37:41.026Z",
+      "isRevoked": false,
+      "id": "6b428eb3fe9fca56505651f5",
+      "updatedAt": "2026-08-17T20:37:41.026Z"
     }
   ]
 }
