@@ -1,0 +1,523 @@
+# Arena-X API Route Documentation
+**Analysis type:** Static code analysis only — not live-tested
+
+## Middleware
+### `backend/middleware/auth.js`
+- **`protect`**: Validates Bearer JWT, checks token blacklist, fetches user from PostgreSQL (fallback to MongoDB). Sets `req.user` if valid. Rejects if user is banned.
+- **`authorize(...roles)`**: Checks if `req.user.role` is in the allowed roles list.
+- **`requireVerification`**: Ensures `req.user.isEmailVerified` is true.
+
+---
+
+## Backend API Routes (`backend/routes/`)
+
+### `auth.js` (Base: `/api/auth`)
+- **POST `/api/auth/register`**
+  - **Auth required:** No
+  - **Description:** Register new user
+- **POST `/api/auth/register/send-otp`** / **POST `/api/auth/register/send-email-otp`**
+  - **Auth required:** No
+  - **Description:** Send OTP to email during registration
+- **POST `/api/auth/register/send-mobile-otp`** / **POST `/api/auth/register/send-phone-otp`**
+  - **Auth required:** No
+  - **Description:** Send OTP to phone during registration
+- **POST `/api/auth/login`**
+  - **Auth required:** No
+  - **Description:** Login user with credentials
+- **POST `/api/auth/google`**
+  - **Auth required:** No
+  - **Description:** Login or register with Google OAuth
+- **POST `/api/auth/verify-2fa`**
+  - **Auth required:** No
+  - **Description:** Verify 2-Factor Authentication code
+- **POST `/api/auth/logout`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Logout user (blacklists token)
+- **POST `/api/auth/refresh`**
+  - **Auth required:** No
+  - **Description:** Refresh access token
+- **GET `/api/auth/me`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get current authenticated user details
+- **POST `/api/auth/forgot-password`**
+  - **Auth required:** No
+  - **Description:** Trigger password reset email
+- **POST `/api/auth/reset-password`**
+  - **Auth required:** No
+  - **Description:** Reset password using token
+- **POST `/api/auth/profile/send-email-otp`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Send OTP for email verification in profile
+- **POST `/api/auth/profile/verify-email-otp`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Verify OTP for email verification
+- **POST `/api/auth/appeal`**
+  - **Auth required:** No (Credentials provided in body)
+  - **Description:** Submit a ban appeal.
+  - **Request body:** `username`, `password`, `reason`
+  - **Issues:** ⚠️ Fails silently if Postgres insert fails, uses Mongoose as fallback. Rate limited.
+  - **Confidence:** ✅ Confirmed from code
+
+### `firebaseAuth.js` (Base: `/api/auth`)
+- **POST `/api/auth/firebase-login`**
+  - **Auth required:** No
+  - **Description:** Login or register via Firebase token (OAuth)
+  - **Confidence:** ⚠️ Unclear / needs verification (did not read fully)
+
+### `tournaments.js` (Base: `/api/tournaments`)
+- **GET `/api/tournaments/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get list of tournaments
+- **GET `/api/tournaments/creator/my-bookings`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get creator commentary bookings
+- **GET `/api/tournaments/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get single tournament by ID
+- **POST `/api/tournaments/`**
+  - **Auth required:** Yes (protect, authorize: host, admin)
+  - **Description:** Create a new tournament
+- **POST `/api/tournaments/:id/join`**
+  - **Auth required:** Yes (protect, requireVerification)
+  - **Description:** Join a tournament
+- **POST `/api/tournaments/:id/leave`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Leave a tournament
+- **POST `/api/tournaments/:id/room-code`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Send room code for tournament
+- **PATCH `/api/tournaments/:id`**
+  - **Auth required:** Yes (protect, authorize: host, admin, sub_admin)
+  - **Description:** Update tournament details
+- **POST `/api/tournaments/:id/book-commentary`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Book commentary for a tournament
+- **GET `/api/tournaments/:id/commentary-bookings`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get commentary bookings for tournament
+- **POST `/api/tournaments/commentary-bookings/:bookingId/accept`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Accept commentary booking
+- **POST `/api/tournaments/commentary-bookings/:bookingId/reject`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Reject commentary booking
+- **POST `/api/tournaments/:id/lobby`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Set secure lobby details (encrypts credentials). Admin/Host only.
+  - **Request body:** `roomId`, `roomPassword`
+- **GET `/api/tournaments/:id/lobby`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Retrieve decrypted lobby details via token.
+  - **Request params:** `token` (query string)
+- **POST `/api/tournaments/:id/result`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Submit score and screenshot result
+  - **Request body:** `score`, `screenshot`
+  - **Confidence:** ✅ Confirmed from code
+
+### `clans.js` (Base: `/api/clans`)
+- **GET `/api/clans/`**
+  - **Auth required:** No
+  - **Description:** Get all clans. Filters by `recruiting` and `region`.
+- **GET `/api/clans/:id`**
+  - **Auth required:** No
+  - **Description:** Get clan by ID.
+- **POST `/api/clans/`**
+  - **Auth required:** Yes (protect, requireVerification)
+  - **Description:** Create a clan. User cannot be in another clan.
+  - **Request body:** `name`, `tag`, `description`, `region`
+- **POST `/api/clans/:id/join`**
+  - **Auth required:** Yes (protect, requireVerification)
+  - **Description:** Join a clan. Enforces 24h cooldown after leaving.
+- **POST `/api/clans/:id/leave`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Leave a clan. Applies 24h cooldown. Leader cannot leave if there are other members.
+- **POST `/api/clans/:id/transfer-leadership`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Transfer clan leadership to another member.
+  - **Request body:** `newLeaderId`
+- **POST `/api/clans/:id/kick/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Kick a member (Leader or Vice-Leader only). No cooldown applied.
+- **POST `/api/clans/:id/lineups`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create or update a lineup.
+  - **Request body:** `name`, `players` (array of user IDs)
+- **PUT `/api/clans/:id/lineups/:lineupId/rename`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Rename a lineup (Leader only).
+- **POST `/api/clans/:id/lineups/:lineupId/players`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Add player to lineup.
+- **DELETE `/api/clans/:id/lineups/:lineupId/players/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Remove player from lineup.
+- **DELETE `/api/clans/:id/lineups/:lineupId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete a lineup.
+- **POST `/api/clans/:id/delegate-vice`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Promote member to vice-leader (max 2).
+- **POST `/api/clans/:id/revoke-vice`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Revoke vice-leader status.
+- **GET `/api/clans/:id/audit-logs`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get clan audit logs (members only).
+- **DELETE `/api/clans/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Disband clan (Leader or Admin only).
+  - **Confidence:** ✅ Confirmed from code
+
+### `users.js` (Base: `/api/users`)
+- **GET `/api/users/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Search / list users.
+- **GET `/api/users/me`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get own full profile.
+- **GET `/api/users/me/matches`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get user's match history (tournaments and scrims).
+- **PATCH `/api/users/me`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Update own profile.
+- **POST `/api/users/unmute`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Unmute current user (resets warnings).
+- **PATCH `/api/users/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Update user profile (owner or admin only).
+- **POST `/api/users/:id/follow`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Follow or unfollow a user.
+- **GET `/api/users/wallet`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get wallet balance, transactions, payment requests.
+- **POST `/api/users/wallet/deposit`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create deposit request (generates UPI QR). Idempotency checks included.
+  - **Request body:** `amount`
+- **POST `/api/users/wallet/deposit/confirm`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Submit UPI ID + screenshot for deposit review.
+- **POST `/api/users/wallet/withdraw`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create withdrawal request. Deducts balance immediately (held).
+- **GET `/api/users/wallet/transactions`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get wallet transactions.
+- **GET `/api/users/wallet/bank-details`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get saved bank details.
+- **POST `/api/users/wallet/bank-details`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Save bank details.
+- **GET `/api/users/leaderboard`** / **GET `/api/users/leaderboard/monthly`**
+  - **Auth required:** No
+  - **Description:** Get monthly leaderboard.
+- **POST `/api/users/leaderboard/seed`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Seed leaderboard (Dev only).
+- **POST `/api/users/game-profile/verify-api`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Verify game profile via API (Riot for Valorant) or fallback manual.
+- **DELETE `/api/users/game-profile/:gameName`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Unlink game profile.
+- **POST `/api/users/game-profile/verify-ocr`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Verify game profile via OCR screenshot (Currently simulated in code, requires Google Vision).
+  - **Issues:** ⚠️ Google Vision integration is mocked/TODO.
+- **POST `/api/users/me/phone/request-otp`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Request Phone OTP.
+  - **Confidence:** ✅ Confirmed from code
+
+### `scrims.js` (Base: `/api/scrims`)
+- **POST `/api/scrims/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Schedule a scrim request. User must have email/phone verified.
+- **GET `/api/scrims/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get all scrims (lobbies). Cleans up expired/completed scrims.
+- **POST `/api/scrims/:id/accept`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Accept a scrim request as Clan B.
+- **POST `/api/scrims/:id/result`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Submit score/screenshot result for scrim.
+  - **Confidence:** ✅ Confirmed from code
+
+### `reports.js` (Base: `/api/reports`)
+- **POST `/api/reports/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Submit a new dispute/toxicity report.
+- **GET `/api/reports/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get user's own submitted reports.
+  - **Confidence:** ✅ Confirmed from code
+
+### `messages.js` (Base: `/api/messages`)
+- **POST `/api/messages/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Send a message (DM, clan, tournament, or community). Applies moderation.
+- **GET `/api/messages/dm/:recipientId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get DM history with user. Marks read if chat accepted.
+- **GET `/api/messages/clan/:clanId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get clan messages.
+- **GET `/api/messages/tournament/:tournamentId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get tournament messages.
+- **GET `/api/messages/community/:communityId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get community messages.
+- **GET `/api/messages/channels`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get list of users with DM history.
+- **POST `/api/messages/block/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Toggle block user.
+- **POST `/api/messages/accept/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Accept DM chat request.
+- **POST `/api/messages/hide/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Hide/Ignore DM chat request.
+- **POST `/api/messages/conversation/delete/:userId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete DM conversation history.
+- **POST `/api/messages/dm/:recipientId/call/initiate`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Initiate simulated DM voice/video call via Pusher.
+- **POST `/api/messages/dm/:recipientId/call/accept`** / **decline** / **end**
+  - **Auth required:** Yes (protect)
+  - **Description:** Handle simulated DM call states.
+- **POST `/api/messages/call/add-user`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Escalate a 1:1 call to a group call.
+- **POST `/api/messages/read/:recipientId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Mark messages as read.
+- **GET `/api/messages/global`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get global chat history for a specific game (caches to redis).
+- **POST `/api/messages/global`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Send a message to global chat.
+  - **Confidence:** ✅ Confirmed from code
+
+### `admin.js` (Base: `/api/admin`)
+- **GET `/api/admin/stats`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get platform statistics.
+- **GET `/api/admin/audit-logs`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get administrative audit logs.
+- **GET `/api/admin/reports`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get all reports (disputes).
+- **POST `/api/admin/reports/:id/resolve`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Resolve or dismiss a dispute report. Bans user if resolved for cheating.
+- **GET `/api/admin/tournaments/pending`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get pending tournaments.
+- **PATCH `/api/admin/tournaments/:id/:action`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Approve or reject a pending tournament.
+- **GET `/api/admin/clans/pending`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get pending clan verifications.
+- **POST `/api/admin/clans/:id/verify`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Verify clan registration (approve/reject).
+- **POST `/api/admin/users/:id/ban`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Ban or Unban a user. Triggers Pusher logout. Cascades clan removal.
+- **POST `/api/admin/users/:id/revoke-sessions`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Revoke all active sessions for a user.
+- **DELETE `/api/admin/users/:id`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Delete user and cascade delete all related data.
+- **DELETE `/api/admin/clans/:id`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Disband a clan.
+- **DELETE `/api/admin/tournaments/:id`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Delete tournament and process refunds if applicable.
+- **GET `/api/admin/payments`**
+  - **Auth required:** Yes (owner/admin)
+  - **Description:** Get all payment requests.
+- **POST `/api/admin/payments/:id/approve`**
+  - **Auth required:** Yes (owner/admin)
+  - **Description:** Approve a payment request (deposit or withdrawal). Modifies wallet balances.
+- **POST `/api/admin/payments/:id/reject`**
+  - **Auth required:** Yes (owner/admin)
+  - **Description:** Reject a payment request. Refunds held withdrawal amount.
+- **POST `/api/admin/payments/send-money`**
+  - **Auth required:** Yes (owner/admin)
+  - **Description:** Admin sends money directly to a user's wallet.
+- **GET `/api/admin/violations`**
+  - **Auth required:** Yes (admin/sub_admin)
+  - **Description:** Get all chat safety violations.
+- **DELETE `/api/admin/violations/clear-all`**
+  - **Auth required:** Yes (owner/admin)
+  - **Description:** Clear all chat safety violations across platform.
+  - **Confidence:** ✅ Confirmed from code
+
+### `notifications.js` (Base: `/api/notifications`)
+- **GET `/api/notifications/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get current user's notifications.
+- **PATCH `/api/notifications/read-all`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Mark all as read.
+- **PATCH `/api/notifications/:id/read`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Mark single as read.
+- **DELETE `/api/notifications/bulk`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete multiple notifications.
+- **DELETE `/api/notifications/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete single notification.
+  - **Confidence:** ✅ Confirmed from code
+
+### `communities.js` (Base: `/api/communities`)
+- **GET `/api/communities/`**
+  - **Auth required:** No
+  - **Description:** List all communities.
+- **GET `/api/communities/:id`**
+  - **Auth required:** No
+  - **Description:** Get community by ID (fetches online count from Redis).
+- **POST `/api/communities/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create community (Content Creators only).
+- **POST `/api/communities/:id/join`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Join/leave community (toggles).
+- **POST `/api/communities/:id/presence`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Update user presence (adds to Redis, expires in 60s).
+- **GET `/api/communities/:id/posts`**
+  - **Auth required:** No
+  - **Description:** Get community posts.
+- **POST `/api/communities/:id/posts`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create post in community. Applies profanity filter.
+- **POST `/api/communities/:id/posts/:postId/react`**
+  - **Auth required:** Yes (protect)
+  - **Description:** React to a community post (win/loss toggle).
+  - **Confidence:** ✅ Confirmed from code
+
+### `search.js` (Base: `/api/search`)
+- **GET `/api/search/`**
+  - **Auth required:** No
+  - **Description:** Search clans, users (people/pro/creator), or tournaments. Validates via Zod.
+  - **Confidence:** ✅ Confirmed from code
+
+### `creatorOffers.js` (Base: `/api/creator-offers`)
+- **POST `/api/creator-offers/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create a paid offer to a creator to join a tournament lineup.
+- **GET `/api/creator-offers/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get user's incoming & outgoing offers.
+- **POST `/api/creator-offers/:id/accept`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Accept an offer. Transfers wallet balance and adds to lineup.
+- **POST `/api/creator-offers/:id/reject`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Reject an offer.
+  - **Confidence:** ✅ Confirmed from code
+
+### `recruitment.js` (Base: `/api/recruitment`)
+- **GET `/api/recruitment/`**
+  - **Auth required:** No
+  - **Description:** Get active recruitment posts.
+- **POST `/api/recruitment/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create recruitment post.
+- **DELETE `/api/recruitment/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete recruitment post.
+  - **Confidence:** ✅ Confirmed from code
+
+### `groups.js` (Base: `/api/groups`)
+- **POST `/api/groups/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create a new group chat. Generates 6-char invite code.
+- **GET `/api/groups/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Get all groups the user belongs to.
+- **POST `/api/groups/join/:inviteCode`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Join group via invite link/code.
+- **POST `/api/groups/:groupId/add-member`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Add a user directly to the group chat.
+- **POST `/api/groups/leave/:groupId`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Leave group chat. Disbands if empty.
+- **GET `/api/groups/:groupId/messages`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Fetch group messages (cached via Redis).
+- **POST `/api/groups/:groupId/messages`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Send group message. Moderated via profanity filter.
+- **POST `/api/groups/:groupId/call/initiate`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Start simulated call in group.
+- **POST `/api/groups/:groupId/call/join`** / **leave** / **end** / **add-user**
+  - **Auth required:** Yes (protect)
+  - **Description:** Manage group call states.
+  - **Confidence:** ✅ Confirmed from code
+
+### `clips.js` (Base: `/api/clips`)
+- **GET `/api/clips/`**
+  - **Auth required:** No
+  - **Description:** Get all clips.
+- **POST `/api/clips/`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Create a new clip. Validates file signature (MP4/WebM/MOV) and content safety.
+- **POST `/api/clips/:id/like`** / **dislike**
+  - **Auth required:** Yes (protect)
+  - **Description:** Toggle like/dislike on a clip.
+- **POST `/api/clips/:id/report`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Report a clip.
+- **DELETE `/api/clips/:id`**
+  - **Auth required:** Yes (protect)
+  - **Description:** Delete a clip (Author or Admin only).
+  - **Confidence:** ✅ Confirmed from code
+
+### `payments.js` (Base: `/api/payments`)
+- **POST `/api/payments/webhook`**
+  - **Auth required:** No (Validates `x-webhook-signature`)
+  - **Description:** Process payment webhook. Approves deposit and credits wallet.
+  - **Confidence:** ✅ Confirmed from code
+
+### `pusherAuth.js` (Base: `/api/pusher`)
+- **POST `/api/pusher/auth`**
+  - **Auth required:** Yes (implicit)
+  - **Description:** Authenticate Pusher client for private channels.
+  - **Confidence:** ⚠️ Unclear / needs verification (did not read fully)
+
+---
+
+## Frontend API Proxy Routes (`frontend/app/api/`)
+These Next.js API routes generally act as server-side proxies or webhooks. Based on the directory structure, they include:
+- `v1/admin/appeals/route.ts` - Admin management of appeals
+- `v1/auth/*` - Authentication proxies (login, register, forgot-password, OTPs)
+- `v1/clans/*` - Clan proxies (join, leave, lineups)
+- `v1/clips/*` - Clips proxies (like, dislike, report)
+- `v1/communities/*` - Community proxies
+- `v1/wallet/*` - Wallet operations (deposit, withdraw, bank-details)
+- `inngest/route.ts` / `qstash/handler/route.ts` - Background job handlers
+- `email-relay/route.ts` - Email relay integrations
+
+**Confidence:** ✅ Confirmed from file structure

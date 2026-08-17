@@ -25,7 +25,7 @@ router.get('/', async (req, res) => {
       kd: p.kd ?? p.user?.codm?.kd ?? 0,
       availability: p.availability || 'Flexible',
       bio: p.bio || '',
-      avatar: p.user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=Player}));
+      avatar: p.user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.user?.name || 'Player')}`}));
 
     res.json({ success: true, data });
   } catch (err) {

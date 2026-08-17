@@ -179,7 +179,24 @@ exports.sendRoomCode = async (req, res) => {
     t.roomPassword = roomPassword;
     t.roomSentAt = new Date();
     await t.save();
-    // TODO: emit via socket.io to joined players
+    
+    // Emit via Pusher to joined players
+    const { trigger } = require('../utils/pusher');
+    if (t.teams) {
+      t.teams.forEach(team => {
+        if (team.players) {
+          team.players.forEach(playerId => {
+            trigger(`private-user-${playerId.toString()}`, 'roomCodeReceived', {
+              tournamentId: t._id,
+              roomId: t.roomId,
+              roomPassword: t.roomPassword,
+              title: t.title
+            });
+          });
+        }
+      });
+    }
+
     res.json({ success: true, message: 'Room code sent to all participants' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

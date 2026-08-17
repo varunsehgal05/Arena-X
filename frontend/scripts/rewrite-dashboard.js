@@ -1,0 +1,641 @@
+const fs = require('fs');
+const path = require('path');
+
+const filePath = path.join(__dirname, '..', 'app', 'dashboard', 'page.tsx');
+let content = fs.readFileSync(filePath, 'utf8');
+
+// Find the return statement and everything after it until the end of the file
+const returnIndex = content.indexOf('  return (');
+if (returnIndex === -1) {
+  console.error('Could not find return statement');
+  process.exit(1);
+}
+
+const logicPart = content.slice(0, returnIndex);
+
+const newReturnJSX = `  return (
+    <AppLayout>
+      <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 24px" }}>
+        
+        {/* Ticker Banner */}
+        <div className="flex items-center gap-4 mb-8">
+          <span className="bg-primary-container text-on-tertiary-fixed text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest">
+            > SYSTEM_STATUS: ONLINE
+          </span>
+          <div className="flex items-center gap-6 overflow-hidden">
+            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
+              <span className="material-symbols-outlined text-[14px] text-primary-container">calendar_today</span>
+              <span>MATCHES SCHEDULED TODAY: {matchesToday}</span>
+            </div>
+            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
+              <span className="material-symbols-outlined text-[14px] text-primary-container">payments</span>
+              <span>NEXT MAJOR POOL: {nextMajorTournamentPool === 0 ? 'TBD' : formatINR(nextMajorTournamentPool)}</span>
+            </div>
+            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
+              <span className="material-symbols-outlined text-[14px] text-primary-container">dns</span>
+              <span>REALTIME MATCHMAKING ACTIVE</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Welcome Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-10"
+        >
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-4 mb-2">
+                <div className="text-on-surface font-label-md text-[10px] uppercase tracking-widest">
+                  GOOD EVENING, COMMANDER
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary-container">
+                  <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+                  {onlineCount} ACTIVE PLAYERS
+                </div>
+              </div>
+              <h1 className="font-display-xl text-headline-lg uppercase text-white m-0 leading-none">
+                Welcome back, <span className="text-gradient">{user.name}</span>
+              </h1>
+              <div className="flex gap-4 mt-4">
+                <span className="border border-primary-container text-primary-container px-3 py-1 text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+                  {user.rankIcon || "💎"} {user.rank || "Diamond"}
+                </span>
+                {user.clan && (
+                  <span className="border border-white/20 text-white px-3 py-1 text-xs font-bold uppercase tracking-widest">
+                    {user.clan.tag} {user.clan.name}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-4">
+              <Link href="/tournaments" className="btn-primary font-bold px-6 py-3 uppercase tracking-widest text-sm flex items-center gap-2">
+                <Trophy size={16} /> Join Tournament
+              </Link>
+              <Link href="/scrims" className="btn-secondary font-bold px-6 py-3 uppercase tracking-widest text-sm flex items-center gap-2">
+                <Swords size={16} /> Find Scrim
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {/* Wins */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            onClick={() => setWinsModalOpen(true)}
+            className="glass-card p-6 cursor-pointer group flex flex-col justify-between h-[160px]"
+          >
+            <div className="flex justify-between items-start">
+              <div className="text-on-surface font-label-md text-[10px] uppercase tracking-widest">Tournament Wins</div>
+              <Trophy size={16} className="text-primary-container opacity-50 group-hover:opacity-100 transition-opacity" />
+            </div>
+            <div className="flex justify-between items-end">
+              <div>
+                <div className="font-stats-number text-[40px] text-white leading-none mb-1">{winsCount}</div>
+                <div className="text-xs text-on-surface uppercase tracking-widest">Losses: {lossesCount}</div>
+              </div>
+              <div className="w-24 h-12">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={winsSparkline}>
+                    <Line type="monotone" dataKey="val" stroke="#5cdda5" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Earnings */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+            onClick={() => setEarningsModalOpen(true)}
+            className="glass-card p-6 cursor-pointer group flex flex-col justify-between h-[160px]"
+          >
+            <div className="flex justify-between items-start">
+              <div className="text-on-surface font-label-md text-[10px] uppercase tracking-widest">Total Earnings</div>
+              <Wallet size={16} className="text-primary-container opacity-50 group-hover:opacity-100 transition-opacity" />
+            </div>
+            <div className="flex justify-between items-end">
+              <div>
+                <div className="font-stats-number text-[40px] text-primary-container leading-none mb-1">{formatINR(earningsValue)}</div>
+                <div className="text-xs text-on-surface uppercase tracking-widest">Prize Breakdown</div>
+              </div>
+              <div className="w-24 h-12">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={earningsSparkline}>
+                    <Line type="monotone" dataKey="val" stroke="#5cdda5" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Tournaments */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+            onClick={() => setPlayedModalOpen(true)}
+            className="glass-card p-6 cursor-pointer group flex flex-col justify-between h-[160px]"
+          >
+            <div className="flex justify-between items-start">
+              <div className="text-on-surface font-label-md text-[10px] uppercase tracking-widest">Tournaments Played</div>
+              <Swords size={16} className="text-primary-container opacity-50 group-hover:opacity-100 transition-opacity" />
+            </div>
+            <div className="flex justify-between items-end">
+              <div>
+                <div className="font-stats-number text-[40px] text-white leading-none mb-1">{tournamentsCount}</div>
+                <div className="text-xs text-on-surface uppercase tracking-widest">View History</div>
+              </div>
+              <div className="w-24 h-12">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={tournamentsSparkline}>
+                    <Line type="monotone" dataKey="val" stroke="#5cdda5" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Main Grid: Left Column (Charts, Schedules, Tournaments) + Right Column (Notifications, Clan) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          {/* Left Column */}
+          <div className="lg:col-span-8 flex flex-col gap-12">
+            
+            {/* ELO Chart */}
+            <section>
+              <div className="flex justify-between items-end mb-6">
+                <div>
+                  <div className="flex items-center gap-2 text-primary-container font-label-md mb-2 uppercase tracking-widest">
+                    <span className="w-6 h-[2px] bg-primary-container"></span>
+                    PERFORMANCE METRICS
+                  </div>
+                  <h2 className="font-headline-lg text-[24px] uppercase flex items-center gap-2 m-0">
+                    ELO Progression
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 font-bold text-primary-container uppercase tracking-widest text-sm">
+                  <TrendingUp size={16} /> {userProfile?.elo ?? 1000} ELO
+                </div>
+              </div>
+              <div className="glass-card p-6 h-[280px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={eloHistoryData}>
+                    <defs>
+                      <linearGradient id="eloGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#5cdda5" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#5cdda5" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="name" stroke="var(--color-on-surface-variant)" fontSize={10} tickLine={false} axisLine={false} />
+                    <YAxis stroke="var(--color-on-surface-variant)" fontSize={10} tickLine={false} axisLine={false} domain={["dataMin - 100", "dataMax + 100"]} />
+                    <Tooltip
+                      contentStyle={{ background: "#121212", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 0 }}
+                      labelStyle={{ color: "var(--color-on-surface)", fontSize: 11, textTransform: "uppercase" }}
+                      itemStyle={{ color: "#5cdda5", fontSize: 14, fontWeight: "bold" }}
+                    />
+                    <Area type="monotone" dataKey="elo" stroke="#5cdda5" strokeWidth={2} fillOpacity={1} fill="url(#eloGradient)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+
+            {/* Active Schedule */}
+            <section>
+              <div className="flex justify-between items-end mb-6">
+                <div>
+                  <h2 className="font-headline-lg text-[24px] uppercase m-0">My Active Schedule</h2>
+                </div>
+                <span className="text-on-surface font-label-md text-xs uppercase tracking-widest">
+                  {registrations.length} Bookings
+                </span>
+              </div>
+              
+              {registrations.length === 0 ? (
+                <div className="glass-card p-12 text-center text-on-surface-variant">
+                  <AlertCircle size={32} className="mx-auto mb-4 opacity-50" />
+                  <p className="uppercase tracking-widest text-sm mb-4">No active bookings found.</p>
+                  <div className="flex justify-center gap-4">
+                    <Link href="/scrims" className="text-primary-container hover:underline">Find Scrims</Link>
+                    <span className="opacity-30">|</span>
+                    <Link href="/tournaments" className="text-white hover:underline">Join Tournaments</Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {registrations.map((r, i) => (
+                    <motion.div key={r.id || i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
+                      <div className="bg-surface-container border border-white/20 hover:border-primary-container transition-colors p-5 flex justify-between items-center group">
+                        <div className="flex items-center gap-6">
+                          <div className="w-12 h-12 bg-black border border-white/20 flex items-center justify-center text-white shrink-0 group-hover:border-primary-container transition-colors">
+                            {r.type === "scrim" ? <Swords size={20} className="text-primary-container" /> : <Trophy size={20} className="text-white" />}
+                          </div>
+                          <div>
+                            <div className="font-bold uppercase text-lg mb-1 text-white flex items-center gap-2">
+                              {r.type === "scrim" ? \`SCRIM VS \${r.team || "OPPONENT"}\` : \`\${r.title}\`}
+                              {r.tag && <span className="text-xs text-on-surface border border-white/20 px-2 py-0.5 ml-2">{r.tag}</span>}
+                            </div>
+                            <div className="flex gap-4 text-xs font-bold uppercase tracking-widest text-on-surface">
+                              {r.game && <span className="text-primary-container">{r.game}</span>}
+                              {r.mode && <span>{r.mode}</span>}
+                              <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">schedule</span> {new Date(r.startsAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <button onClick={() => handleCancelRegistration(r)} className="border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-black transition-colors px-4 py-2 text-[10px] font-bold uppercase tracking-widest">
+                          Abort
+                        </button>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Active & Upcoming Tournaments */}
+            <section>
+              <div className="flex justify-between items-end mb-6">
+                <div>
+                  <h2 className="font-headline-lg text-[24px] uppercase m-0">Live &amp; Upcoming Events</h2>
+                </div>
+                <Link href="/tournaments" className="flex items-center gap-1 text-primary-container hover:text-white transition-colors font-bold uppercase tracking-widest text-xs">
+                  View All <ChevronRight size={14} />
+                </Link>
+              </div>
+              
+              <div className="flex flex-col gap-4">
+                {myTournaments.map((t, i) => (
+                  <motion.div key={t.id} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
+                    <Link href={\`/tournaments/\${t.id}\`}>
+                      <div className="bg-surface-container border border-white/20 hover:border-primary-container transition-colors p-5 flex justify-between items-center group">
+                        <div className="flex items-center gap-6">
+                          <div className="w-12 h-12 bg-black border border-white/20 flex items-center justify-center text-white shrink-0 group-hover:border-primary-container transition-colors relative">
+                            {t.status === 'live' && <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse border-2 border-black"></span>}
+                            <Trophy size={20} className={t.status === 'live' ? 'text-primary-container' : 'text-white'} />
+                          </div>
+                          <div>
+                            <div className="font-bold uppercase text-lg mb-1 text-white">{t.title}</div>
+                            <div className="flex gap-4 text-xs font-bold uppercase tracking-widest text-on-surface">
+                              <span>{t.mode}</span>
+                              <span className="text-primary-container">POOL: {formatINR(t.prizePool)}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className={\`font-bold uppercase tracking-widest text-sm mb-1 \${t.status === 'live' ? 'text-primary-container' : 'text-white'}\`}>
+                            {t.status === "live" ? "LIVE NOW" : timeUntil(t.startsAt)}
+                          </div>
+                          <div className="text-[10px] text-on-surface uppercase tracking-widest">
+                            {t.registeredTeams}/{t.maxTeams} ENROLLED
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </section>
+            
+            {/* Leaderboard */}
+            <section>
+              <div className="flex justify-between items-end mb-6">
+                <div>
+                  <h2 className="font-headline-lg text-[24px] uppercase m-0">Global Top 5</h2>
+                </div>
+                <Link href="/leaderboard" className="flex items-center gap-1 text-primary-container hover:text-white transition-colors font-bold uppercase tracking-widest text-xs">
+                  Full Board <ChevronRight size={14} />
+                </Link>
+              </div>
+              <div className="glass-card overflow-hidden">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-black/50 border-b border-white/10 uppercase tracking-widest text-[10px] text-on-surface">
+                    <tr>
+                      <th className="p-4 font-bold">Rank</th>
+                      <th className="p-4 font-bold">Competitor</th>
+                      <th className="p-4 font-bold">Tag</th>
+                      <th className="p-4 font-bold">Points</th>
+                      <th className="p-4 font-bold">Record</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {((leaderboard ?? []).slice(0, 5)).map((item: any, idx: number) => {
+                      const userObj = item.user || {};
+                      const clan = userObj.clan || {};
+                      const rank = idx + 1;
+                      const wins = item.wins ?? userObj.stats?.wins ?? 0;
+                      const losses = item.losses ?? userObj.stats?.losses ?? 0;
+                      
+                      const name = clan.name || userObj.name || userObj.username || "Player";
+                      const tag = clan.tag || userObj.tag || "";
+                      const logo = clan.logo || userObj.avatar || "";
+                      const isMyTeam = myClanId && getUserId(clan) === myClanId;
+                      const imgSrc = logo.startsWith("http") ? logo : avatarUrl(logo || name, isMyTeam ? "5cdda5" : "ffffff", 24);
+
+                      return (
+                        <tr key={rank} className={\`border-b border-white/5 hover:bg-white/5 transition-colors \${isMyTeam ? 'bg-primary-container/10 border-l-2 border-primary-container' : ''}\`}>
+                          <td className="p-4">
+                            <span className={\`font-stats-number text-lg \${rank === 1 ? 'text-[#FFD700]' : rank === 2 ? 'text-[#C0C0C0]' : rank === 3 ? 'text-[#CD7F32]' : 'text-on-surface'}\`}>
+                              0{rank}
+                            </span>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <img src={imgSrc} alt={name} className="w-6 h-6 border border-white/20" />
+                              <span className={\`font-bold uppercase \${isMyTeam ? 'text-primary-container' : 'text-white'}\`}>{name}</span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-xs font-bold uppercase tracking-widest text-on-surface">{tag || '---'}</td>
+                          <td className="p-4 font-stats-number text-lg text-primary-container">{Number(item.points ?? 0).toLocaleString("en-IN")}</td>
+                          <td className="p-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant">{wins}W / {losses}L</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          </div>
+
+          {/* Right Column */}
+          <div className="lg:col-span-4 flex flex-col gap-12">
+            
+            {/* My Clan */}
+            <section>
+              <h2 className="font-headline-lg text-[20px] uppercase mb-6 flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary-container">shield</span>
+                Active Clan
+              </h2>
+              {user.clan ? (
+                (() => {
+                  const isClanObject = user.clan && typeof user.clan === "object";
+                  const clanId = isClanObject ? (user.clan._id || user.clan.id) : user.clan;
+                  const clanName = isClanObject ? user.clan.name : "My Clan";
+                  const clanTag = isClanObject ? user.clan.tag : "";
+                  const clanLogo = isClanObject ? user.clan.logo : null;
+                  const clanWins = isClanObject ? (user.clan.stats?.wins || user.clan.wins || 0) : 0;
+                  const clanLosses = isClanObject ? (user.clan.stats?.losses || user.clan.losses || 0) : 0;
+                  const clanMembersCount = isClanObject ? (user.clan.members?.length || 1) : 1;
+                  const winRate = Math.round((clanWins / ((clanWins + clanLosses) || 1)) * 100);
+
+                  return (
+                    <Link href={\`/clans/\${clanId}\`}>
+                      <div className="bg-surface-container border border-white/20 hover:border-primary-container transition-colors p-6 group">
+                        <div className="flex items-center gap-4 mb-6 pb-6 border-b border-white/10">
+                          <div className="w-16 h-16 bg-black border border-white/20 overflow-hidden group-hover:border-primary-container transition-colors">
+                            <img src={clanLogo || \`https://api.dicebear.com/7.x/initials/svg?seed=\${encodeURIComponent(clanName)}&background=121212&color=5cdda5&bold=true\`} alt="Clan" className="w-full h-full object-cover" />
+                          </div>
+                          <div>
+                            <div className="font-bold uppercase text-xl text-white">{clanName}</div>
+                            {clanTag && <div className="text-xs text-on-surface uppercase tracking-widest">{clanTag} | Global Elite</div>}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          {[
+                            { label: "Roster", value: \`\${clanMembersCount}/\${user.clan?.maxMembers || 25}\` },
+                            { label: "Global Rank", value: user.clan?.rank ? \`#\${user.clan.rank}\` : "UNRANKED" },
+                            { label: "Win Rate", value: \`\${winRate}%\` },
+                            { label: "Season Wins", value: \`\${clanWins}\` },
+                          ].map(s => (
+                            <div key={s.label} className="bg-black/30 border border-white/5 p-3">
+                              <div className="text-[9px] uppercase tracking-widest text-on-surface mb-1">{s.label}</div>
+                              <div className="font-stats-number text-lg text-primary-container">{s.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })()
+              ) : (
+                <div className="glass-card p-8 text-center">
+                  <p className="text-sm uppercase tracking-widest text-on-surface mb-6">You are not deployed with a clan.</p>
+                  <Link href="/clans" className="btn-primary w-full block py-3 text-center font-bold uppercase tracking-widest text-sm">Find a Clan</Link>
+                </div>
+              )}
+            </section>
+
+            {/* Notifications */}
+            <section>
+              <div className="flex justify-between items-end mb-6">
+                <h2 className="font-headline-lg text-[20px] uppercase flex items-center gap-2 m-0">
+                  <span className="material-symbols-outlined text-primary-container">notifications_active</span>
+                  Alerts
+                  {unread.length > 0 && (
+                    <span className="bg-primary-container text-black px-2 py-0.5 text-[10px] font-bold rounded-sm animate-pulse">
+                      {unread.length} NEW
+                    </span>
+                  )}
+                </h2>
+                <Link href="/notifications" className="text-xs font-bold uppercase tracking-widest text-on-surface hover:text-white transition-colors">
+                  All
+                </Link>
+              </div>
+              <div className="flex flex-col gap-3">
+                {((notifications ?? []).slice(0, 4)).map((n) => (
+                  <div key={n.id} className={\`bg-surface-container border p-4 transition-colors \${n.read ? 'border-white/10 opacity-70' : 'border-primary-container'}\`}>
+                    <div className={\`font-bold text-sm uppercase mb-1 \${n.read ? 'text-white' : 'text-primary-container'}\`}>{n.title}</div>
+                    <div className="text-xs text-on-surface mb-3 leading-relaxed">{n.body}</div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[12px]">schedule</span> {n.time}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Quick Actions */}
+            <section>
+              <h2 className="font-headline-lg text-[20px] uppercase mb-6 flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary-container">bolt</span>
+                Quick Launch
+              </h2>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Find Scrim", href: "/scrims", icon: "swords" },
+                  { label: "Wallet", href: "/wallet", icon: "account_balance_wallet" },
+                  { label: "Report", href: "/reports", icon: "flag" },
+                  { label: "Support", href: "/support", icon: "headset_mic" },
+                ].map(a => (
+                  <Link key={a.label} href={a.href}>
+                    <div className="bg-surface-container border border-white/10 hover:border-primary-container transition-colors p-4 text-center group h-full flex flex-col justify-center items-center">
+                      <span className="material-symbols-outlined text-[24px] text-on-surface group-hover:text-primary-container mb-2 transition-colors">
+                        {a.icon}
+                      </span>
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-white group-hover:text-primary-container transition-colors">
+                        {a.label}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
+      <AnimatePresence>
+        {winsModalOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0" onClick={() => setWinsModalOpen(false)}></div>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-surface-card border-t-2 border-primary-container w-full max-w-2xl relative z-10">
+              <div className="flex justify-between items-center p-6 border-b border-white/10">
+                <div>
+                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Combat Record</h3>
+                  <div className="text-[10px] uppercase tracking-widest text-primary-container">Live Intelligence</div>
+                </div>
+                <button onClick={() => setWinsModalOpen(false)} className="text-on-surface hover:text-white transition-colors"><X size={20} /></button>
+              </div>
+              <div className="p-6">
+                <div className="grid grid-cols-3 gap-4 mb-6">
+                  <div className="bg-black/30 border border-white/10 p-4 text-center">
+                    <div className="text-[10px] uppercase tracking-widest text-on-surface mb-2">Victories</div>
+                    <div className="font-stats-number text-2xl text-primary-container">{winsCount}</div>
+                  </div>
+                  <div className="bg-black/30 border border-white/10 p-4 text-center">
+                    <div className="text-[10px] uppercase tracking-widest text-on-surface mb-2">Defeats</div>
+                    <div className="font-stats-number text-2xl text-red-500">{lossesCount}</div>
+                  </div>
+                  <div className="bg-black/30 border border-white/10 p-4 text-center">
+                    <div className="text-[10px] uppercase tracking-widest text-on-surface mb-2">Deployments</div>
+                    <div className="font-stats-number text-2xl text-white">{tournamentsCount}</div>
+                  </div>
+                </div>
+                <div className="max-h-[300px] overflow-y-auto pr-2">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-black/50 border-b border-white/10 uppercase tracking-widest text-[10px] text-on-surface">
+                      <tr>
+                        <th className="p-3">Mission</th>
+                        <th className="p-3">Sector</th>
+                        <th className="p-3">Outcome</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matchHistory.length === 0 ? (
+                        <tr><td colSpan={3} className="p-4 text-center text-on-surface-variant text-xs uppercase">No combat data found</td></tr>
+                      ) : (
+                        matchHistory.map((m: any, idx: number) => (
+                          <tr key={idx} className="border-b border-white/5">
+                            <td className="p-3 font-bold uppercase text-white text-xs">{m.name}</td>
+                            <td className="p-3 text-[10px] uppercase tracking-widest text-on-surface">{m.game || 'CODM'}</td>
+                            <td className="p-3 text-xs font-bold uppercase">
+                              {m.result === 'Win' ? <span className="text-primary-container">VICTORY</span> : <span className="text-red-500">DEFEAT</span>}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {earningsModalOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0" onClick={() => setEarningsModalOpen(false)}></div>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-surface-card border-t-2 border-primary-container w-full max-w-2xl relative z-10">
+              <div className="flex justify-between items-center p-6 border-b border-white/10">
+                <div>
+                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Financial Ledger</h3>
+                  <div className="text-[10px] uppercase tracking-widest text-primary-container">Prize Acquisitions</div>
+                </div>
+                <button onClick={() => setEarningsModalOpen(false)} className="text-on-surface hover:text-white transition-colors"><X size={20} /></button>
+              </div>
+              <div className="p-6">
+                <div className="bg-black/30 border border-white/10 p-6 text-center mb-6">
+                  <div className="text-[10px] uppercase tracking-widest text-on-surface mb-2">Total Yield</div>
+                  <div className="font-stats-number text-4xl text-primary-container">{formatINR(earningsValue)}</div>
+                </div>
+                <div className="max-h-[300px] overflow-y-auto pr-2">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-black/50 border-b border-white/10 uppercase tracking-widest text-[10px] text-on-surface">
+                      <tr>
+                        <th className="p-3">Source</th>
+                        <th className="p-3">Date</th>
+                        <th className="p-3 text-right">Yield</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {earningsList.length === 0 ? (
+                        <tr><td colSpan={3} className="p-4 text-center text-on-surface-variant text-xs uppercase">No transaction data found</td></tr>
+                      ) : (
+                        earningsList.map((e: any, idx: number) => (
+                          <tr key={idx} className="border-b border-white/5">
+                            <td className="p-3 font-bold uppercase text-white text-xs">{e.tournament}</td>
+                            <td className="p-3 text-[10px] uppercase tracking-widest text-on-surface">{e.date}</td>
+                            <td className="p-3 text-right font-stats-number text-sm text-primary-container">+{formatINR(e.prize)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {playedModalOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0" onClick={() => setPlayedModalOpen(false)}></div>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-surface-card border-t-2 border-primary-container w-full max-w-2xl relative z-10">
+              <div className="flex justify-between items-center p-6 border-b border-white/10">
+                <div>
+                  <h3 className="font-headline-lg text-[24px] uppercase text-white m-0">Deployment Log</h3>
+                  <div className="text-[10px] uppercase tracking-widest text-primary-container">Tournament History</div>
+                </div>
+                <button onClick={() => setPlayedModalOpen(false)} className="text-on-surface hover:text-white transition-colors"><X size={20} /></button>
+              </div>
+              <div className="p-6">
+                <div className="max-h-[400px] overflow-y-auto pr-2">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-black/50 border-b border-white/10 uppercase tracking-widest text-[10px] text-on-surface">
+                      <tr>
+                        <th className="p-3">Mission</th>
+                        <th className="p-3">Sector</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Timestamp</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {playedList.length === 0 ? (
+                        <tr><td colSpan={4} className="p-4 text-center text-on-surface-variant text-xs uppercase">No deployment data found</td></tr>
+                      ) : (
+                        playedList.map((p: any, idx: number) => (
+                          <tr key={idx} className="border-b border-white/5">
+                            <td className="p-3 font-bold uppercase text-white text-xs">{p.name}</td>
+                            <td className="p-3 text-[10px] uppercase tracking-widest text-on-surface">{p.game}</td>
+                            <td className="p-3 text-xs font-bold uppercase">
+                              <span className={p.rank === 'Live' ? 'text-primary-container' : 'text-on-surface-variant'}>{p.rank}</span>
+                            </td>
+                            <td className="p-3 text-[10px] uppercase tracking-widest text-on-surface">{p.date}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AppLayout>
+  );
+}
+`;
+
+if (!logicPart.includes('AnimatePresence')) {
+  content = logicPart.replace('import { motion } from "motion/react";', 'import { motion, AnimatePresence } from "motion/react";');
+} else {
+  content = logicPart;
+}
+
+fs.writeFileSync(filePath, content + newReturnJSX);
+console.log('Successfully rewrote dashboard page JSX');

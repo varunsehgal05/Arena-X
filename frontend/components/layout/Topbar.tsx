@@ -86,7 +86,7 @@ export default function Topbar({
 
   const user = currentUser;
   const displayName = user?.name || user?.username || "Guest";
-  const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
+  const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=6366F1&color=fff`;
   const displayLevel = user?.level ?? 1;
   const displayXp = user?.xp ?? 0;
   const displayXpNext = user?.xpNext ?? 1000;
@@ -137,8 +137,8 @@ export default function Topbar({
   return (
     <header style={{
       display: "flex", alignItems: "center", justifyContent: "space-between",
-      padding: "16px var(--gutter)", borderBottom: "1px solid rgba(188,19,254,0.1)",
-      background: "rgba(18, 20, 20, 0.7)", backdropFilter: "blur(12px)",
+      padding: "16px var(--gutter)", borderBottom: "1px solid var(--border)",
+      background: "rgba(11, 15, 25, 0.8)", backdropFilter: "blur(12px)",
       position: "sticky", top: 0, zIndex: 50,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1 }}>
@@ -153,7 +153,7 @@ export default function Topbar({
           fontFamily: "var(--font-headline)",
           fontSize: "1.1rem",
           fontWeight: 700,
-          color: "#e2e2e2",
+          color: "var(--on-surface)",
           margin: 0,
           letterSpacing: "-0.01em",
         }}>{getTitle()}</h1>
@@ -170,23 +170,24 @@ export default function Topbar({
             onBlur={() => setTimeout(() => setSearchOpen(false), 300)}
             placeholder="Search players, tournaments, clans..."
             style={{
-              background: "var(--surface-dim)",
-              border: "1px solid rgba(188,19,254,0.3)",
+              background: "var(--surface-container-low)",
+              border: "1px solid var(--border)",
               borderRadius: 8,
               padding: "6px 12px 6px 32px",
-              color: "#e2e2e2",
+              color: "var(--on-surface)",
               fontFamily: "var(--font-body)",
               fontSize: "0.85rem",
               outline: "none",
               width: 240,
+              boxShadow: "inset 0 2px 4px rgba(0,0,0,0.1)",
             }}
           />
         ) : (
           <button
             onClick={() => setSearchOpen(true)}
             style={{
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.06)",
+              background: "var(--surface-container-low)",
+              border: "1px solid var(--border)",
               borderRadius: 8,
               padding: "6px 12px",
               color: "var(--outline)",
@@ -201,7 +202,7 @@ export default function Topbar({
           >
             <Search size={14} />
             <span>Search</span>
-            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", background: "rgba(255,255,255,0.08)", padding: "1px 6px", borderRadius: 4 }}>⌘K</span>
+            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", background: "var(--surface-container)", padding: "1px 6px", borderRadius: 4 }}>⌘K</span>
           </button>
         )}
       </div>
@@ -210,30 +211,30 @@ export default function Topbar({
       {/* Updates & Navigation */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <Link href="/rules" style={{
-          textDecoration: "none", color: "#e2e2e2", fontSize: "0.85rem",
+          textDecoration: "none", color: "var(--on-surface)", fontSize: "0.85rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "rgba(255, 255, 255, 0.05)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid var(--border)",
           transition: "all 0.2s"
         }} className="glass-hover">
-          <BookOpen size={14} color="var(--purple-glow)" />
+          <BookOpen size={14} color="var(--purple)" />
           <span className="desktop-only">Rules</span>
         </Link>
         <Link href="/about" style={{
-          textDecoration: "none", color: "#e2e2e2", fontSize: "0.85rem",
+          textDecoration: "none", color: "var(--on-surface)", fontSize: "0.85rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "rgba(255, 255, 255, 0.05)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid var(--border)",
           transition: "all 0.2s"
         }} className="glass-hover">
-          <Info size={14} color="var(--cyan-glow)" />
+          <Info size={14} color="var(--cyan)" />
           <span className="desktop-only">About Us</span>
         </Link>
         <Link href="/updates" style={{
           textDecoration: "none", color: "var(--cyan-glow)", fontSize: "0.85rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "rgba(0, 238, 252, 0.08)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid rgba(0, 238, 252, 0.2)"
+          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
+          border: "1px solid var(--border)"
         }}>
           <Zap size={14} />
           <span className="desktop-only">Updates</span>
@@ -243,7 +244,7 @@ export default function Topbar({
             onClick={() => setNotifOpen(!notifOpen)}
             style={{
               background: "transparent", border: "none", cursor: "pointer",
-              color: "var(--on-surface-variant)", padding: 6, borderRadius: 8,
+              color: "var(--outline)", padding: 6, borderRadius: 8,
               display: "flex", alignItems: "center", transition: "color 0.2s",
             }}>
           <Bell size={18} />
@@ -267,13 +268,13 @@ export default function Topbar({
               position: "absolute", right: 0, top: "calc(100% + 10px)",
               width: 340, maxHeight: 420, overflowY: "auto",
               padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
-              background: "#0d0f0f", border: "1px solid rgba(188,19,254,0.3)",
-              borderRadius: "8px", boxShadow: "0 10px 25px -5px rgba(0,0,0,0.8), 0 0 15px rgba(188,19,254,0.15)",
+              background: "var(--surface-container)", border: "1px solid var(--border)",
+              borderRadius: "8px", boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "#fff" }}>Notifications</span>
+                <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--on-surface)" }}>Notifications</span>
                 {unreadCount > 0 && (
-                  <button onClick={markAllRead} style={{ background: "transparent", border: "none", color: "var(--purple)", fontSize: "0.75rem", cursor: "pointer" }}>Mark all read</button>
+                  <button onClick={markAllRead} style={{ background: "transparent", border: "none", color: "var(--purple-glow)", fontSize: "0.75rem", cursor: "pointer" }}>Mark all read</button>
                 )}
               </div>
               
@@ -287,19 +288,19 @@ export default function Topbar({
                   return (
                     <div key={n._id || Math.random()} style={{
                       padding: 12, borderRadius: 8,
-                      background: n.read ? "rgba(255,255,255,0.02)" : "rgba(188,19,254,0.08)",
-                      border: "1px solid", borderColor: isStrike ? "rgba(248,113,113,0.4)" : (n.read ? "transparent" : "rgba(188,19,254,0.2)"),
+                      background: n.read ? "var(--surface-container-low)" : "var(--surface-container-high)",
+                      border: "1px solid", borderColor: isStrike ? "var(--destructive)" : (n.read ? "transparent" : "var(--border)"),
                     }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem", fontWeight: 700, color: isStrike ? "#f87171" : "#fff" }}>
-                        {isStrike && <ShieldAlert size={14} color="#f87171" />}
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem", fontWeight: 700, color: isStrike ? "var(--destructive)" : "var(--on-surface)" }}>
+                        {isStrike && <ShieldAlert size={14} color="var(--destructive)" />}
                         <span>{titleText}</span>
                       </div>
                       {bodyText && titleText !== bodyText && (
-                        <div style={{ fontSize: "0.75rem", color: "#e2e2e2", marginTop: 4, lineHeight: 1.4 }}>{bodyText}</div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 4, lineHeight: 1.4 }}>{bodyText}</div>
                       )}
                       <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
                         <span>{new Date(n.createdAt || Date.now()).toLocaleDateString()} {new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {isStrike && <span style={{ color: "#f87171", fontWeight: 600 }}>Strike Alert</span>}
+                        {isStrike && <span style={{ color: "var(--destructive)", fontWeight: 600 }}>Strike Alert</span>}
                       </div>
                     </div>
                   );
@@ -307,7 +308,7 @@ export default function Topbar({
               )}
               
               <Link href="/notifications" onClick={() => setNotifOpen(false)} style={{
-                textAlign: "center", fontSize: "0.8rem", color: "var(--purple)", textDecoration: "none", marginTop: 8, display: "block"
+                textAlign: "center", fontSize: "0.8rem", color: "var(--purple-glow)", textDecoration: "none", marginTop: 8, display: "block"
               }}>
                 View All Notifications
               </Link>
@@ -343,14 +344,14 @@ export default function Topbar({
               display: "flex",
               flexDirection: "column",
               gap: 4,
-              background: "#0d0f0f",
-              border: "1px solid rgba(188,19,254,0.3)",
+              background: "var(--surface-container)",
+              border: "1px solid var(--border)",
               borderRadius: "8px",
-              boxShadow: "0 10px 25px -5px rgba(0,0,0,0.8), 0 0 15px rgba(188,19,254,0.15)",
+              boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
             }}>
               {/* User info header */}
-              <div style={{ padding: "6px 12px 10px", borderBottom: "1px solid rgba(255,255,255,0.06)", marginBottom: 4 }}>
-                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#e2e2e2" }}>{displayName}</div>
+              <div style={{ padding: "6px 12px 10px", borderBottom: "1px solid var(--border)", marginBottom: 4 }}>
+                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)" }}>{displayName}</div>
                 <div style={{ fontSize: "0.65rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
                   {user?.rank || "Player"}
                 </div>
@@ -370,7 +371,7 @@ export default function Topbar({
                   fontSize: "0.8rem",
                   transition: "background 0.2s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(188,19,254,0.08)")}
+                onMouseEnter={e => (e.currentTarget.style.background = "var(--surface-container-high)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
                 <User size={14} color="var(--purple-glow)" />
@@ -388,12 +389,12 @@ export default function Topbar({
                   border: "none",
                   padding: "8px 12px",
                   borderRadius: 6,
-                  color: "#f87171",
+                  color: "var(--destructive)",
                   fontSize: "0.8rem",
                   cursor: "pointer",
                   transition: "background 0.2s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(248,113,113,0.08)")}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
                 <LogOut size={14} />

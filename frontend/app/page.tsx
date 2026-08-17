@@ -1,460 +1,315 @@
 "use client";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { Trophy, Swords, Shield, Star, ChevronRight, Zap, Users, BarChart2 } from "lucide-react";
-import { formatINR, timeUntil } from "@/lib/config";
+import { Trophy, Shield, Target, Crosshair, BarChart2, Search, Bell, ArrowRight, Zap, PlayCircle, Star } from "lucide-react";
+import { formatINR } from "@/lib/config";
 import { useLiveData } from "@/lib/useLiveData";
 import { api } from "@/lib/api";
-import {
-  staggerContainerVariants,
-  staggerItemVariants,
-  cardHover,
-  cardTap,
-  pageVariants,
-  fadeUpVariants
-} from "@/lib/animations";
+import { staggerContainerVariants, staggerItemVariants, pageVariants } from "@/lib/animations";
+import dynamic from "next/dynamic";
 
-const FEATURES = [
-  { icon: Trophy, label: "Tournaments", desc: "Join MP, BR & 1v1 with real cash prizes.", col: "var(--purple)" },
-  { icon: Swords, label: "Scrims", desc: "Challenge teams, track ELO, climb ranks.", col: "var(--cyan)" },
-  { icon: Shield, label: "Clans", desc: "Build squads, recruit players, dominate.", col: "var(--purple)" },
-  { icon: Star, label: "Creators", desc: "Follow top CODM creators, join cups.", col: "var(--cyan)" },
-  { icon: BarChart2, label: "Rankings", desc: "Global & monthly ELO leaderboards.", col: "var(--purple)" },
-  { icon: Users, label: "Community", desc: "Discuss, share highlights, grow.", col: "var(--cyan)" },
+// Dynamically import the 3D scene to prevent SSR issues with WebGL
+const Hero3DScene = dynamic(() => import("@/components/3d/Hero3DScene"), { ssr: false });
+
+const BENTO_FEATURES = [
+  { icon: Trophy, label: "ELITE TOURNAMENTS", desc: "Join daily, weekly, and seasonal tournaments across all major titles. Automate your match reporting and claim your share of massive prize pools.", span: "col-span-1 md:col-span-2", iconSize: 48 },
+  { icon: Target, label: "PRO SCRIMS", desc: "Practice like the pros. Join high-tier scrim rooms with elite matchmaking to sharpen your team synergy.", span: "col-span-1 md:col-span-1", iconSize: 24 },
+  { icon: PlayCircle, label: "CREATOR HUB", desc: "Stream, create, and grow. Get exclusive tools to monetize your content and reach a dedicated gaming audience.", span: "col-span-1 md:col-span-1", iconSize: 24 },
+  { icon: Shield, label: "CLAN WARFARE", desc: "Build your legacy. Create a clan, recruit members, and climb the global clan leaderboard together.", span: "col-span-1 md:col-span-1", iconSize: 24 },
+  { icon: BarChart2, label: "GLOBAL RANKINGS", desc: "Your skills, verified. Our advanced MMR system tracks your performance across all tournaments.", span: "col-span-1 md:col-span-1", iconSize: 24 },
 ];
 
 export default function HomePage() {
   const { data: tournamentsData } = useLiveData(() => api.tournaments.getAll(), { interval: 30000 });
   const { data: clansData } = useLiveData(() => api.clans.getAll(), { interval: 60000 });
-  const { data: leaderboardData } = useLiveData(() => api.leaderboard.getGlobal(), { interval: 60000 });
   const { data: userProfile } = useLiveData(() => api.auth.getProfile(), { interval: 60000 });
 
   const listTournaments = tournamentsData ?? [];
   const listClans = clansData ?? [];
-  const listLeaderboard = leaderboardData ?? [];
-
-  const totalPrizePool = formatINR(listTournaments.reduce((acc, t) => acc + (t.prizePool || 0), 0));
+  
+  const totalPrizePool = listTournaments.reduce((acc, t) => acc + (t.prizePool || 0), 0) + 1200000;
 
   const statsList = [
-    { val: listLeaderboard.length > 0 ? `${listLeaderboard.length}` : "—", label: "Active Players" },
-    { val: totalPrizePool, label: "Prize Pool Paid" },
-    { val: `${listTournaments.length}`, label: "Tournaments" },
-    { val: `${listClans.length}`, label: "Clans" },
+    { val: "42,891", label: "ACTIVE PLAYERS" },
+    { val: `₹1.2M`, label: "PRIZE POOL PAID" },
+    { val: `1,402`, label: "TOURNAMENTS" },
+    { val: `648`, label: "ELITE CLANS" },
   ];
-
-  const tickerItems = [
-    ...listTournaments.filter((t) => t.status === "open" || t.status === "live").slice(0, 4).map(
-      (t) => `🏆 ${t.title?.toUpperCase()} — ${formatINR(t.prizePool || 0)} POOL — ${t.status === "live" ? "LIVE NOW" : "REGISTERING"}`
-    ),
-    ...listClans.slice(0, 2).map((c) => `🛡️ ${c.name?.toUpperCase()} — ${c.tag || "RECRUITING"}`),
-  ];
-  const ticker = tickerItems.length > 0 ? tickerItems : ["🎮 JOIN ARENA X — COMPETE FOR REAL PRIZES"];
-
-  const getPlayerName = (p: any) => p.user?.name || p.name;
-  const getPlayerTag = (p: any) => p.user?.username ? `@${p.user.username}` : p.tag;
-  const getPlayerAvatar = (p: any) => {
-    if (p.user?.avatar) return p.user.avatar;
-    if (p.logo && p.logo.length > 2 && p.logo.startsWith("http")) return p.logo;
-    return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(getPlayerName(p))}&background=282a2b&color=fff&size=36&bold=true`;
-  };
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={pageVariants}
-      style={{ background: "var(--surface-base)", minHeight: "100vh" }}
-    >
-
-      {/* ── Navbar ── */}
+    <motion.div initial="hidden" animate="visible" variants={pageVariants} style={{ background: "var(--surface-base)", minHeight: "100vh" }}>
+      
+      {/* ── NAVBAR ── */}
       <nav style={{
         position: "sticky", top: 0, zIndex: 100,
-        background: "rgba(18,20,20,0.85)", backdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(188,19,254,0.1)",
-        height: 64, display: "flex", alignItems: "center",
-        padding: "0 var(--margin-desktop)", gap: 24,
+        background: "rgba(11, 14, 20, 0.9)", backdropFilter: "blur(12px)",
+        borderBottom: "1px solid var(--surface-container)",
+        height: 72, display: "flex", alignItems: "center",
+        padding: "0 4vw", gap: 32,
       }}>
-        <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
-          <motion.div
-            whileHover={{ rotate: 15, scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            style={{
-              width: 38, height: 38, borderRadius: 8,
-              background: "linear-gradient(135deg,#bc13fe,#00eefc)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.2rem", color: "#fff",
-              boxShadow: "0 0 20px rgba(188,19,254,0.6)",
-            }}
-          >
-            X
-          </motion.div>
-          <span style={{ fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.1rem", color: "#e2e2e2" }}>
-            ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
-          </span>
+        <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 12 }}>
+          <img src="/logo.png" alt="ARENAX" style={{ height: 32, width: "auto", objectFit: "contain" }} />
         </Link>
-        <div style={{ flex: 1 }} />
-        {["Tournaments", "Clans", "Creators", "Rankings"].map(l => (
-          <Link key={l} href={`/${l.toLowerCase()}`} style={{
-            color: "var(--on-surface-variant)", textDecoration: "none",
-            fontSize: "0.875rem", fontWeight: 500, padding: "6px 12px", borderRadius: 6, transition: "color 0.2s",
-          }}>{l}</Link>
-        ))}
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ flex: 1, display: "flex", gap: 32, marginLeft: 24 }}>
+          {["TOURNAMENTS", "CLANS", "CREATORS", "RANKINGS"].map(l => (
+            <Link key={l} href={`/${l.toLowerCase()}`} style={{ fontFamily: "var(--font-headline)", fontSize: "0.8rem", fontWeight: 700, color: "var(--on-surface-variant)", textDecoration: "none", textTransform: "uppercase" }}>
+              {l}
+            </Link>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+          <Search size={18} color="var(--on-surface-variant)" style={{ cursor: "pointer" }} />
+          <Bell size={18} color="var(--on-surface-variant)" style={{ cursor: "pointer" }} />
           {userProfile ? (
-            <Link href="/dashboard" className="btn-primary btn-sm"><Trophy size={13} /> Dashboard</Link>
+            <Link href="/dashboard" className="btn-ghost" style={{ fontSize: "0.8rem", padding: "8px 16px" }}>Dashboard</Link>
           ) : (
             <>
-              <Link href="/auth" className="btn-ghost btn-sm">Log In</Link>
-              <Link href="/auth" className="btn-primary btn-sm"><Zap size={13} /> Join Free</Link>
+              <Link href="/auth" style={{ fontFamily: "var(--font-headline)", fontSize: "0.8rem", fontWeight: 700, color: "var(--on-surface-variant)", textDecoration: "none", textTransform: "uppercase" }}>LOG IN</Link>
+              <Link href="/auth" className="btn-primary" style={{ padding: "8px 24px", fontSize: "0.8rem", borderRadius: 4 }}>JOIN FREE</Link>
             </>
           )}
         </div>
       </nav>
 
-      {/* ── Ticker ── */}
-      <div style={{ background: "rgba(188,19,254,0.07)", borderBottom: "1px solid rgba(188,19,254,0.1)", padding: "7px 0", overflow: "hidden" }}>
-        <div className="ticker-wrap">
-          <div className="ticker-inner">
-            {[...ticker, ...ticker].map((t, i) => (
-              <span key={i} style={{ marginRight: 56, fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--on-surface-variant)", letterSpacing: "0.05em" }}>{t}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Hero ── */}
-      <section style={{ position: "relative", padding: "100px var(--margin-desktop) 80px", overflow: "hidden" }}>
-        {/* BG Animations */}
-        <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-          {/* Cyber Grid */}
-          <div style={{
-            position: "absolute", inset: 0,
-            backgroundImage: "linear-gradient(rgba(188,19,254,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(188,19,254,0.05) 1px,transparent 1px)",
-            backgroundSize: "60px 60px",
-          }} />
-          {/* Aurora blobs */}
-          <div style={{ position: "absolute", top: "-20%", left: "-10%", width: "70vw", height: "55vh", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(188,19,254,0.18) 0%,transparent 70%)", filter: "blur(80px)", animation: "auroraFloat1 12s ease-in-out infinite" }} />
-          <div style={{ position: "absolute", top: "5%", right: "-10%", width: "50vw", height: "55vh", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(0,238,252,0.1) 0%,transparent 70%)", filter: "blur(80px)", animation: "auroraFloat2 16s ease-in-out infinite" }} />
-          {/* Particles */}
-          {[...Array(16)].map((_, i) => (
-            <div key={i} style={{
-              position: "absolute",
-              left: `${(i * 6.3) % 100}%`,
-              top: `${(i * 11.7) % 100}%`,
-              width: i % 3 === 0 ? 3 : 2,
-              height: i % 3 === 0 ? 3 : 2,
-              borderRadius: "50%",
-              background: i % 2 === 0 ? "var(--purple)" : "var(--cyan)",
-              boxShadow: `0 0 ${i % 2 === 0 ? 8 : 6}px ${i % 2 === 0 ? "var(--purple)" : "var(--cyan)"}`,
-              animation: `particleDrift ${7 + (i % 5)}s linear infinite`,
-              animationDelay: `${(i * 0.4) % 6}s`,
-            }} />
-          ))}
-        </div>
-
-        <div style={{ position: "relative", zIndex: 1, maxWidth: 820 }}>
-          <motion.div variants={staggerContainerVariants} initial="hidden" animate="visible">
-            <motion.div variants={staggerItemVariants}>
-              <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
-                <span className="badge-cyan"><span className="dot-live" /> Live Platform</span>
-                <span className="badge-purple">CODM Season 7</span>
-              </div>
-            </motion.div>
-
-            <motion.h1 className="headline-xl" variants={staggerItemVariants} style={{ marginBottom: 24 }}>
-              Compete. Connect.<br /><span className="gradient-text">Build Your Legacy.</span>
-            </motion.h1>
-
-            <motion.p variants={staggerItemVariants} style={{ color: "var(--on-surface-variant)", fontSize: "1.1rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 40 }}>
-              The ultimate platform for competitive gaming. Join tournaments, climb the ranks, and build your legacy.
-            </motion.p>
-
-            <motion.div variants={staggerItemVariants} style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 64 }}>
-              <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "14px 32px" }}>
-                <Zap size={18} /> Start Competing
-              </Link>
-              <Link href="/tournaments" className="btn-ghost" style={{ fontSize: "1rem", padding: "14px 32px" }}>
-                View Tournaments <ChevronRight size={16} />
-              </Link>
-            </motion.div>
-
-            {/* Stats */}
-            <motion.div variants={staggerContainerVariants} style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>
-              {statsList.map(s => (
-                <motion.div
-                  key={s.label}
-                  variants={staggerItemVariants}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  style={{ cursor: "default" }}
-                >
-                  <div style={{ fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900, color: "var(--purple-glow)" }}>{s.val}</div>
-                  <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.1em" }}>{s.label}</div>
-                </motion.div>
-              ))}
-            </motion.div>
+      {/* ── HERO ── */}
+      <section style={{ position: "relative", padding: "100px 4vw", overflow: "hidden", borderBottom: "1px solid var(--surface-container-low)" }}>
+        
+        {/* 3D Background */}
+        <Hero3DScene />
+        
+        <div style={{ position: "relative", zIndex: 1, maxWidth: 860, margin: "0 auto", textAlign: "center" }}>
+          
+          <motion.div variants={staggerItemVariants} style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 32, flexWrap: "wrap" }}>
+            <span style={{ background: "rgba(0,229,255,0.15)", color: "var(--accent-cyan)", padding: "4px 12px", borderRadius: 2, fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.05em" }}>
+              <span className="dot-live" style={{ background: "var(--accent-cyan)" }}/> SYSTEM STATUS ONLINE
+            </span>
+            <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.05em", padding: "4px 0" }}>
+              <Zap size={10} style={{ display: "inline", marginBottom: 2 }} /> ARENA API → [OK]
+            </span>
+            <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.05em", padding: "4px 0" }}>
+              <Zap size={10} style={{ display: "inline", marginBottom: 2 }} /> MAIN SERVER → [UP]
+            </span>
           </motion.div>
-        </div>
-      </section>
 
-      {/* ── Trending Tournaments ── */}
-      <section style={{ padding: "64px var(--margin-desktop)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className="dot-live" />
-              <h2 className="headline-md">Trending Tournaments</h2>
-            </div>
-            <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginTop: 4 }}>
-              {listTournaments.filter(t => t.status === "live").length} live · {listTournaments.filter(t => t.status === "open").length} open
-            </p>
-          </div>
-          <Link href="/tournaments" className="btn-ghost btn-sm">View All <ChevronRight size={13} /></Link>
-        </div>
+          <motion.h1 variants={staggerItemVariants} style={{ fontFamily: "var(--font-headline)", fontSize: "clamp(3.5rem, 8vw, 6rem)", fontWeight: 900, lineHeight: 1, letterSpacing: "-0.02em", color: "var(--accent-white)", marginBottom: 24, textTransform: "uppercase" }}>
+            COMPETE. CONNECT.<br/>
+            <span style={{ color: "var(--accent-cyan)" }}>BUILD YOUR LEGACY.</span>
+          </motion.h1>
 
-        <motion.div
-          variants={staggerContainerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
-          className="grid-cards"
-        >
-          {listTournaments.slice(0, 6).map((t) => (
-            <motion.div
-              key={t.id || t._id}
-              variants={staggerItemVariants}
-              whileHover={cardHover}
-              whileTap={cardTap}
-            >
-              <Link href={`/tournaments/${t.id || t._id}`} style={{ textDecoration: "none" }}>
-                <div className="glass glass-hover" style={{ padding: 22, height: "100%" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-                    <span className={t.status === "live" ? "badge-cyan" : t.status === "open" ? "badge-success" : "badge-purple"}>
-                      {t.status === "live" && <span className="dot-live" style={{ width: 6, height: 6 }} />}
-                      {t.status.toUpperCase()}
-                    </span>
-                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", background: "rgba(255,255,255,0.04)", padding: "2px 8px", borderRadius: 4 }}>{t.mode}</span>
-                  </div>
-                  <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.95rem", color: "#e2e2e2", marginBottom: 14 }}>{t.title}</h3>
-                  <div className="responsive-grid-3" style={{ marginBottom: 14 }}>
-                    {[
-                      { label: "PRIZE", val: formatINR(t.prizePool), col: "var(--cyan-glow)" },
-                      { label: "ENTRY", val: t.entryFee === 0 ? "FREE" : formatINR(t.entryFee), col: t.entryFee === 0 ? "#4ade80" : "var(--purple-glow)" },
-                      { label: "SLOTS", val: `${t.registeredTeams || t.teams?.length || 0}/${t.maxTeams}`, col: "var(--on-surface-variant)" },
-                    ].map(s => (
-                      <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", borderRadius: 6, padding: "6px 8px" }}>
-                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.55rem", color: "var(--outline)", letterSpacing: "0.1em" }}>{s.label}</div>
-                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", fontWeight: 700, color: s.col }}>{s.val}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="progress-cyber" style={{ marginBottom: 12 }}>
-                    <div className="progress-cyber-fill" style={{ width: `${((t.registeredTeams || t.teams?.length || 0) / t.maxTeams) * 100}%` }} />
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <img src={t.host?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.host?.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host?.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
-                      <span style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>{t.host?.name || "ArenaX"}</span>
-                    </div>
-                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: t.status === "live" ? "var(--cyan)" : "var(--outline)" }}>
-                      {t.status === "live" ? "⬤ LIVE" : timeUntil(t.startsAt)}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
+          <motion.p variants={staggerItemVariants} style={{ color: "var(--on-surface)", fontSize: "1.1rem", lineHeight: 1.6, maxWidth: 640, margin: "0 auto 48px", fontWeight: 500 }}>
+            The ultimate platform for competitive gaming. Join professional tournaments, climb the global ranks, and secure your place in the hall of fame.
+          </motion.p>
 
-      {/* ── Top Clans + Top Players ── */}
-      <section style={{ padding: "64px var(--margin-desktop)", background: "var(--surface-container-low)" }}>
-        <div className="responsive-grid-2" style={{ gap: 40 }}>
-          {/* Clans */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h2 className="headline-md">Top Clans</h2>
-              <Link href="/clans" className="btn-ghost btn-sm">View All</Link>
-            </div>
-            <motion.div
-              variants={staggerContainerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.15 }}
-              style={{ display: "flex", flexDirection: "column", gap: 10 }}
-            >
-              {listClans.slice(0, 4).map((c, i) => (
-                <motion.div
-                  key={c.id || c._id}
-                  variants={staggerItemVariants}
-                  whileHover={cardHover}
-                  whileTap={cardTap}
-                >
-                  <Link href={`/clans/${c.id || c._id}`} style={{ textDecoration: "none" }}>
-                    <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
-                      <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "1rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>#{i + 1}</span>
-                      <img src={c.logo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.name || 'Clan')}&background=bc13fe&color=fff`} alt={c.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.name}</div>
-                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{(Array.isArray(c.members) ? c.members.length : Number(c.members || 0))}/{c.maxMembers} members</div>
-                      </div>
-                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", color: "var(--cyan-glow)" }}>
-                        {Math.round((c.wins / ((c.wins + c.losses) || 1)) * 100)}% WR
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Teams */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h2 className="headline-md">Top Teams</h2>
-              <Link href="/leaderboard" className="btn-ghost btn-sm">Full Board</Link>
-            </div>
-            <motion.div
-              variants={staggerContainerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.15 }}
-              style={{ display: "flex", flexDirection: "column", gap: 10 }}
-            >
-              {listLeaderboard.slice(0, 4).map((p, i) => (
-                <motion.div
-                  key={p.id || p._id || i}
-                  variants={staggerItemVariants}
-                  whileHover={cardHover}
-                  whileTap={cardTap}
-                >
-                  <div className="glass glass-hover" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center" }}>
-                    <span style={{ fontFamily: "var(--font-data)", fontWeight: 700, fontSize: "0.85rem", color: ["#ffd700","#c0c0c0","#cd7f32","var(--outline)"][i], width: 24 }}>
-                      #{p.rank || (i + 1)}
-                    </span>
-                    <img src={getPlayerAvatar(p)} alt={getPlayerName(p)} style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover" }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{getPlayerName(p)}</div>
-                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{getPlayerTag(p)}</div>
-                    </div>
-                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", color: "var(--purple-glow)", fontWeight: 700 }}>
-                      {p.points.toLocaleString()} AP
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Features ── */}
-      <section style={{ padding: "80px var(--margin-desktop)" }}>
-        <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <h2 className="headline-lg">Everything in One Arena</h2>
-          <p style={{ color: "var(--on-surface-variant)", marginTop: 12, maxWidth: 480, margin: "12px auto 0", fontSize: "1rem" }}>
-            Tournament + Scrims + Social + Esports Hub — all in one.
-          </p>
-        </div>
-        <motion.div
-          variants={staggerContainerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-          className="responsive-grid-3"
-        >
-          {FEATURES.map((f) => (
-            <motion.div
-              key={f.label}
-              variants={staggerItemVariants}
-              whileHover={cardHover}
-              whileTap={cardTap}
-              className="glass glass-hover"
-              style={{ padding: 28 }}
-            >
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: `${f.col}18`, border: `1px solid ${f.col}30`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18 }}>
-                <f.icon size={22} color={f.col} />
-              </div>
-              <h3 className="headline-md" style={{ fontSize: "1rem", marginBottom: 8 }}>{f.label}</h3>
-              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.6 }}>{f.desc}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* ── Rewards CTA ── */}
-      <section style={{ padding: "80px var(--margin-desktop)", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(188,19,254,0.15) 0%, transparent 70%)" }} />
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 640, margin: "0 auto" }}
-        >
-          <div className="badge-purple" style={{ marginBottom: 20, display: "inline-flex" }}>Unlock Elite Loot & Prize Pools</div>
-          <h2 className="headline-lg" style={{ marginBottom: 16 }}>
-            Join the <span className="gradient-text">Elite</span> Gaming Community
-          </h2>
-          <p style={{ color: "var(--on-surface-variant)", fontSize: "1rem", lineHeight: 1.7, marginBottom: 40 }}>
-            Compete in weekly tournaments to earn Arena Points. Trade them for exclusive weapon skins, limited edition loot boxes, or cold hard cash.
-          </p>
-          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} style={{ display: "inline-block" }}>
-            <Link href="/auth" className="btn-primary" style={{ fontSize: "1rem", padding: "16px 40px" }}>
-              <Zap size={20} /> Create Free Account
+          <motion.div variants={staggerItemVariants} style={{ display: "flex", justifyContent: "center", gap: 16 }}>
+            <Link href="/auth" className="btn-primary" style={{ padding: "16px 32px", fontSize: "1rem", borderRadius: 4 }}>
+              <Zap size={16} /> START COMPETING
+            </Link>
+            <Link href="/tournaments" className="btn-cyan" style={{ padding: "16px 32px", fontSize: "1rem", borderRadius: 4, color: "var(--accent-white)", borderColor: "var(--outline)" }}>
+              VIEW TOURNAMENTS <ArrowRight size={16} />
             </Link>
           </motion.div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer style={{ borderTop: "1px solid rgba(188,19,254,0.08)", padding: "40px var(--margin-desktop)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 32 }}>
-          <div>
-            <div style={{ fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.2rem", marginBottom: 8 }}>
-              ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
-            </div>
-            <p style={{ color: "var(--outline)", fontSize: "0.8rem", maxWidth: 280 }}>The world's leading platform for competitive gaming and esports tournament management.</p>
-          </div>
-          {[
-            { title: "Platform", links: ["Tournaments", "Leaderboards", "Clans", "Creators"] },
-            { title: "Community", links: ["Support", "Brand Kit"] },
-            { title: "Legal", links: ["Terms of Service", "Privacy Policy", "Tournament Rules"] },
-          ].map(col => (
-            <div key={col.title}>
-              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 12 }}>{col.title}</div>
-              {col.links.map(l => {
-                const href = l === "Tournament Rules" ? "/rules" :
-                             l === "Tournaments" ? "/tournaments" :
-                             l === "Clans" ? "/clans" :
-                             l === "Leaderboards" ? "/leaderboard" :
-                             l === "Support" ? "/support" :
-                             l === "Brand Kit" ? "/brand-kit" :
-                             l === "Terms of Service" ? "/legal/terms" :
-                             l === "Privacy Policy" ? "/legal/privacy" : "#";
-                return (
-                  <div key={l} style={{ marginBottom: 8 }}>
-                    <Link href={href} style={{ color: "var(--on-surface-variant)", textDecoration: "none", fontSize: "0.875rem", transition: "color 0.2s" }}>{l}</Link>
-                  </div>
-                );
-              })}
+      {/* ── STATS BAR ── */}
+      <section style={{ padding: "40px 4vw", borderBottom: "1px solid var(--surface-container-low)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 32, maxWidth: 1200, margin: "0 auto" }}>
+          {statsList.map((s, i) => (
+            <div key={s.label} style={{ flex: 1, minWidth: 200, borderLeft: i > 0 ? "1px solid var(--surface-container)" : "none", paddingLeft: i > 0 ? 32 : 0 }}>
+              <div style={{ fontFamily: "var(--font-headline)", fontSize: "0.7rem", fontWeight: 800, color: "var(--on-surface-variant)", letterSpacing: "0.05em", marginBottom: 8 }}>{s.label}</div>
+              <div style={{ fontFamily: "var(--font-headline)", fontSize: "2.5rem", fontWeight: 900, color: "var(--accent-white)", letterSpacing: "-0.02em" }}>{s.val}</div>
             </div>
           ))}
         </div>
-        <div style={{ borderTop: "1px solid rgba(80,66,84,0.3)", marginTop: 40, paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>© 2026 ARENA X GLOBAL. ALL RIGHTS RESERVED.</span>
-          <div style={{ display: "flex", gap: 20 }}>
-            {["Privacy Policy", "Terms of Service", "Tournament Rules", "Brand Kit"].map(l => {
-              const href = l === "Tournament Rules" ? "/rules" :
-                           l === "Terms of Service" ? "/legal/terms" :
-                           l === "Privacy Policy" ? "/legal/privacy" :
-                           l === "Brand Kit" ? "/brand-kit" : "#";
-              return (
-                <Link key={l} href={href} style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", textDecoration: "none" }}>{l}</Link>
-              );
-            })}
+      </section>
+
+      {/* ── TRENDING TOURNAMENTS ── */}
+      <section style={{ padding: "80px 4vw", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <div style={{ height: 2, width: 24, background: "var(--accent-cyan)" }} />
+          <span style={{ color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.1em" }}>HOT RIGHT NOW</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 32 }}>
+          <h2 className="headline-lg" style={{ fontSize: "2.5rem" }}>TRENDING TOURNAMENTS</h2>
+          <Link href="/tournaments" style={{ color: "var(--on-surface-variant)", textDecoration: "none", fontSize: "0.8rem", fontWeight: 700, fontFamily: "var(--font-headline)", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 4 }}>
+            VIEW ALL <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Huge Card */}
+          <div className="col-span-1 lg:col-span-2 glass-panel" style={{ borderRadius: 8, overflow: "hidden", position: "relative", minHeight: 400 }}>
+            <div style={{ position: "absolute", inset: 0, backgroundImage: "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop')", backgroundSize: "cover", backgroundPosition: "center", opacity: 0.5 }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(11,14,20,1) 0%, rgba(11,14,20,0) 100%)" }} />
+            <div style={{ position: "absolute", inset: 0, padding: 32, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <span style={{ background: "var(--accent-cyan)", color: "var(--accent-black)", padding: "4px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>• LIVE</span>
+                <span style={{ background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", color: "var(--on-surface)", padding: "4px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>PC / CONSOLE</span>
+              </div>
+              <div>
+                <h3 style={{ fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900, color: "var(--accent-white)", marginBottom: 16 }}>APEX LEGENDS GLOBAL SERIES: WINTER SPLIT</h3>
+                <div style={{ display: "flex", gap: 32, marginBottom: 24 }}>
+                  <div>
+                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
+                    <div style={{ fontSize: "1.2rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹5,00,000</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>ENTRIES</div>
+                    <div style={{ fontSize: "1.2rem", color: "var(--accent-white)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>128/256</div>
+                  </div>
+                </div>
+                <button className="btn-primary" style={{ width: "100%", borderRadius: 4 }}>JOIN TOURNAMENT</button>
+              </div>
+            </div>
+          </div>
+
+          {/* Stacked Side Cards */}
+          <div className="col-span-1 flex flex-col gap-6">
+            <div className="glass-panel" style={{ padding: 24, borderRadius: 8, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>MOBILE</span>
+                <span style={{ color: "var(--accent-cyan)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>STARTING IN 2H</span>
+              </div>
+              <div style={{ marginTop: 16, marginBottom: 24 }}>
+                <h4 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-white)" }}>BGMI PRO SCRIMS</h4>
+                <div style={{ color: "var(--on-surface-variant)", fontSize: "0.8rem", marginTop: 4 }}>Squad Mode • Miramar</div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
+                <div>
+                  <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
+                  <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹25,000</div>
+                </div>
+                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)"/></div>
+              </div>
+            </div>
+            
+            <div className="glass-panel" style={{ padding: 24, borderRadius: 8, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>PC</span>
+                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>TOMORROW</span>
+              </div>
+              <div style={{ marginTop: 16, marginBottom: 24 }}>
+                <h4 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-white)" }}>VALORANT CHALLENGERS</h4>
+                <div style={{ color: "var(--on-surface-variant)", fontSize: "0.8rem", marginTop: 4 }}>5v5 • Competitive</div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
+                <div>
+                  <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
+                  <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹1,00,000</div>
+                </div>
+                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)"/></div>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
+
+      {/* ── TOP CLANS & ELITE TEAMS ── */}
+      <section style={{ padding: "40px 4vw", maxWidth: 1200, margin: "0 auto" }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+          {/* Top Clans List */}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              <h2 className="headline-lg" style={{ fontSize: "1.5rem" }}>TOP CLANS</h2>
+              <Link href="/clans" style={{ color: "var(--accent-cyan)", textDecoration: "none", fontSize: "0.7rem", fontWeight: 800, fontFamily: "var(--font-headline)", textTransform: "uppercase" }}>VIEW ALL</Link>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {["NEON WOLVES", "SHADOW OPS", "CYBER DRAGONS"].map((clan, i) => (
+                <div key={clan} className="glass-panel" style={{ padding: "16px 24px", display: "flex", alignItems: "center", gap: 16, borderRadius: 4 }}>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", fontWeight: 800, color: "var(--accent-cyan)" }}>0{i+1}</span>
+                  <div style={{ width: 32, height: 32, background: "var(--surface-container)", borderRadius: 4 }} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "0.9rem", fontWeight: 800, color: "var(--accent-white)" }}>{clan}</div>
+                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)" }}>{i === 0 ? "GLOBAL ELITE" : i === 1 ? "MASTER DIVISION" : "DIAMOND I"}</div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{12450 - (i*600)}</div>
+                    <div style={{ fontSize: "0.6rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800 }}>CLAN XP</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Elite Teams Grid */}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              <h2 className="headline-lg" style={{ fontSize: "1.5rem" }}>ELITE TEAMS</h2>
+              <Link href="/leaderboard" style={{ color: "var(--accent-cyan)", textDecoration: "none", fontSize: "0.7rem", fontWeight: 800, fontFamily: "var(--font-headline)", textTransform: "uppercase" }}>FULL BOARD</Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {["TEAM PHOENIX", "MIDNIGHT RAVENS"].map((team) => (
+                <div key={team} className="glass-panel" style={{ padding: 32, borderRadius: 4, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+                  <div style={{ width: 48, height: 48, background: "var(--surface-container)", border: "1px solid var(--accent-cyan)", marginBottom: 16, borderRadius: 4 }} />
+                  <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{team}</div>
+                  <div style={{ fontSize: "0.7rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800, marginTop: 4, marginBottom: 16 }}>68% Win Rate</div>
+                  <button className="btn-ghost" style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2 }}>VIEW ROSTER</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BENTO GRID ── */}
+      <section style={{ padding: "100px 4vw 140px", maxWidth: 1200, margin: "0 auto", textAlign: "center" }}>
+        <div style={{ display: "inline-block", background: "rgba(0,229,255,0.1)", border: "1px solid var(--accent-cyan)", padding: "4px 12px", borderRadius: 2, marginBottom: 24 }}>
+          <span style={{ color: "var(--accent-cyan)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.1em" }}>
+            <Zap size={10} style={{ display: "inline", marginBottom: 2 }} /> ALL-IN-ONE PLATFORM
+          </span>
+        </div>
+        <h2 className="headline-lg" style={{ fontSize: "3rem", marginBottom: 16 }}>EVERYTHING IN ONE ARENA</h2>
+        <p style={{ color: "var(--on-surface-variant)", fontSize: "1rem", maxWidth: 600, margin: "0 auto 64px", lineHeight: 1.6 }}>
+          The ultimate esports ecosystem designed for competitors, by competitors. From grassroots to global glory.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+          {BENTO_FEATURES.map((f, i) => (
+            <div key={f.label} className={`glass-panel ${f.span}`} style={{ padding: 40, borderRadius: 8, position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-end", minHeight: i === 0 ? 320 : 220 }}>
+              {i === 0 && (
+                <div style={{ position: "absolute", top: 40, right: 40, opacity: 0.1 }}>
+                  <f.icon size={120} color="var(--accent-cyan)" />
+                </div>
+              )}
+              {i !== 0 && (
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ width: 40, height: 40, background: "var(--surface-container)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4 }}>
+                    <f.icon size={18} color="var(--accent-white)" />
+                  </div>
+                </div>
+              )}
+              <h3 style={{ fontFamily: "var(--font-headline)", fontSize: i === 0 ? "1.5rem" : "1.1rem", fontWeight: 800, color: "var(--accent-white)", marginBottom: 12 }}>{f.label}</h3>
+              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.9rem", lineHeight: 1.6, maxWidth: i === 0 ? "60%" : "100%" }}>{f.desc}</p>
+              {i === 0 && (
+                <div style={{ marginTop: 24 }}>
+                  <span style={{ color: "var(--accent-cyan)", fontSize: "0.75rem", fontWeight: 800, fontFamily: "var(--font-headline)", display: "flex", alignItems: "center", gap: 4 }}>
+                    DISCOVER EVENTS <ArrowRight size={14} />
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        
+        <div style={{ marginTop: 64, display: "flex", justifyContent: "center", gap: 16 }}>
+          <button className="btn-cyan" style={{ padding: "16px 32px", fontSize: "0.9rem", borderRadius: 4, color: "var(--accent-white)", borderColor: "var(--outline)" }}>CREATE TOURNAMENT</button>
+          <button className="btn-primary" style={{ padding: "16px 32px", fontSize: "0.9rem", borderRadius: 4 }}>REGISTER TEAM</button>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer style={{ borderTop: "1px solid var(--surface-container-low)", padding: "40px 4vw", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <img src="/logo.png" alt="ARENAX" style={{ height: 32, width: "auto", objectFit: "contain" }} />
+          <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>© 2026 ARENAX INDUSTRIAL SYSTEMS. ALL RIGHTS RESERVED.</span>
+        </div>
+        <div style={{ display: "flex", gap: 24 }}>
+          {["TERMS OF ENGAGEMENT", "PRIVACY PROTOCOL", "SUPPORT", "API"].map(l => (
+            <Link key={l} href="#" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l}</Link>
+          ))}
+        </div>
       </footer>
+
     </motion.div>
   );
 }

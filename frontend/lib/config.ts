@@ -45,4 +45,4 @@ export const timeUntil = (dateStr: string): string => {
 
 // In production, NEXT_PUBLIC_API_URL points to the Render backend (e.g. https://arena-x-backend.onrender.com/api)
 // In dev, set it to http://localhost:5000/api in .env.local
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";

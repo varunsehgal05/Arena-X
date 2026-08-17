@@ -16,5 +16,10 @@
   ],
   "allowScripts": {
     "unrs-resolver@1.12.2": true
+  },
+  "dependencies": {
+    "axios": "^1.19.0",
+    "puppeteer": "^25.4.0",
+    "puppeteer-core": "^25.4.0"
   }
 }

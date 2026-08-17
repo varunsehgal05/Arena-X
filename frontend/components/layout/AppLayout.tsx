@@ -194,7 +194,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="arena-layout" style={{ position: "relative" }}>
+    <div className="app-wrapper" style={{ position: "relative" }}>
       {/* Dynamic gamer backgrounds */}
       <CyberGrid />
       <ParticleField count={12} />
@@ -209,7 +209,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           setHasNewNotification={setHasNewNotification} 
           onMenuClick={() => setIsMobileMenuOpen(true)}
         />
-        <main style={{ padding: "32px var(--gutter)", minHeight: "calc(100vh - 60px)" }}>
+        <main style={{ padding: "32px max(24px, 4vw)", minHeight: "calc(100vh - 60px)" }}>
           {children}
         </main>
       </div>

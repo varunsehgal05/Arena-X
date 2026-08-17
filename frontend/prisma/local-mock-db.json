@@ -33,6 +33,37 @@
       "createdAt": "2026-07-04T00:28:42.184Z",
       "updatedAt": "2026-07-04T00:29:12.743Z",
       "used": true
+    },
+    {
+      "id": "k694op73o",
+      "target": "scrapetest2@arenax.gg",
+      "hash": "faf137410dae5b9db411feb75d80176bc9d5dccaeb0607d3c4d246684f693bdb",
+      "type": "REGISTER_EMAIL",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-08-03T14:13:46.132Z",
+      "createdAt": "2026-08-03T14:08:46.261Z",
+      "updatedAt": "2026-08-03T14:08:46.261Z"
+    },
+    {
+      "id": "kylpi6j09",
+      "target": "scrapetest2026@gmail.com",
+      "hash": "542185258412b4e29b04565dc6fb551eb2c1d5114dabf754b0d9d01395f780d0",
+      "type": "REGISTER_EMAIL",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-08-03T14:13:58.964Z",
+      "createdAt": "2026-08-03T14:08:59.044Z",
+      "updatedAt": "2026-08-03T14:08:59.044Z"
+    },
+    {
+      "id": "7s3w8dy6q",
+      "target": "testuser2026@gmail.com",
+      "hash": "8ccf7eaf479828b59c25ee5983499e905efa078cf52a820a0646f9b7621e1791",
+      "type": "REGISTER_EMAIL",
+      "purpose": "REGISTER",
+      "expiresAt": "2026-08-03T14:14:45.001Z",
+      "createdAt": "2026-08-03T14:09:45.088Z",
+      "updatedAt": "2026-08-03T14:09:46.103Z",
+      "used": true
     }
   ],
   "users": [
@@ -46,9 +77,59 @@
       "tag": "#OW3GAF",
       "isPhoneVerified": true,
       "createdAt": "2026-07-04T00:29:13.083Z",
-      "updatedAt": "2026-07-04T00:34:51.710Z",
-      "loginAttempts": 0,
+      "updatedAt": "2026-08-03T14:07:27.921Z",
+      "loginAttempts": 1,
       "lockUntil": null
+    },
+    {
+      "id": "sqex68mxe",
+      "name": "iFerg",
+      "username": "ferg",
+      "tag": "#FERG",
+      "xp": 95000,
+      "level": 99,
+      "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=iFerg&background=bc13fe",
+      "createdAt": "2026-08-03T14:04:41.771Z"
+    },
+    {
+      "id": "s75ws3xyc",
+      "name": "Jokesta",
+      "username": "joke",
+      "tag": "#JOKE",
+      "xp": 85000,
+      "level": 95,
+      "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Jokesta&background=00eefc",
+      "createdAt": "2026-08-03T14:04:41.771Z"
+    },
+    {
+      "id": "whei8tyz5",
+      "name": "Godzly",
+      "username": "godz",
+      "tag": "#GODZ",
+      "xp": 82000,
+      "level": 92,
+      "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Godzly&background=e11d48",
+      "createdAt": "2026-08-03T14:04:41.771Z"
+    },
+    {
+      "id": "vqmjm8j5y",
+      "name": "NoahFromYoutube",
+      "username": "noah",
+      "tag": "#NOAH",
+      "xp": 75000,
+      "level": 88,
+      "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Noah&background=f5c518",
+      "createdAt": "2026-08-03T14:04:41.771Z"
+    },
+    {
+      "id": "fyiuongwt",
+      "name": "Test User",
+      "username": "testuser2026",
+      "email": "testuser2026@gmail.com",
+      "password": "$2b$12$nvSUpIyf/porCt.XkMhYYeVssmh5SVZUszv1DKlYTr9jM71.OH35a",
+      "tag": "#C83T0X",
+      "createdAt": "2026-08-03T14:09:46.691Z",
+      "updatedAt": "2026-08-03T14:09:46.691Z"
     }
   ],
   "wallets": [
@@ -58,7 +139,257 @@
       "balance": 0,
       "createdAt": "2026-07-04T00:29:13.084Z",
       "updatedAt": "2026-07-04T00:29:13.084Z"
+    },
+    {
+      "id": "tc450hc6s",
+      "userId": "fyiuongwt",
+      "balance": 0,
+      "createdAt": "2026-08-03T14:09:46.809Z",
+      "updatedAt": "2026-08-03T14:09:46.809Z"
     }
   ],
-  "refreshTokens": []
+  "refreshTokens": [
+    {
+      "id": "mbcgjl6y9",
+      "userId": "fyiuongwt",
+      "tokenHash": "eb6ece11fe8e1c685dbfe40e3f7cac465fb35e8baa997445fb9c6a3fd87d2d10",
+      "expiresAt": "2026-08-10T14:09:47.194Z",
+      "createdAt": "2026-08-03T14:09:47.275Z",
+      "updatedAt": "2026-08-03T14:09:47.275Z"
+    }
+  ],
+  "tournaments": [
+    {
+      "id": "guo92ah1k",
+      "title": "CODM World Championship 2026",
+      "prizePool": 1000000,
+      "maxTeams": 16,
+      "mode": "5v5 MP",
+      "status": "live",
+      "startsAt": "2026-08-07T21:42:44.239Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 11,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    },
+    {
+      "id": "ivxl093lv",
+      "title": "Snapdragon Pro Series Season 5",
+      "prizePool": 500000,
+      "maxTeams": 32,
+      "mode": "5v5 MP",
+      "status": "open",
+      "startsAt": "2026-08-05T04:39:58.040Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 14,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    },
+    {
+      "id": "gzzrepprl",
+      "title": "Garena Masters 2026",
+      "prizePool": 25000,
+      "maxTeams": 64,
+      "mode": "BR Squads",
+      "status": "live",
+      "startsAt": "2026-08-07T07:29:30.919Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 11,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    },
+    {
+      "id": "dpgi1zmi8",
+      "title": "Arena-X Weekly Showdown",
+      "prizePool": 5000,
+      "maxTeams": 128,
+      "mode": "1v1 Duel",
+      "status": "open",
+      "startsAt": "2026-08-05T10:57:02.180Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 8,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    },
+    {
+      "id": "9ed9f4xo8",
+      "title": "Trovo Titans CODM",
+      "prizePool": 10000,
+      "maxTeams": 16,
+      "mode": "5v5 MP",
+      "status": "open",
+      "startsAt": "2026-08-06T01:53:42.120Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 1,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    },
+    {
+      "id": "517054gwg",
+      "title": "Community Cup #42",
+      "prizePool": 1000,
+      "maxTeams": 64,
+      "mode": "BR Solo",
+      "status": "open",
+      "startsAt": "2026-08-05T13:32:13.209Z",
+      "hostId": "6ptb2madp",
+      "registeredTeams": 12,
+      "host": {
+        "name": "Arena-X Official"
+      }
+    }
+  ],
+  "clans": [
+    {
+      "id": "2po9usch4",
+      "name": "Luminosity Gaming",
+      "tag": "LG",
+      "wins": 142,
+      "losses": 34,
+      "maxMembers": 50,
+      "members": [
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp"
+      ],
+      "logo": "https://api.dicebear.com/7.x/initials/svg?seed=LG&background=1e1e1e&color=fff",
+      "isVerified": true
+    },
+    {
+      "id": "6gvdlsn0a",
+      "name": "Tribe Gaming",
+      "tag": "TRB",
+      "wins": 210,
+      "losses": 45,
+      "maxMembers": 50,
+      "members": [
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp"
+      ],
+      "logo": "https://api.dicebear.com/7.x/initials/svg?seed=TRB&background=e11d48&color=fff",
+      "isVerified": true
+    },
+    {
+      "id": "a6v75h6v8",
+      "name": "GodLike Esports",
+      "tag": "GODL",
+      "wins": 189,
+      "losses": 56,
+      "maxMembers": 50,
+      "members": [
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp"
+      ],
+      "logo": "https://api.dicebear.com/7.x/initials/svg?seed=GODL&background=ffb300&color=fff",
+      "isVerified": true
+    },
+    {
+      "id": "7u0avtkp7",
+      "name": "Team Vitality",
+      "tag": "VIT",
+      "wins": 120,
+      "losses": 40,
+      "maxMembers": 50,
+      "members": [
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp",
+        "6ptb2madp"
+      ],
+      "logo": "https://api.dicebear.com/7.x/initials/svg?seed=VIT&background=fff&color=000",
+      "isVerified": true
+    }
+  ],
+  "leaderboards": [
+    {
+      "id": "eypxdjp4f",
+      "userId": "sqex68mxe",
+      "month": "2026-08",
+      "points": 15420,
+      "rank": 1,
+      "user": {
+        "id": "sqex68mxe",
+        "name": "iFerg",
+        "username": "ferg",
+        "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=iFerg&background=bc13fe",
+        "tag": "#FERG"
+      }
+    },
+    {
+      "id": "bxdq149mg",
+      "userId": "s75ws3xyc",
+      "month": "2026-08",
+      "points": 14200,
+      "rank": 2,
+      "user": {
+        "id": "s75ws3xyc",
+        "name": "Jokesta",
+        "username": "joke",
+        "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Jokesta&background=00eefc",
+        "tag": "#JOKE"
+      }
+    },
+    {
+      "id": "1wyicjo0q",
+      "userId": "whei8tyz5",
+      "month": "2026-08",
+      "points": 13800,
+      "rank": 3,
+      "user": {
+        "id": "whei8tyz5",
+        "name": "Godzly",
+        "username": "godz",
+        "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Godzly&background=e11d48",
+        "tag": "#GODZ"
+      }
+    },
+    {
+      "id": "hmz0o5ulf",
+      "userId": "vqmjm8j5y",
+      "month": "2026-08",
+      "points": 13100,
+      "rank": 4,
+      "user": {
+        "id": "vqmjm8j5y",
+        "name": "NoahFromYoutube",
+        "username": "noah",
+        "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=Noah&background=f5c518",
+        "tag": "#NOAH"
+      }
+    }
+  ]
 }

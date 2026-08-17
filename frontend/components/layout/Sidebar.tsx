@@ -103,7 +103,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
   const displayName = user?.name || user?.username || "Guest";
   const displayTag = user?.tag || "";
   const displayBalance = user?.walletBalance ?? 0;
-  const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=bc13fe&color=fff`;
+  const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=6366F1&color=fff`;
 
   const allSections = isAdmin ? [...NAV_SECTIONS, ADMIN_SECTION] : NAV_SECTIONS;
 
@@ -117,23 +117,23 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
       )}
       <aside className={`arena-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
         {/* Logo */}
-        <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid rgba(188,19,254,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: "24px 16px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Link href="/" style={{ textDecoration: "none" }} onClick={() => setIsMobileOpen?.(false)}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div style={{
+            <div className="sidebar-logo-icon" style={{
               width: 36, height: 36, borderRadius: 8,
-              background: "linear-gradient(135deg, #bc13fe, #00eefc)",
+              background: "linear-gradient(135deg, var(--purple), var(--cyan))",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: "1.1rem", fontWeight: 900,
               fontFamily: "var(--font-headline)",
               color: "#fff", flexShrink: 0,
-              boxShadow: "0 0 15px rgba(188,19,254,0.5)",
+              boxShadow: "0 0 15px rgba(99,102,241,0.4)",
             }}>X</div>
             <div>
-              <div style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1rem", color: "#e2e2e2", letterSpacing: "-0.02em" }}>
-                ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
+              <div className="sidebar-logo-text" style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1rem", color: "var(--on-surface)", letterSpacing: "-0.02em" }}>
+                ARENA<span className="sidebar-logo-accent" style={{ color: "var(--purple-glow)" }}>X</span>
               </div>
-              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--cyan)", letterSpacing: "0.12em" }}>
+              <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", letterSpacing: "0.12em" }}>
                 ESPORTS HUB
               </div>
             </div>
@@ -152,10 +152,10 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
       {/* User quick card */}
       <Link href="/profile" style={{ textDecoration: "none" }} onClick={() => setIsMobileOpen?.(false)}>
         <div style={{
-          margin: "12px 10px",
-          padding: "10px 12px",
-          background: "rgba(188,19,254,0.06)",
-          border: "1px solid rgba(188,19,254,0.12)",
+          margin: "16px 12px",
+          padding: "12px",
+          background: "var(--surface-container)",
+          border: "1px solid var(--border)",
           borderRadius: 10,
           display: "flex", alignItems: "center", gap: 10,
           cursor: "pointer", transition: "all 0.2s",
@@ -171,10 +171,10 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
             <span className="dot-live" style={{ position: "absolute", bottom: 0, right: 0 }} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "var(--on-surface)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {displayName}
             </div>
-            <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: isAdmin ? "#ffd700" : "var(--purple-glow)" }}>
+            <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: isAdmin ? "#FBBF24" : "var(--purple-glow)" }}>
               {isAdmin ? "👑 Admin" : displayTag}
             </div>
           </div>
@@ -195,7 +195,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
                 (item as any).badge || 0;
               return (
                 <Link key={item.href} href={item.href} className={`nav-link${active ? " active" : ""}`} onClick={() => setIsMobileOpen?.(false)}>
-                  <item.icon size={16} />
+                  <item.icon size={18} />
                   <span style={{ flex: 1 }}>{item.label}</span>
                   {badge && badge > 0 ? (
                     <span style={{
@@ -205,8 +205,8 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
                       fontSize: "0.6rem",
                       fontFamily: "var(--font-data)",
                       fontWeight: 600,
-                      padding: "1px 6px",
-                      minWidth: 18,
+                      padding: "2px 6px",
+                      minWidth: 20,
                       textAlign: "center",
                     }}>{badge}</span>
                   ) : null}
@@ -218,33 +218,33 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
       </nav>
 
       {/* Bottom: Wallet + Logout */}
-      <div style={{ padding: "12px 10px 20px", borderTop: "1px solid rgba(188,19,254,0.08)" }}>
+      <div style={{ padding: "16px 12px 24px", borderTop: "1px solid var(--border)" }}>
         <div style={{
-          background: "rgba(0,238,252,0.06)",
-          border: "1px solid rgba(0,238,252,0.12)",
+          background: "var(--surface-container-low)",
+          border: "1px solid var(--border)",
           borderRadius: 8,
-          padding: "8px 12px",
-          marginBottom: 8,
+          padding: "10px 14px",
+          marginBottom: 12,
           display: "flex", justifyContent: "space-between", alignItems: "center",
         }}>
           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>WALLET</span>
-          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", color: "var(--cyan-glow)", fontWeight: 600 }}>
+          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", color: "var(--cyan-glow)", fontWeight: 700 }}>
             ₹{displayBalance.toLocaleString()}
           </span>
         </div>
         <button
           onClick={handleLogout}
           style={{
-            width: "100%", display: "flex", alignItems: "center", gap: 8,
-            padding: "8px 12px", background: "transparent", border: "none",
+            width: "100%", display: "flex", alignItems: "center", gap: 10,
+            padding: "10px 14px", background: "transparent", border: "1px solid transparent",
             color: "var(--outline)", cursor: "pointer", borderRadius: 8,
             fontSize: "0.85rem", fontFamily: "var(--font-body)", fontWeight: 500,
-            transition: "color 0.2s",
+            transition: "all 0.2s",
           }}
-          onMouseEnter={e => (e.currentTarget.style.color = "#f87171")}
-          onMouseLeave={e => (e.currentTarget.style.color = "var(--outline)")}
+          onMouseEnter={e => { e.currentTarget.style.color = "#EF4444"; e.currentTarget.style.background = "var(--surface-container-low)"; }}
+          onMouseLeave={e => { e.currentTarget.style.color = "var(--outline)"; e.currentTarget.style.background = "transparent"; }}
         >
-          <LogOut size={14} />
+          <LogOut size={16} />
           Sign Out
         </button>
       </div>

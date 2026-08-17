@@ -245,480 +245,183 @@ export default function AuthPage() {
   };
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "var(--surface-base)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-      position: "relative",
-      overflow: "hidden",
-    }}>
-      {/* ── Animated Background ── */}
-      <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-        {/* Cyber Grid */}
+    <div style={{ display: "flex", minHeight: "100vh", background: "#000", fontFamily: "var(--font-data)", color: "var(--accent-white)" }}>
+      
+      {/* ── LEFT: TACTICAL HUD ── */}
+      <div style={{
+        flex: 1, position: "relative", borderRight: "1px solid var(--outline-variant)",
+        background: "var(--surface-base)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center"
+      }}>
+        {/* Grid Background */}
         <div style={{
-          position: "absolute", inset: 0,
-          backgroundImage: "linear-gradient(rgba(188,19,254,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(188,19,254,0.04) 1px,transparent 1px)",
-          backgroundSize: "60px 60px",
-          animation: "gridShift 20s linear infinite",
+          position: "absolute", inset: 0, opacity: 0.3,
+          backgroundImage: "linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)",
+          backgroundSize: "30px 30px", pointerEvents: "none"
         }} />
-        {/* Aurora blobs */}
-        <motion.div
-          animate={{ x: [0, 30, -20, 0], y: [0, -20, 10, 0], scale: [1, 1.1, 0.95, 1] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-          style={{ position: "absolute", top: "-15%", left: "-10%", width: "60vw", height: "50vh", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(188,19,254,0.18) 0%,transparent 70%)", filter: "blur(80px)" }}
-        />
-        <motion.div
-          animate={{ x: [0, -30, 15, 0], y: [0, 15, -25, 0], scale: [1, 0.95, 1.1, 1] }}
-          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-          style={{ position: "absolute", bottom: "-10%", right: "-10%", width: "50vw", height: "50vh", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(0,238,252,0.1) 0%,transparent 70%)", filter: "blur(80px)" }}
-        />
-        {/* Floating gaming icons */}
-        {floatingIcons.map((fi, i) => (
-          <motion.div
-            key={i}
-            animate={{ y: [0, -15, 0], rotate: [0, 5, -5, 0], opacity: [0.4, 0.8, 0.4] }}
-            transition={{ duration: 6 + i * 1.5, repeat: Infinity, delay: fi.delay, ease: "easeInOut" }}
-            style={{ position: "absolute", left: fi.x, top: fi.y }}
-          >
-            <fi.icon size={fi.size} color={fi.color} />
+        
+        {/* Top Left Status */}
+        <div style={{ position: "absolute", top: 32, left: 32, display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#FF5500", boxShadow: "0 0 10px #FF5500" }} />
+          <span style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em" }}>SYSTEM STATUS: ACTIVE</span>
+        </div>
+
+        {/* Center Logo Area */}
+        <div style={{ textAlign: "center", zIndex: 10 }}>
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }}>
+            <img src="/logo.png" alt="ARENAX" style={{ height: 120, objectFit: "contain", marginBottom: 16 }} />
+            <div style={{ fontFamily: "var(--font-headline)", fontSize: "3.5rem", fontWeight: 900, color: "var(--accent-white)", letterSpacing: "-0.02em", lineHeight: 1 }}>ARENAX</div>
+            <div style={{ color: "#FF5500", fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.2em", marginTop: 8 }}>TACTICAL COMMAND PROTOCOL</div>
           </motion.div>
-        ))}
-        {/* Particles */}
-        {[...Array(12)].map((_, i) => (
-          <motion.div
-            key={`p-${i}`}
-            animate={{ y: [0, -100], opacity: [0, 1, 0] }}
-            transition={{ duration: 5 + (i % 4) * 2, repeat: Infinity, delay: i * 0.8, ease: "easeOut" }}
-            style={{
-              position: "absolute",
-              left: `${(i * 8.3) % 100}%`,
-              bottom: "0%",
-              width: i % 3 === 0 ? 3 : 2,
-              height: i % 3 === 0 ? 3 : 2,
-              borderRadius: "50%",
-              background: i % 2 === 0 ? "var(--purple)" : "var(--cyan)",
-              boxShadow: `0 0 ${i % 2 === 0 ? 8 : 6}px ${i % 2 === 0 ? "var(--purple)" : "var(--cyan)"}`,
-            }}
-          />
-        ))}
+        </div>
+
+        {/* Bottom Right Info */}
+        <div style={{ position: "absolute", bottom: 32, right: 32, textAlign: "right" }}>
+          <div style={{ color: "var(--on-surface-variant)", fontSize: "0.55rem", fontWeight: 700, letterSpacing: "0.1em" }}>v2.0.4 build_892</div>
+          <div style={{ color: "#00E5FF", fontSize: "0.55rem", fontWeight: 700, letterSpacing: "0.1em" }}>LATENCY: 12ms</div>
+        </div>
       </div>
 
-      <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 440 }}>
-        {/* Logo with breathing glow */}
-        <motion.div
-          initial={{ opacity: 0, y: -30, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          style={{ textAlign: "center", marginBottom: 36 }}
-        >
-          <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-            <motion.div
-              animate={{ boxShadow: ["0 0 20px rgba(188,19,254,0.4)", "0 0 40px rgba(188,19,254,0.7)", "0 0 20px rgba(188,19,254,0.4)"] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              style={{
-                width: 60, height: 60, borderRadius: 16,
-                background: "linear-gradient(135deg, #bc13fe, #00eefc)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontFamily: "var(--font-headline)", fontWeight: 900, color: "#fff", fontSize: "2rem",
-              }}
-            >X</motion.div>
-            <span style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1.5rem", color: "#e2e2e2" }}>
-              ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
-            </span>
-            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--cyan)", letterSpacing: "0.2em" }}>
-              COMPETITIVE ESPORTS PLATFORM
-            </span>
-          </div>
-        </motion.div>
+      {/* ── RIGHT: AUTH FORM ── */}
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#0B0E14", position: "relative" }}>
+        
+        {/* Return to Home Link */}
+        <Link href="/" style={{ position: "absolute", top: 32, right: 32, color: "var(--on-surface-variant)", fontSize: "0.65rem", textDecoration: "none", fontWeight: 700 }}>
+          [ ABORT SEQUENCE ]
+        </Link>
 
-        {/* Main Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="glass"
-          style={{ padding: "36px 36px 32px", position: "relative", overflow: "hidden" }}
-        >
-          {/* Shimmer overlay */}
-          <div style={{
-            position: "absolute", top: 0, left: 0, right: 0, height: "1px",
-            background: "linear-gradient(90deg, transparent, rgba(188,19,254,0.4), transparent)",
-          }} />
+        <div style={{ width: "100%", maxWidth: 400, position: "relative", padding: 24 }}>
+          {/* Tactical Corner Brackets */}
+          <div style={{ position: "absolute", top: 0, left: 0, width: 12, height: 12, borderTop: "2px solid #FF5500", borderLeft: "2px solid #FF5500" }} />
+          <div style={{ position: "absolute", top: 0, right: 0, width: 12, height: 12, borderTop: "2px solid #FF5500", borderRight: "2px solid #FF5500" }} />
+          <div style={{ position: "absolute", bottom: 0, left: 0, width: 12, height: 12, borderBottom: "2px solid #FF5500", borderLeft: "2px solid #FF5500" }} />
+          <div style={{ position: "absolute", bottom: 0, right: 0, width: 12, height: 12, borderBottom: "2px solid #FF5500", borderRight: "2px solid #FF5500" }} />
 
-          {/* Tabs with animated indicator */}
-          <div style={{ display: "flex", background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: 4, marginBottom: 28, position: "relative" }}>
-            {(["login", "register"] as const).map(t => (
-              <button key={t} onClick={() => { setTab(t); setError(""); setSuccess(""); }} style={{
-                flex: 1, padding: "10px 0",
-                background: "transparent",
-                color: tab === t ? "#fff" : "var(--outline)",
-                border: "none", borderRadius: 8,
-                fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.85rem",
-                cursor: "pointer", transition: "color 0.2s",
-                letterSpacing: "0.02em", position: "relative", zIndex: 1,
-              }}>
-                {t === "login" ? "Sign In" : "Register"}
-              </button>
-            ))}
-            <motion.div
-              layout
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              style={{
-                position: "absolute",
-                top: 4, bottom: 4,
-                left: tab === "login" ? 4 : "50%",
-                width: "calc(50% - 4px)",
-                background: "var(--purple)",
-                borderRadius: 8,
-                boxShadow: "0 0 16px rgba(188,19,254,0.3)",
-              }}
-            />
-          </div>
+          {error && <div style={{ background: "rgba(255,0,0,0.1)", border: "1px solid #FF0000", color: "#FF0000", padding: "8px 12px", fontSize: "0.65rem", marginBottom: 16 }}>{error}</div>}
+          {success && <div style={{ background: "rgba(0,229,255,0.1)", border: "1px solid #00E5FF", color: "#00E5FF", padding: "8px 12px", fontSize: "0.65rem", marginBottom: 16 }}>{success}</div>}
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={tab}
-              initial={{ opacity: 0, x: tab === "login" ? -20 : 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: tab === "login" ? 20 : -20 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <h2 className="headline-md" style={{ textAlign: "center", marginBottom: 6, fontSize: "1.2rem" }}>
-                {tab === "login" ? "Welcome Back, Commander" : "Join the Arena"}
-              </h2>
-              <p style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", marginBottom: 28 }}>
-                {tab === "login" ? "Sign in to your ARENA X account" : "Create your free account and start competing"}
-              </p>
-
-              {/* Error / Success messages */}
-              <AnimatePresence>
-                {error && (
-                  <motion.div
-                    key={error}
-                    initial={{ opacity: 0, height: 0, marginBottom: 0, x: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginBottom: 16, x: [0, -6, 6, -4, 4, 0] }}
-                    exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                    transition={{ x: { duration: 0.4, ease: "easeOut" } }}
-                    style={{
-                      background: "rgba(255, 68, 68, 0.1)", border: "1px solid rgba(255, 68, 68, 0.3)",
-                      borderRadius: 8, padding: "10px 14px", overflow: "hidden",
-                      color: "#ff8888", fontSize: "0.8rem", fontFamily: "var(--font-body)",
-                    }}
-                  >
-                    ⚠️ {error}
-                  </motion.div>
-                )}
-                {success && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginBottom: 16 }}
-                    exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                    style={{
-                      background: "rgba(74, 222, 128, 0.1)", border: "1px solid rgba(74, 222, 128, 0.3)",
-                      borderRadius: 8, padding: "10px 14px", overflow: "hidden",
-                      color: "#4ade80", fontSize: "0.8rem", fontFamily: "var(--font-body)",
-                    }}
-                  >
-                    ✅ {success}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                 {/* ===== LOGIN FORM ===== */}
-                {tab === "login" && (
-                  <>
-                    {require2FA ? (
-                      <>
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                          <OTPInput
-                            label="2-STEP VERIFICATION CODE"
-                            value={twoFactorCode}
-                            onChange={setTwoFactorCode}
-                            autoFocus
-                          />
-                        </motion.div>
-                        <motion.button
-                          whileHover={{ scale: 1.02, boxShadow: "0 0 32px rgba(188,19,254,0.5)" }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={handleVerify2FA}
-                          disabled={loading || twoFactorCode.length < 6}
-                          className="btn-primary"
-                          style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: (loading || twoFactorCode.length < 6) ? 0.7 : 1, padding: "14px 0" }}
-                        >
-                          Verify Code & Login
-                        </motion.button>
-                      </>
-                    ) : (
-                      <>
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-                          <label htmlFor="loginIdentifier" style={labelStyle}>EMAIL / USERNAME</label>
-                          <div style={{ position: "relative" }}>
-                            <Mail size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--outline)" }} />
-                            <input
-                              id="loginIdentifier"
-                              ref={loginIdentifierRef}
-                              placeholder="email@gmail.com or username"
-                              style={{ ...inputStyle, paddingLeft: 36 }}
-                              onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
-                              onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
-                              onKeyDown={e => e.key === "Enter" && handleLogin()}
-                            />
-                          </div>
-                        </motion.div>
-
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                          <label htmlFor="loginPassword" style={labelStyle}>PASSWORD</label>
-                          <div style={{ position: "relative" }}>
-                            <input
-                              id="loginPassword"
-                              ref={loginPasswordRef}
-                              type={showPass ? "text" : "password"}
-                              placeholder="Enter password"
-                              style={{ ...inputStyle, paddingRight: 40 }}
-                              onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
-                              onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
-                              onKeyDown={e => e.key === "Enter" && handleLogin()}
-                            />
-                            <motion.button
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.9 }}
-                              onClick={() => setShowPass(!showPass)}
-                              style={{
-                                position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
-                                background: "transparent", border: "none", cursor: "pointer",
-                                color: "var(--outline)", padding: 0,
-                              }}
-                            >
-                              {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                            </motion.button>
-                          </div>
-                        </motion.div>
-
-                        <motion.button
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.15 }}
-                          whileHover={{ scale: 1.02, boxShadow: "0 0 32px rgba(188,19,254,0.5)" }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={handleLogin}
-                          disabled={loading}
-                          className="btn-primary"
-                          style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: loading ? 0.7 : 1, padding: "14px 0" }}
-                        >
-                          {loading ? (
-                            <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}>
-                              <Zap size={16} />
-                            </motion.div>
-                          ) : <Zap size={16} />}
-                          {loading ? "Signing In..." : "Sign In"}
-                        </motion.button>
-
-                        <div style={{ display: "flex", alignItems: "center", margin: "8px 0", gap: 10 }}>
-                          <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.06)" }} />
-                          <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)" }}>OR</span>
-                          <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.06)" }} />
-                        </div>
-
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.02, background: "rgba(255,255,255,0.08)" }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={handleGoogleLogin}
-                          disabled={loading}
-                          style={{
-                            width: "100%",
-                            background: "rgba(255,255,255,0.04)",
-                            border: "1px solid rgba(255,255,255,0.08)",
-                            borderRadius: 10,
-                            padding: "13px 0",
-                            color: "#fff",
-                            fontFamily: "var(--font-headline)",
-                            fontWeight: 700,
-                            fontSize: "0.85rem",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 10,
-                            boxSizing: "border-box"
-                          }}
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24">
-                            <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.68 1.54 14.98 1 12 1 7.35 1 3.37 3.67 1.41 7.56l3.82 2.96c.92-2.76 3.49-4.48 6.77-4.48z"/>
-                            <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.34H12v4.51h6.46c-.29 1.48-1.14 2.73-2.42 3.58v2.96h3.9c2.28-2.1 3.55-5.19 3.55-8.71z"/>
-                            <path fill="#FBBC05" d="M5.23 14.52c-.24-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27L1.41 7.02C.51 8.81 0 10.81 0 13s.51 4.19 1.41 5.98l3.82-2.96z"/>
-                            <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.92l-3.9-2.96c-1.08.72-2.47 1.16-4.06 1.16-3.28 0-5.85-1.72-6.77-4.48L1.41 16.7C3.37 20.59 7.35 23 12 23z"/>
-                          </svg>
-                          Continue with Google
-                        </motion.button>
-                      </>
-                    )}
-
-                    <div style={{ textAlign: "center" }}>
-                      <motion.button
-                        whileHover={{ color: "var(--cyan-glow)" }}
-                        onClick={() => router.push("/auth/forgot-password")}
-                        style={{ background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", transition: "color 0.2s" }}
-                      >
-                        Forgot password?
-                      </motion.button>
-                    </div>
-                  </>
-                )}
-
-                {/* ===== REGISTER FORM ===== */}
-                {tab === "register" && (
-                  <>
-                    {/* Fields Section (Kept in DOM so refs stay populated) */}
-                    <div style={{ display: !requireOtp ? "flex" : "none", flexDirection: "column", gap: 16 }}>
-                      {[
-                        { id: "regName", ref: regNameRef, label: "FULL NAME", placeholder: "Your real name", delay: 0.05 },
-                        { id: "regUsername", ref: regUsernameRef, label: "USERNAME (GAMER TAG)", placeholder: "e.g. Shadow_X99", delay: 0.1 },
-                        { id: "regEmail", ref: regEmailRef, label: "EMAIL", placeholder: "email@gmail.com", type: "email", delay: 0.15 },
-                      ].map((field) => (
-                        <motion.div key={field.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: field.delay }}>
-                          <label htmlFor={field.id} style={labelStyle}>{field.label}</label>
-                          <input
-                            id={field.id}
-                            ref={field.ref}
-                            type={field.type || "text"}
-                            placeholder={field.placeholder}
-                            style={inputStyle}
-                            onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
-                            onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
-                          />
-                        </motion.div>
-                      ))}
-
-
-
-                      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                        <label htmlFor="regPassword" style={labelStyle}>PASSWORD</label>
-                        <div style={{ position: "relative" }}>
-                          <input
-                            id="regPassword"
-                            ref={regPasswordRef}
-                            type={showPass ? "text" : "password"}
-                            placeholder="Min 6 characters"
-                            style={{ ...inputStyle, paddingRight: 40 }}
-                            onFocus={e => { e.target.style.borderColor = "rgba(0,238,252,0.5)"; e.target.style.boxShadow = "0 0 0 1px rgba(0,238,252,0.2), 0 0 20px rgba(0,238,252,0.08)"; }}
-                            onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; e.target.style.boxShadow = "none"; }}
-                            onKeyDown={e => e.key === "Enter" && handleRegister()}
-                          />
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            type="button"
-                            onClick={() => setShowPass(!showPass)}
-                            style={{
-                              position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
-                              background: "transparent", border: "none", cursor: "pointer",
-                              color: "var(--outline)", padding: 0,
-                            }}
-                          >
-                            {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                          </motion.button>
-                        </div>
-                      </motion.div>
-
-                      <motion.button
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.25 }}
-                        whileHover={{ scale: 1.02, boxShadow: "0 0 32px rgba(188,19,254,0.5)" }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={handleRegister}
-                        disabled={loading}
-                        className="btn-primary"
-                        style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: loading ? 0.7 : 1, padding: "14px 0" }}
-                      >
-                        {loading ? (
-                          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}>
-                            <Zap size={16} />
-                          </motion.div>
-                        ) : <Zap size={16} />}
-                        {loading ? "Sending OTP Codes..." : "Create Account"}
-                      </motion.button>
-                    </div>
-
-                    {/* OTP verification section */}
-                    {requireOtp && (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                        {otpCode && (
-                          <div style={{
-                            background: "linear-gradient(135deg, rgba(188,19,254,0.08), rgba(0,238,252,0.08))",
-                            border: "1px solid rgba(188,19,254,0.2)",
-                            borderRadius: 10, padding: "14px 16px", textAlign: "center",
-                          }}>
-                            <p style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                              YOUR REGISTRATION OTP CODE (SHOWN FOR CONVENIENCE)
-                            </p>
-                            <p style={{
-                              fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900,
-                              letterSpacing: "0.3em",
-                              background: "linear-gradient(90deg, #bc13fe, #00eefc)",
-                              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-                            }}>
-                              {otpCode}
-                            </p>
-                          </div>
-                        )}
-
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                          <OTPInput
-                            label="EMAIL VERIFICATION OTP CODE"
-                            value={emailOtpCode}
-                            onChange={setEmailOtpCode}
-                            autoFocus
-                          />
-                        </motion.div>
-
-                        <motion.button
-                          whileHover={{ scale: 1.02, boxShadow: "0 0 32px rgba(188,19,254,0.5)" }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={handleRegister}
-                          disabled={loading}
-                          className="btn-primary"
-                          style={{ width: "100%", justifyContent: "center", marginTop: 8, opacity: loading ? 0.7 : 1, padding: "14px 0" }}
-                        >
-                          {loading ? "Verifying..." : "Verify Code & Register"}
-                        </motion.button>
-
-                        <div style={{ textAlign: "center", marginTop: 10 }}>
-                          <motion.button
-                            whileHover={{ color: "var(--cyan-glow)" }}
-                            onClick={() => { setRequireOtp(false); setError(""); setSuccess(""); }}
-                            style={{ background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", transition: "color 0.2s" }}
-                          >
-                            ← Go back / Change details
-                          </motion.button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
+          {/* Regular Login / Register Views */}
+          {!require2FA && !requireOtp && (
+            <>
+              {/* Tabs */}
+              <div style={{ display: "flex", borderBottom: "1px solid var(--outline-variant)", marginBottom: 24 }}>
+                <button 
+                  onClick={() => { setTab("login"); setError(""); setSuccess(""); }}
+                  style={{ flex: 1, background: "transparent", border: "none", borderBottom: tab === "login" ? "2px solid #FF5500" : "2px solid transparent", color: tab === "login" ? "#FF5500" : "var(--on-surface-variant)", padding: "12px 0", fontSize: "0.75rem", fontWeight: 800, cursor: "pointer", letterSpacing: "0.1em" }}
+                >SIGN IN</button>
+                <button 
+                  onClick={() => { setTab("register"); setError(""); setSuccess(""); }}
+                  style={{ flex: 1, background: "transparent", border: "none", borderBottom: tab === "register" ? "2px solid #FF5500" : "2px solid transparent", color: tab === "register" ? "#FF5500" : "var(--on-surface-variant)", padding: "12px 0", fontSize: "0.75rem", fontWeight: 800, cursor: "pointer", letterSpacing: "0.1em" }}
+                >REGISTER</button>
               </div>
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          style={{ textAlign: "center", marginTop: 24 }}
-        >
-          <p style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>
-            By continuing, you agree to our Terms & Privacy Policy
-          </p>
-          <Link href="/" style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--cyan)", textDecoration: "none", marginTop: 8, display: "inline-block" }}>
-            ← Back to Home
-          </Link>
-        </motion.div>
+              {tab === "login" ? (
+                <div>
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8, textTransform: "uppercase" }}>EMAIL / USERNAME</div>
+                    <input ref={loginIdentifierRef} type="text" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                  </div>
+                  <div style={{ marginBottom: 24 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase" }}>PASSWORD</div>
+                      <Link href="/auth/forgot-password" style={{ color: "var(--on-surface-variant)", fontSize: "0.55rem", textDecoration: "none" }}>FORGOT?</Link>
+                    </div>
+                    <div style={{ position: "relative" }}>
+                      <input ref={loginPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleLogin()} />
+                      <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
+                        {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                  <button onClick={handleLogin} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em" }}>
+                    {loading ? "AUTHENTICATING..." : "INITIATE LINK"}
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>DISPLAY NAME</div>
+                      <input ref={regNameRef} type="text" placeholder="e.g. Shadow" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>GAMER TAG</div>
+                      <input ref={regUsernameRef} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>SECURE EMAIL</div>
+                    <input ref={regEmailRef} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                  </div>
+                  <div style={{ marginBottom: 24 }}>
+                    <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>ACCESS CODE</div>
+                    <div style={{ position: "relative" }}>
+                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegisterStep1()} />
+                      <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
+                        {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                  <button onClick={handleRegisterStep1} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em" }}>
+                    {loading ? "PROCESSING..." : "REGISTER ACCOUNT"}
+                  </button>
+                </div>
+              )}
+
+              {/* OR Divider */}
+              <div style={{ display: "flex", alignItems: "center", margin: "24px 0" }}>
+                <div style={{ flex: 1, height: 1, background: "var(--outline-variant)" }} />
+                <span style={{ padding: "0 12px", fontSize: "0.55rem", color: "var(--on-surface-variant)", fontWeight: 800 }}>OR</span>
+                <div style={{ flex: 1, height: 1, background: "var(--outline-variant)" }} />
+              </div>
+
+              {/* Google Login */}
+              <button onClick={handleGoogleLogin} disabled={loading} style={{ width: "100%", background: "transparent", border: "1px solid var(--accent-white)", color: "var(--accent-white)", padding: "14px 0", fontSize: "0.8rem", fontWeight: 800, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <span style={{ fontSize: "1rem" }}>→]</span> EXTERNAL AUTHORIZATION
+              </button>
+            </>
+          )}
+
+          {/* 2FA Verification View */}
+          {require2FA && (
+            <div style={{ textAlign: "center", padding: "16px 0" }}>
+              <div style={{ color: "#FF5500", fontSize: "1rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 16 }}>2FA REQUIRED</div>
+              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.75rem", marginBottom: 24 }}>Enter the authentication code generated by your app or sent to your email.</p>
+              
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+                <OTPInput length={6} onComplete={(code) => setTwoFactorCode(code)} />
+              </div>
+              
+              <button onClick={handleVerify2FA} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em", marginBottom: 12 }}>
+                {loading ? "VERIFYING..." : "CONFIRM CLEARANCE"}
+              </button>
+              
+              <button onClick={() => { setRequire2FA(false); setUserId2FA(""); setError(""); setSuccess(""); }} style={{ background: "transparent", border: "none", color: "var(--on-surface-variant)", fontSize: "0.6rem", cursor: "pointer" }}>
+                ← ABORT VERIFICATION
+              </button>
+            </div>
+          )}
+
+          {/* Registration OTP View */}
+          {requireOtp && (
+             <div style={{ textAlign: "center", padding: "16px 0" }}>
+              <div style={{ color: "#FF5500", fontSize: "1rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 16 }}>IDENTITY VERIFICATION</div>
+              <p style={{ color: "var(--on-surface-variant)", fontSize: "0.75rem", marginBottom: 24 }}>Enter the 6-digit access code sent to your secure email terminal.</p>
+              
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+                <OTPInput length={6} onComplete={(code) => setOtpCode(code)} />
+              </div>
+              
+              <button onClick={handleRegister} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em", marginBottom: 12 }}>
+                {loading ? "VERIFYING..." : "COMPLETE LINK"}
+              </button>
+              
+              <button onClick={() => { setRequireOtp(false); setError(""); setSuccess(""); }} style={{ background: "transparent", border: "none", color: "var(--on-surface-variant)", fontSize: "0.6rem", cursor: "pointer" }}>
+                ← CHANGE IDENTIFICATION
+              </button>
+            </div>
+          )}
+
+        </div>
       </div>
     </div>
   );
