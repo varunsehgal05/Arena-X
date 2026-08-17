@@ -143,8 +143,7 @@ router.patch('/me', protect, async (req, res) => {
           }
           updates.avatar = uploadResult.secure_url;
         } catch (uploadErr) {
-          console.error('Cloudinary avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a smaller image.' });
+          console.warn('Cloudinary avatar upload failed, retaining data URL avatar:', uploadErr.message);
         }
       }
 
@@ -230,8 +229,7 @@ router.patch('/:id', protect, async (req, res) => {
           }
           updates.avatar = uploadResult.secure_url;
         } catch (uploadErr) {
-          console.error('Cloudinary avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a smaller image.' });
+          console.warn('Cloudinary avatar upload failed, retaining data URL avatar:', uploadErr.message);
         }
       }
 

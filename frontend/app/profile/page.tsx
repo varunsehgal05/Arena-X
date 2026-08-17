@@ -264,22 +264,74 @@ export default function ProfilePage() {
     }
   };
 
-  // File reader for profile picture upload -> Opens Cropper
+  const handleOpenEditModal = () => {
+    if (isOtherUser) return;
+    setEditForm({
+      name: user.name,
+      bio: user.bio,
+      region: user.region,
+      playstyle: user.playstyle,
+      status: user.status,
+      email: user.email,
+      avatar: user.avatar
+    });
+    setEditError("");
+    setEditModalOpen(true);
+  };
+
+  // File reader for profile picture upload -> Auto-compresses image & Opens Cropper
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = () => {
-      setRawImageBase64(reader.result as string);
-      setCropZoom(1.0);
-      setCropOffsetX(0);
-      setCropOffsetY(0);
-      setCropRotate(0);
-      setCropFlipH(false);
-      setCropFlipV(false);
-      setCropFilter("none");
-      setCropModalOpen(true);
-      setPfpActionModalOpen(false);
+      const src = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_SIZE = 400;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_SIZE) {
+            height = Math.round((height * MAX_SIZE) / width);
+            width = MAX_SIZE;
+          }
+        } else {
+          if (height > MAX_SIZE) {
+            width = Math.round((width * MAX_SIZE) / height);
+            height = MAX_SIZE;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          setRawImageBase64(compressedDataUrl);
+          setEditForm(p => ({ ...p, avatar: compressedDataUrl }));
+        } else {
+          setRawImageBase64(src);
+          setEditForm(p => ({ ...p, avatar: src }));
+        }
+        setCropZoom(1.0);
+        setCropOffsetX(0);
+        setCropOffsetY(0);
+        setCropRotate(0);
+        setCropFlipH(false);
+        setCropFlipV(false);
+        setCropFilter("none");
+        setCropModalOpen(true);
+        setPfpActionModalOpen(false);
+      };
+      img.onerror = () => {
+        setRawImageBase64(src);
+        setEditForm(p => ({ ...p, avatar: src }));
+        setCropModalOpen(true);
+        setPfpActionModalOpen(false);
+      };
+      img.src = src;
     };
     reader.readAsDataURL(file);
     
@@ -677,7 +729,7 @@ export default function ProfilePage() {
                 <img
                   src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
                   alt={user.name}
-                  onClick={isOtherUser ? undefined : () => setPfpActionModalOpen(true)}
+                  onClick={isOtherUser ? undefined : handleOpenEditModal}
                   style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: isOtherUser ? "default" : "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
                   className="avatar-ring-purple"
                 />
@@ -717,7 +769,7 @@ export default function ProfilePage() {
                 {/* Edit Pencil Button */}
                 {!isOtherUser && (
                   <button
-                    onClick={() => setPfpActionModalOpen(true)}
+                    onClick={handleOpenEditModal}
                     style={{
                       position: "absolute", bottom: 0, right: 0,
                       width: 28, height: 28, borderRadius: "50%",
