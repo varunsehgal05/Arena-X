@@ -220,13 +220,14 @@ exports.register = async (req, res, next) => {
     }
 
     // Enforce OTP code check for registration unless in test environment
+    const verificationCode = mobileCode || code || req.body.emailCode;
     if (process.env.NODE_ENV !== 'test' && !(email && email.endsWith('@e2e.com'))) {
-      if (!mobileCode) {
+      if (!verificationCode) {
         return res.status(400).json({ success: false, message: 'Verification OTP code is required' });
       }
       // Try email-based verification via otp-service first (primary flow)
       if (email) {
-        const isValidOTP = await otpService.verifyOtp(email.toLowerCase(), mobileCode);
+        const isValidOTP = await otpService.verifyOtp(email.toLowerCase(), verificationCode);
         if (!isValidOTP) {
           return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
         }
@@ -234,9 +235,9 @@ exports.register = async (req, res, next) => {
         let isValidOTP = false;
         if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
           const { checkVerificationToken } = require('../utils/twilio');
-          isValidOTP = await checkVerificationToken(phone, mobileCode);
+          isValidOTP = await checkVerificationToken(phone, verificationCode);
         } else {
-          isValidOTP = await otpManager.verify(phone, mobileCode, 'registration_mobile');
+          isValidOTP = await otpManager.verify(phone, verificationCode, 'registration_mobile');
           if (isValidOTP) {
             await otpManager.invalidate(phone, 'registration_mobile');
           }

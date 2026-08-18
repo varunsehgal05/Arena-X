@@ -8,14 +8,6 @@ import { API_BASE } from "@/lib/config";
 import Link from "next/link";
 import OTPInput from "@/components/OTPInput";
 
-const floatingIcons = [
-  { icon: Trophy, x: "8%", y: "15%", delay: 0, size: 28, color: "rgba(188,19,254,0.15)" },
-  { icon: Swords, x: "85%", y: "20%", delay: 1.5, size: 24, color: "rgba(0,238,252,0.12)" },
-  { icon: Shield, x: "12%", y: "75%", delay: 3, size: 22, color: "rgba(188,19,254,0.1)" },
-  { icon: Gamepad2, x: "80%", y: "80%", delay: 2, size: 30, color: "rgba(0,238,252,0.1)" },
-  { icon: Trophy, x: "50%", y: "10%", delay: 4, size: 18, color: "rgba(188,19,254,0.08)" },
-];
-
 export default function AuthPage() {
   const router = useRouter();
   const [tab, setTab] = useState<"login" | "register">("login");
@@ -120,7 +112,6 @@ export default function AuthPage() {
       }
     } catch (err: any) {
       if (err?.code === "auth/popup-closed-by-user") {
-        // User closed the popup, not an error
         setError("");
       } else if (err?.code === "auth/cancelled-popup-request") {
         // Duplicate popup request, ignore
@@ -180,14 +171,12 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (!requireOtp) {
-        // Send OTP to email via otp-service
         const emailData = await api.auth.sendRegisterOtp(email, username);
         if (!emailData.success) {
           setError(emailData.message || "Failed to send verification code.");
           setLoading(false);
           return;
         }
-
         setRequireOtp(true);
         setSuccess("Verification OTP code sent to your email! Check your inbox.");
       } else {
@@ -201,6 +190,8 @@ export default function AuthPage() {
           username,
           email,
           password,
+          code: emailOtpCode.trim(),
+          mobileCode: emailOtpCode.trim(),
           emailCode: emailOtpCode.trim()
         });
         if (data.success && data.token) {
@@ -219,29 +210,6 @@ export default function AuthPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    background: "var(--surface-dim)",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: 10,
-    padding: "13px 14px",
-    color: "var(--on-surface)",
-    fontFamily: "var(--font-body)",
-    fontSize: "0.875rem",
-    outline: "none",
-    transition: "border-color 0.3s, box-shadow 0.3s",
-    boxSizing: "border-box",
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: "block",
-    fontFamily: "var(--font-data)",
-    fontSize: "0.65rem",
-    color: "var(--outline)",
-    marginBottom: 6,
-    letterSpacing: "0.08em",
   };
 
   return (
