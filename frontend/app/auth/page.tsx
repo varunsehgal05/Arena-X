@@ -355,13 +355,13 @@ export default function AuthPage() {
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>ACCESS CODE</div>
                     <div style={{ position: "relative" }}>
-                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegisterStep1()} />
+                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
                       <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
                   </div>
-                  <button onClick={handleRegisterStep1} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em" }}>
+                  <button onClick={handleRegister} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em" }}>
                     {loading ? "PROCESSING..." : "REGISTER ACCOUNT"}
                   </button>
                 </div>
@@ -408,7 +408,7 @@ export default function AuthPage() {
               <p style={{ color: "var(--on-surface-variant)", fontSize: "0.75rem", marginBottom: 24 }}>Enter the 6-digit access code sent to your secure email terminal.</p>
               
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
-                <OTPInput length={6} onComplete={(code) => setOtpCode(code)} />
+                <OTPInput length={6} onComplete={(code) => { setOtpCode(code); setEmailOtpCode(code); }} />
               </div>
               
               <button onClick={handleRegister} disabled={loading} style={{ width: "100%", background: "#FF5500", color: "#000", border: "none", padding: "14px 0", fontSize: "0.85rem", fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", letterSpacing: "0.05em", marginBottom: 12 }}>
