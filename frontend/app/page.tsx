@@ -9,6 +9,7 @@ import { staggerContainerVariants, staggerItemVariants, pageVariants } from "@/l
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
 
 // Dynamically import the 3D scene to prevent SSR issues with WebGL
 const Hero3DScene = dynamic(() => import("@/components/3d/Hero3DScene"), { ssr: false });
@@ -32,10 +33,10 @@ export default function HomePage() {
   const totalPrizePool = listTournaments.reduce((acc, t) => acc + (t.prizePool || 0), 0) + 1200000;
 
   const statsList = [
-    { val: "42,891", label: "ACTIVE PLAYERS" },
-    { val: `₹1.2M`, label: "PRIZE POOL PAID" },
-    { val: `1,402`, label: "TOURNAMENTS" },
-    { val: `648`, label: "ELITE CLANS" },
+    { val: userProfile ? "1" : "0", label: "ACTIVE PLAYERS" },
+    { val: `₹${totalPrizePool.toLocaleString()}`, label: "PRIZE POOL PAID" },
+    { val: `${listTournaments.length}`, label: "TOURNAMENTS" },
+    { val: `${listClans.length}`, label: "ELITE CLANS" },
   ];
 
   return (
@@ -221,22 +222,21 @@ export default function HomePage() {
               <h2 className="headline-lg" style={{ fontSize: "1.5rem" }}>TOP CLANS</h2>
               <Link href="/clans" style={{ color: "var(--accent-cyan)", textDecoration: "none", fontSize: "0.7rem", fontWeight: 800, fontFamily: "var(--font-headline)", textTransform: "uppercase" }}>VIEW ALL</Link>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {["NEON WOLVES", "SHADOW OPS", "CYBER DRAGONS"].map((clan, i) => (
-                <div key={clan} className="glass-panel" style={{ padding: "16px 24px", display: "flex", alignItems: "center", gap: 16, borderRadius: 4 }}>
-                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", fontWeight: 800, color: "var(--accent-cyan)" }}>0{i + 1}</span>
-                  <div style={{ width: 32, height: 32, background: "var(--surface-container)", borderRadius: 4 }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "0.9rem", fontWeight: 800, color: "var(--accent-white)" }}>{clan}</div>
-                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)" }}>{i === 0 ? "GLOBAL ELITE" : i === 1 ? "MASTER DIVISION" : "DIAMOND I"}</div>
+            {listClans.length === 0 ? (
+              <EmptyState title="NO CLANS FOUND" description="Be the first to step into the arena and create a clan." />
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {listClans.slice(0, 3).map((clan: any, i: number) => (
+                  <div key={clan._id || i} className="glass-panel" style={{ padding: "16px 24px", display: "flex", alignItems: "center", gap: 16, borderRadius: 4 }}>
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", fontWeight: 800, color: "var(--accent-cyan)" }}>0{i + 1}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontFamily: "var(--font-headline)", fontSize: "0.9rem", fontWeight: 800, color: "var(--accent-white)", textTransform: "uppercase" }}>{clan.name}</div>
+                      <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)" }}>MEMBERS: {clan.members?.length || 1}</div>
+                    </div>
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{12450 - (i * 600)}</div>
-                    <div style={{ fontSize: "0.6rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800 }}>CLAN XP</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Elite Teams Grid */}
@@ -245,22 +245,24 @@ export default function HomePage() {
               <h2 className="headline-lg" style={{ fontSize: "1.5rem" }}>ELITE TEAMS</h2>
               <Link href="/leaderboard" style={{ color: "var(--accent-cyan)", textDecoration: "none", fontSize: "0.7rem", fontWeight: 800, fontFamily: "var(--font-headline)", textTransform: "uppercase" }}>FULL BOARD</Link>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {["TEAM PHOENIX", "MIDNIGHT RAVENS"].map((team) => (
-                <div key={team} className="glass-panel" style={{ padding: 32, borderRadius: 4, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                  <div style={{ width: 48, height: 48, background: "var(--surface-container)", border: "1px solid var(--accent-cyan)", marginBottom: 16, borderRadius: 4 }} />
-                  <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{team}</div>
-                  <div style={{ fontSize: "0.7rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800, marginTop: 4, marginBottom: 16 }}>68% Win Rate</div>
-                  <button
-                    className="btn-ghost"
-                    style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2 }}
-                    onClick={() => toast.error("System Error: Roster data is temporarily unavailable.")}
-                  >
-                    VIEW ROSTER
-                  </button>
-                </div>
-              ))}
-            </div>
+            {listClans.length === 0 ? (
+              <EmptyState title="NO TEAMS REGISTERED" description="There are no elite teams competing yet." />
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                {listClans.slice(0, 2).map((team: any, i: number) => (
+                  <div key={`team-${i}`} className="glass-panel" style={{ padding: 32, borderRadius: 4, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)", textTransform: "uppercase" }}>{team.name}</div>
+                    <button
+                      className="btn-ghost"
+                      style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2, marginTop: 16 }}
+                      onClick={() => toast.error("System Error: Roster data is temporarily unavailable.")}
+                    >
+                      VIEW ROSTER
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
