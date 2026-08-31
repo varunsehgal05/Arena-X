@@ -139,78 +139,31 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Huge Card */}
-          <div className="col-span-1 lg:col-span-2 glass-panel" style={{ borderRadius: 8, overflow: "hidden", position: "relative", minHeight: 400 }}>
-            <div style={{ position: "absolute", inset: 0, backgroundImage: "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop')", backgroundSize: "cover", backgroundPosition: "center", opacity: 0.5 }} />
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(11,14,20,1) 0%, rgba(11,14,20,0) 100%)" }} />
-            <div style={{ position: "absolute", inset: 0, padding: 32, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                <span style={{ background: "var(--accent-cyan)", color: "var(--accent-black)", padding: "4px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>• LIVE</span>
-                <span style={{ background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", color: "var(--on-surface)", padding: "4px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>PC / CONSOLE</span>
-              </div>
-              <div>
-                <h3 style={{ fontFamily: "var(--font-headline)", fontSize: "2rem", fontWeight: 900, color: "var(--accent-white)", marginBottom: 16 }}>APEX LEGENDS GLOBAL SERIES: WINTER SPLIT</h3>
-                <div style={{ display: "flex", gap: 32, marginBottom: 24 }}>
+        {listTournaments.length === 0 ? (
+          <EmptyState title="NO LIVE TOURNAMENTS" description="There are currently no active tournaments scheduled right now." />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {listTournaments.slice(0, 3).map((t: any, i: number) => (
+              <div key={t._id || i} className="glass-panel" style={{ padding: 24, borderRadius: 8, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 180 }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", textTransform: "uppercase" }}>{t.game || 'CROSSPLAY'}</span>
+                  <span style={{ color: "var(--accent-cyan)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>{t.status === 'live' ? 'LIVE' : 'UPCOMING'}</span>
+                </div>
+                <div style={{ marginTop: 16, marginBottom: 24 }}>
+                  <h4 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-white)", textTransform: "uppercase" }}>{t.name}</h4>
+                  <div style={{ color: "var(--on-surface-variant)", fontSize: "0.8rem", margin: "4px 0" }}>{t.format || 'Standard'} Mode</div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
                   <div>
-                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
-                    <div style={{ fontSize: "1.2rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹5,00,000</div>
+                    <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
+                    <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹{t.prizePool?.toLocaleString() || 0}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>ENTRIES</div>
-                    <div style={{ fontSize: "1.2rem", color: "var(--accent-white)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>128/256</div>
-                  </div>
+                  <button className="btn-primary" style={{ padding: "6px 16px", fontSize: "0.7rem", borderRadius: 4 }} onClick={() => toast.success(`Registered for ${t.name}!`)}>JOIN</button>
                 </div>
-                <button
-                  className="btn-primary"
-                  style={{ width: "100%", borderRadius: 4 }}
-                  onClick={() => toast.success("Successfully registered for Apex Legends: Winter Split!")}
-                >
-                  JOIN TOURNAMENT
-                </button>
               </div>
-            </div>
+            ))}
           </div>
-
-          {/* Stacked Side Cards */}
-          <div className="col-span-1 flex flex-col gap-6">
-            <div className="glass-panel" style={{ padding: 24, borderRadius: 8, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>MOBILE</span>
-                <span style={{ color: "var(--accent-cyan)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>STARTING IN 2H</span>
-              </div>
-              <div style={{ marginTop: 16, marginBottom: 24 }}>
-                <h4 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-white)" }}>BGMI PRO SCRIMS</h4>
-                <div style={{ color: "var(--on-surface-variant)", fontSize: "0.8rem", marginTop: 4 }}>Squad Mode • Miramar</div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
-                <div>
-                  <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
-                  <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹25,000</div>
-                </div>
-                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)" /></div>
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: 24, borderRadius: 8, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>PC</span>
-                <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>TOMORROW</span>
-              </div>
-              <div style={{ marginTop: 16, marginBottom: 24 }}>
-                <h4 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-white)" }}>VALORANT CHALLENGERS</h4>
-                <div style={{ color: "var(--on-surface-variant)", fontSize: "0.8rem", marginTop: 4 }}>5v5 • Competitive</div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
-                <div>
-                  <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
-                  <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹1,00,000</div>
-                </div>
-                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)" /></div>
-              </div>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
 
       {/* ── TOP CLANS & ELITE TEAMS ── */}
