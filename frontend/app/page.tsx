@@ -7,6 +7,8 @@ import { useLiveData } from "@/lib/useLiveData";
 import { api } from "@/lib/api";
 import { staggerContainerVariants, staggerItemVariants, pageVariants } from "@/lib/animations";
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { toast } from "sonner";
 
 // Dynamically import the 3D scene to prevent SSR issues with WebGL
 const Hero3DScene = dynamic(() => import("@/components/3d/Hero3DScene"), { ssr: false });
@@ -26,7 +28,7 @@ export default function HomePage() {
 
   const listTournaments = tournamentsData ?? [];
   const listClans = clansData ?? [];
-  
+
   const totalPrizePool = listTournaments.reduce((acc, t) => acc + (t.prizePool || 0), 0) + 1200000;
 
   const statsList = [
@@ -38,7 +40,7 @@ export default function HomePage() {
 
   return (
     <motion.div initial="hidden" animate="visible" variants={pageVariants} style={{ background: "var(--surface-base)", minHeight: "100vh" }}>
-      
+
       {/* ── NAVBAR ── */}
       <nav style={{
         position: "sticky", top: 0, zIndex: 100,
@@ -48,9 +50,9 @@ export default function HomePage() {
         padding: "0 4vw", gap: 32,
       }}>
         <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 12 }}>
-          <img src="/logo.png" alt="ARENAX" style={{ height: 32, width: "auto", objectFit: "contain" }} />
+          <Image src="/logo.png" alt="ARENAX" width={120} height={32} style={{ objectFit: "contain" }} priority />
         </Link>
-        <div style={{ flex: 1, display: "flex", gap: 32, marginLeft: 24 }}>
+        <div style={{ flex: 1, display: "flex", gap: 32, marginLeft: 24 }} className="hidden lg:flex">
           {["TOURNAMENTS", "CLANS", "CREATORS", "RANKINGS"].map(l => (
             <Link key={l} href={`/${l.toLowerCase()}`} style={{ fontFamily: "var(--font-headline)", fontSize: "0.8rem", fontWeight: 700, color: "var(--on-surface-variant)", textDecoration: "none", textTransform: "uppercase" }}>
               {l}
@@ -73,15 +75,15 @@ export default function HomePage() {
 
       {/* ── HERO ── */}
       <section style={{ position: "relative", padding: "100px 4vw", overflow: "hidden", borderBottom: "1px solid var(--surface-container-low)" }}>
-        
+
         {/* 3D Background */}
         <Hero3DScene />
-        
+
         <div style={{ position: "relative", zIndex: 1, maxWidth: 860, margin: "0 auto", textAlign: "center" }}>
-          
+
           <motion.div variants={staggerItemVariants} style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 32, flexWrap: "wrap" }}>
             <span style={{ background: "rgba(0,229,255,0.15)", color: "var(--accent-cyan)", padding: "4px 12px", borderRadius: 2, fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.05em" }}>
-              <span className="dot-live" style={{ background: "var(--accent-cyan)" }}/> SYSTEM STATUS ONLINE
+              <span className="dot-live" style={{ background: "var(--accent-cyan)" }} /> SYSTEM STATUS ONLINE
             </span>
             <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)", letterSpacing: "0.05em", padding: "4px 0" }}>
               <Zap size={10} style={{ display: "inline", marginBottom: 2 }} /> ARENA API → [OK]
@@ -92,7 +94,7 @@ export default function HomePage() {
           </motion.div>
 
           <motion.h1 variants={staggerItemVariants} style={{ fontFamily: "var(--font-headline)", fontSize: "clamp(3.5rem, 8vw, 6rem)", fontWeight: 900, lineHeight: 1, letterSpacing: "-0.02em", color: "var(--accent-white)", marginBottom: 24, textTransform: "uppercase" }}>
-            COMPETE. CONNECT.<br/>
+            COMPETE. CONNECT.<br />
             <span style={{ color: "var(--accent-cyan)" }}>BUILD YOUR LEGACY.</span>
           </motion.h1>
 
@@ -158,7 +160,13 @@ export default function HomePage() {
                     <div style={{ fontSize: "1.2rem", color: "var(--accent-white)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>128/256</div>
                   </div>
                 </div>
-                <button className="btn-primary" style={{ width: "100%", borderRadius: 4 }}>JOIN TOURNAMENT</button>
+                <button
+                  className="btn-primary"
+                  style={{ width: "100%", borderRadius: 4 }}
+                  onClick={() => toast.success("Successfully registered for Apex Legends: Winter Split!")}
+                >
+                  JOIN TOURNAMENT
+                </button>
               </div>
             </div>
           </div>
@@ -179,10 +187,10 @@ export default function HomePage() {
                   <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
                   <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹25,000</div>
                 </div>
-                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)"/></div>
+                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)" /></div>
               </div>
             </div>
-            
+
             <div className="glass-panel" style={{ padding: 24, borderRadius: 8, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ color: "var(--on-surface-variant)", fontSize: "0.65rem", fontWeight: 800, fontFamily: "var(--font-data)" }}>PC</span>
@@ -197,7 +205,7 @@ export default function HomePage() {
                   <div style={{ fontSize: "0.6rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)", fontWeight: 700 }}>PRIZE POOL</div>
                   <div style={{ fontSize: "1rem", color: "var(--accent-cyan)", fontFamily: "var(--font-headline)", fontWeight: 900 }}>₹1,00,000</div>
                 </div>
-                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)"/></div>
+                <div style={{ width: 32, height: 32, border: "1px solid var(--outline-variant)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, cursor: "pointer" }}><ArrowRight size={14} color="var(--accent-cyan)" /></div>
               </div>
             </div>
           </div>
@@ -216,14 +224,14 @@ export default function HomePage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {["NEON WOLVES", "SHADOW OPS", "CYBER DRAGONS"].map((clan, i) => (
                 <div key={clan} className="glass-panel" style={{ padding: "16px 24px", display: "flex", alignItems: "center", gap: 16, borderRadius: 4 }}>
-                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", fontWeight: 800, color: "var(--accent-cyan)" }}>0{i+1}</span>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", fontWeight: 800, color: "var(--accent-cyan)" }}>0{i + 1}</span>
                   <div style={{ width: 32, height: 32, background: "var(--surface-container)", borderRadius: 4 }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: "var(--font-headline)", fontSize: "0.9rem", fontWeight: 800, color: "var(--accent-white)" }}>{clan}</div>
                     <div style={{ fontSize: "0.65rem", color: "var(--on-surface-variant)", fontFamily: "var(--font-data)" }}>{i === 0 ? "GLOBAL ELITE" : i === 1 ? "MASTER DIVISION" : "DIAMOND I"}</div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{12450 - (i*600)}</div>
+                    <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{12450 - (i * 600)}</div>
                     <div style={{ fontSize: "0.6rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800 }}>CLAN XP</div>
                   </div>
                 </div>
@@ -243,7 +251,13 @@ export default function HomePage() {
                   <div style={{ width: 48, height: 48, background: "var(--surface-container)", border: "1px solid var(--accent-cyan)", marginBottom: 16, borderRadius: 4 }} />
                   <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)" }}>{team}</div>
                   <div style={{ fontSize: "0.7rem", color: "var(--accent-cyan)", fontFamily: "var(--font-data)", fontWeight: 800, marginTop: 4, marginBottom: 16 }}>68% Win Rate</div>
-                  <button className="btn-ghost" style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2 }}>VIEW ROSTER</button>
+                  <button
+                    className="btn-ghost"
+                    style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2 }}
+                    onClick={() => toast.error("System Error: Roster data is temporarily unavailable.")}
+                  >
+                    VIEW ROSTER
+                  </button>
                 </div>
               ))}
             </div>
@@ -290,7 +304,7 @@ export default function HomePage() {
             </div>
           ))}
         </div>
-        
+
         <div style={{ marginTop: 64, display: "flex", justifyContent: "center", gap: 16 }}>
           <button className="btn-cyan" style={{ padding: "16px 32px", fontSize: "0.9rem", borderRadius: 4, color: "var(--accent-white)", borderColor: "var(--outline)" }}>CREATE TOURNAMENT</button>
           <button className="btn-primary" style={{ padding: "16px 32px", fontSize: "0.9rem", borderRadius: 4 }}>REGISTER TEAM</button>
@@ -300,13 +314,16 @@ export default function HomePage() {
       {/* ── FOOTER ── */}
       <footer style={{ borderTop: "1px solid var(--surface-container-low)", padding: "40px 4vw", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img src="/logo.png" alt="ARENAX" style={{ height: 32, width: "auto", objectFit: "contain" }} />
+          <Image src="/logo.png" alt="ARENAX" width={120} height={32} style={{ objectFit: "contain" }} />
           <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>© 2026 ARENAX INDUSTRIAL SYSTEMS. ALL RIGHTS RESERVED.</span>
         </div>
-        <div style={{ display: "flex", gap: 24 }}>
-          {["TERMS OF ENGAGEMENT", "PRIVACY PROTOCOL", "SUPPORT", "API"].map(l => (
-            <Link key={l} href="#" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l}</Link>
+        <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
+          {["TERMS", "PRIVACY", "API"].map(l => (
+            <Link key={l} href={`/${l.toLowerCase()}`} style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l}</Link>
           ))}
+          <a href="mailto:support@arenax.gg" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--accent-cyan)", textDecoration: "none" }}>
+            SUPPORT (support@arenax.gg)
+          </a>
         </div>
       </footer>
 
