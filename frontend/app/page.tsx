@@ -51,7 +51,7 @@ export default function HomePage() {
         padding: "0 4vw", gap: 32,
       }}>
         <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 12 }}>
-          <Image src="/logo.png" alt="ARENAX" width={120} height={32} style={{ objectFit: "contain" }} priority />
+          <Image src="/logo.png" alt="ARENAX" width={120} height={32} style={{ objectFit: "contain", mixBlendMode: "screen", filter: "brightness(1.2)" }} priority />
         </Link>
         <div style={{ flex: 1, display: "flex", gap: 32, marginLeft: 24 }} className="hidden lg:flex">
           {["TOURNAMENTS", "CLANS", "CREATORS", "RANKINGS"].map(l => (
