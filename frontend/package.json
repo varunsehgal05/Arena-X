@@ -37,6 +37,7 @@
     "inngest": "^3.29.0",
     "ioredis": "^5.11.1",
     "isomorphic-dompurify": "^3.18.0",
+    "jimp": "^1.6.1",
     "jose": "^6.2.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.17.0",

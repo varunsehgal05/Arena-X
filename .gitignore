@@ -48,3 +48,4 @@ B-day/
 scratch/
 
 .vercel
+.env*
