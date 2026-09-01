@@ -5,7 +5,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 if (process.env.MOCK_DB === 'true') {
   const Module = require('module');
   const originalRequire = Module.prototype.require;
-  Module.prototype.require = function(id) {
+  Module.prototype.require = function (id) {
     if (id === 'mongoose') {
       const parentFile = this.filename || '';
       if (!parentFile.includes('mongoose-mock.js')) {
@@ -93,31 +93,31 @@ app.get('/api/health', (req, res) => {
 });
 
 // ── Routes ──
-app.use('/api/auth',        require('./routes/auth'));
-app.use('/api/auth',        require('./routes/firebaseAuth'));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/auth', require('./routes/firebaseAuth'));
 app.use('/api/tournaments', require('./routes/tournaments'));
-app.use('/api/clans',       require('./routes/clans'));
-app.use('/api/users',       require('./routes/users'));
-app.use('/api/scrims',      require('./routes/scrims'));
-app.use('/api/reports',     require('./routes/reports'));
-app.use('/api/messages',    require('./routes/messages'));
-app.use('/api/admin',       require('./routes/admin'));
+app.use('/api/clans', require('./routes/clans'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/scrims', require('./routes/scrims'));
+app.use('/api/reports', require('./routes/reports'));
+app.use('/api/messages', require('./routes/messages'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api/notifications', require('./routes/notifications'));
-app.use('/api/communities',   require('./routes/communities'));
-app.use('/api/search',        require('./routes/search'));
+app.use('/api/communities', require('./routes/communities'));
+app.use('/api/search', require('./routes/search'));
 app.use('/api/creator-offers', require('./routes/creatorOffers'));
-app.use('/api/recruitment',   require('./routes/recruitment'));
-app.use('/api/groups',        require('./routes/groups'));
-app.use('/api/support',       require('./routes/support'));
-app.use('/api/clips',         require('./routes/clips'));
-app.use('/api/pusher',        require('./routes/pusherAuth'));
-app.use('/api/payments',      require('./routes/payments'));
+app.use('/api/recruitment', require('./routes/recruitment'));
+app.use('/api/groups', require('./routes/groups'));
+app.use('/api/support', require('./routes/support'));
+app.use('/api/clips', require('./routes/clips'));
+app.use('/api/pusher', require('./routes/pusherAuth'));
+app.use('/api/payments', require('./routes/payments'));
 
 
 // ── 404 handler ──
 app.use((req, res) => {
-  res.status(404).json({ 
-    success: false, 
+  res.status(404).json({
+    success: false,
     message: `Route ${req.originalUrl} not found`,
     requestId: req.id,
   });
@@ -126,23 +126,27 @@ app.use((req, res) => {
 // ── Global error handler ──
 app.use((err, req, res, next) => {
   logError(err, req, req.id);
-  
+
   const isDev = process.env.NODE_ENV === 'development';
   const errorResponse = createErrorResponse(err, isDev);
   errorResponse.requestId = req.id;
-  
+
   res.status(err.statusCode || 500).json(errorResponse);
 });
 
 // ── MongoDB + Start ──
 const PORT = process.env.PORT || 5000;
 
+const dns = require('dns');
+// Override Node's default resolver to bypass local ISP SRV lookup blocks
+dns.setServers(['8.8.8.8', '8.8.4.4']);
+
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
     console.log('✅ MongoDB connected');
     const setupIndexes = require('./utils/setupIndexes');
     await setupIndexes();
-    
+
     // Auto-seed if database is empty or FORCE_RESEED is set
     try {
       const User = require('./models/User');
@@ -161,7 +165,7 @@ mongoose.connect(process.env.MONGO_URI)
     } catch (seedErr) {
       console.error('⚠️ Auto-seeding failed:', seedErr);
     }
-    
+
     // Initialize Socket.io
     initSocket(server);
 
@@ -179,7 +183,7 @@ mongoose.connect(process.env.MONGO_URI)
 // ── Graceful Shutdown ──
 async function gracefulShutdown() {
   console.log('\n📋 Graceful shutdown initiated...');
-  
+
   if (server) {
     server.close(async () => {
       console.log('✅ Server closed');

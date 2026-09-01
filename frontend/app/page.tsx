@@ -30,7 +30,7 @@ export default function HomePage() {
   const listTournaments = tournamentsData ?? [];
   const listClans = clansData ?? [];
 
-  const totalPrizePool = listTournaments.reduce((acc, t) => acc + (t.prizePool || 0), 0) + 1200000;
+  const totalPrizePool = listTournaments.reduce((acc: number, t: any) => acc + (t.prizePool || 0), 0);
 
   const statsList = [
     { val: userProfile ? "1" : "0", label: "ACTIVE PLAYERS" },
@@ -205,13 +205,13 @@ export default function HomePage() {
                 {listClans.slice(0, 2).map((team: any, i: number) => (
                   <div key={`team-${i}`} className="glass-panel" style={{ padding: 32, borderRadius: 4, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
                     <div style={{ fontFamily: "var(--font-headline)", fontSize: "1rem", fontWeight: 800, color: "var(--accent-white)", textTransform: "uppercase" }}>{team.name}</div>
-                    <button
+                    <Link
+                      href={`/clans/${team._id || ''}`}
                       className="btn-ghost"
-                      style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2, marginTop: 16 }}
-                      onClick={() => toast.error("System Error: Roster data is temporarily unavailable.")}
+                      style={{ fontSize: "0.65rem", padding: "6px 16px", border: "1px solid var(--outline-variant)", borderRadius: 2, marginTop: 16, textDecoration: "none", display: "inline-block" }}
                     >
                       VIEW ROSTER
-                    </button>
+                    </Link>
                   </div>
                 ))}
               </div>

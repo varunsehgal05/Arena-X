@@ -4,6 +4,8 @@ const mongoose = require('mongoose');
 const User = require('./models/User');
 const Clan = require('./models/Clan');
 const Tournament = require('./models/Tournament');
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 const { Scrim, Report, Leaderboard, Message, RecruitmentPost } = require('./models/index');
 
 const seedData = async (options = {}) => {

@@ -13,9 +13,11 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-// MongoDB Atlas — direct connection (bypasses SRV DNS issues)
-const MONGO_URI = 'mongodb://arenaxgamingworld_db_user:FyEvFDUYjcg2Zrjw@ac-qaryw2d-shard-00-00.t7onakv.mongodb.net:27017,ac-qaryw2d-shard-00-01.t7onakv.mongodb.net:27017,ac-qaryw2d-shard-00-02.t7onakv.mongodb.net:27017/arenax?ssl=true&replicaSet=atlas-l2j2ho-shard-0&authSource=admin&retryWrites=true&w=majority&appName=arenax';
+require('dotenv').config();
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 
+const MONGO_URI = process.env.MONGO_URI;
 async function resetAndSeed() {
   try {
     console.log('🔄 Connecting to MongoDB Atlas...');
