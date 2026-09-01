@@ -28,8 +28,8 @@ async function seedContent() {
         console.log('🌱 Seeding Clans...');
         const clans = await Clan.insertMany([
             {
-                name: 'Team Liquid',
-                tag: 'TL',
+                name: 'Neon Sentinels',
+                tag: 'NS',
                 leader: adminUser._id,
                 members: [adminUser._id, ...(testUsers.map(u => u._id))],
                 description: 'Elite international esports syndicate.',
@@ -38,8 +38,8 @@ async function seedContent() {
                 stats: { wins: 45, losses: 5, tournamentsWon: 12, totalEarnings: 154000 }
             },
             {
-                name: 'Cloud9',
-                tag: 'C9',
+                name: 'Vortex Syndicate',
+                tag: 'VTX',
                 leader: testUsers[0]?._id || adminUser._id,
                 members: testUsers.map(u => u._id),
                 description: 'Sky high aggressive gameplay.',
@@ -48,8 +48,8 @@ async function seedContent() {
                 stats: { wins: 38, losses: 12, tournamentsWon: 8, totalEarnings: 82000 }
             },
             {
-                name: 'FaZe Clan',
-                tag: 'FAZE',
+                name: 'Crimson Vanguard',
+                tag: 'CRV',
                 leader: testUsers[1]?._id || adminUser._id,
                 members: testUsers.map(u => u._id),
                 description: 'Snipers and frag movies.',
@@ -66,7 +66,7 @@ async function seedContent() {
 
         await Tournament.insertMany([
             {
-                title: 'APEX LEGENDS GLOBAL SERIES: WINTER SPLIT',
+                title: 'ARENA X APEX SHOWDOWN',
                 game: 'Apex Legends',
                 description: 'The ultimate survival competition.',
                 host: adminUser._id,
@@ -81,7 +81,7 @@ async function seedContent() {
                 featured: true
             },
             {
-                title: 'VALORANT CHALLENGERS 2026',
+                title: 'ARENA X TACTICAL STRIKE',
                 game: 'Valorant',
                 description: 'Defuse or defend.',
                 host: adminUser._id,
