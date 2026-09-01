@@ -12,11 +12,27 @@ exports.getTournaments = async (req, res) => {
     if (mode) query.mode = mode;
     if (region) query.region = region;
 
-    const tournaments = await Tournament.find(query)
+    let tournaments = await Tournament.find(query)
       .select('-roomId -roomPassword')
       .populate('host', 'name username avatar verified')
       .sort({ featured: -1, startsAt: 1 })
       .limit(limit * 1).skip((page - 1) * limit);
+
+    // Dynamic Lifecycle Filter
+    const now = new Date();
+    tournaments = await Promise.all(tournaments.map(async (t) => {
+      if (t.status === 'open' || t.status === 'live') {
+        const boundary = new Date(now.getTime() - 24 * 60 * 60 * 1000); // 24 hours after start
+        if (t.startsAt < boundary) {
+          t.status = 'completed';
+          await t.save().catch(() => { }); // silent progressive update
+        } else if (t.startsAt < now && t.status === 'open') {
+          t.status = 'live';
+          await t.save().catch(() => { });
+        }
+      }
+      return t;
+    }));
 
     const total = await Tournament.countDocuments(query);
     res.json({ success: true, count: tournaments.length, total, data: tournaments });
@@ -44,10 +60,10 @@ exports.getTournament = async (req, res) => {
 exports.createTournament = async (req, res) => {
   try {
     const isAdmin = ['admin', 'owner'].includes(req.user.role?.toLowerCase());
-    const t = await Tournament.create({ 
-      ...req.body, 
+    const t = await Tournament.create({
+      ...req.body,
       host: req.user.id,
-      status: isAdmin ? 'open' : 'pending' 
+      status: isAdmin ? 'open' : 'pending'
     });
     res.status(201).json({ success: true, data: t });
   } catch (err) {
@@ -67,7 +83,7 @@ exports.joinTournament = async (req, res) => {
     }
 
     try {
-      const t = session 
+      const t = session
         ? await Tournament.findById(req.params.id).session(session)
         : await Tournament.findById(req.params.id);
       if (!t) {
@@ -101,12 +117,12 @@ exports.joinTournament = async (req, res) => {
         const updateQuery = { _id: req.user.id, walletBalance: { $gte: t.entryFee } };
         const updateDoc = { $inc: { walletBalance: -t.entryFee } };
         const updateOptions = session ? { new: true, runValidators: true, session } : { new: true, runValidators: true };
-        
+
         const updatedUser = await User.findOneAndUpdate(updateQuery, updateDoc, updateOptions);
         if (!updatedUser) {
           throw new Error('Insufficient wallet balance');
         }
-        
+
         const txDoc = {
           user: user._id, type: 'debit', amount: t.entryFee,
           description: `Tournament Entry — ${t.title}`, reference: t._id.toString(),
@@ -179,7 +195,7 @@ exports.sendRoomCode = async (req, res) => {
     t.roomPassword = roomPassword;
     t.roomSentAt = new Date();
     await t.save();
-    
+
     // Emit via Pusher to joined players
     const { trigger } = require('../utils/pusher');
     if (t.teams) {
@@ -294,14 +310,14 @@ exports.leaveTournament = async (req, res) => {
       }
 
       const team = t.teams[teamIndex];
-      
+
       // Refund entry fee if paid
       if (t.entryFee > 0 && team.paid) {
         const user = session
           ? await User.findById(req.user.id).session(session)
           : await User.findById(req.user.id);
         user.walletBalance += Number(t.entryFee);
-        
+
         if (session) {
           await user.save({ session });
         } else {
@@ -343,7 +359,7 @@ exports.leaveTournament = async (req, res) => {
       } else {
         await t.save();
       }
-      
+
       if (session) {
         await session.commitTransaction();
         session.endSession();
