@@ -273,8 +273,14 @@ export default function HomePage() {
           <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>© 2026 ARENAX INDUSTRIAL SYSTEMS. ALL RIGHTS RESERVED.</span>
         </div>
         <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
-          {["TERMS", "PRIVACY", "API"].map(l => (
-            <Link key={l} href={`/${l.toLowerCase()}`} style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l}</Link>
+          {[
+            { label: "TERMS", href: "/legal/terms" },
+            { label: "PRIVACY", href: "/legal/privacy" },
+            { label: "REFUNDS", href: "/legal/refund" },
+            { label: "CONTACT", href: "/legal/contact" },
+            { label: "API", href: "/api" }
+          ].map(l => (
+            <Link key={l.label} href={l.href} style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l.label}</Link>
           ))}
           <a href="mailto:support@arenax.gg" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--accent-cyan)", textDecoration: "none" }}>
             SUPPORT (support@arenax.gg)
