@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Tournament = require('../models/Tournament');
+const Team = require('../models/Team');
 const { WalletTransaction, CommentaryBooking } = require('../models/index');
 const User = require('../models/User');
 
@@ -48,7 +49,7 @@ exports.getTournament = async (req, res) => {
       .select('-roomId -roomPassword')
       .populate('host', 'name username avatar verified')
       .populate('subAdmins', 'name username')
-      .populate('teams.players', 'name username avatar codm.rank');
+      .populate('host', 'name username avatar verified');
     if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
     res.json({ success: true, data: t });
   } catch (err) {
@@ -94,7 +95,8 @@ exports.joinTournament = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Tournament not found' });
       }
       if (t.status !== 'open') throw new Error('Tournament is not open for registration');
-      if (t.teams.length >= t.maxTeams) throw new Error('Tournament is full');
+      const registeredCount = await Team.countDocuments({ tournament: t._id });
+      if (registeredCount >= t.maxTeams) throw new Error('Tournament is full');
 
       // Check if user is already registered
       const alreadyRegistered = t.teams.some(team =>

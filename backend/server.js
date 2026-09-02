@@ -23,6 +23,10 @@ const { createErrorResponse, logError } = require('./utils/errorHandler');
 const app = express();
 const server = http.createServer(app);
 
+// Start autonomous chron jobs on boot
+const { startCronJobs } = require('./utils/cronJobs');
+startCronJobs();
+
 // ── Security & Middleware ──
 // Add request ID for tracing
 app.use(requestIdMiddleware);
@@ -84,6 +88,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/auth', require('./routes/firebaseAuth'));
 app.use('/api/tournaments', require('./routes/tournaments'));
 app.use('/api/clans', require('./routes/clans'));
+app.use('/api/payments', require('./routes/payments'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/scrims', require('./routes/scrims'));
 app.use('/api/reports', require('./routes/reports'));

@@ -20,26 +20,21 @@ async function rotatePasswords() {
 
         console.log(`✅ Found ${admins.length} elevated accounts. Rotating...`);
 
+        const fs = require('fs');
+        const path = require('path');
         const results = [];
 
         for (const admin of admins) {
-            if (admin.username === 'arenax_owner') {
-                const pass = 'master_arena_x_123!';
-                admin.password = pass; // .pre('save') handles hash
-                await admin.save();
-                results.push(`Owner (${admin.username}): ${pass}`);
-            } else {
-                const pass = generatePassword();
-                admin.password = pass; // .pre('save') handles hash
-                await admin.save();
-                results.push(`${admin.role} (${admin.username}): ${pass}`);
-            }
+            const pass = generatePassword() + '!Ax9'; // Ensure strong complexity
+            admin.password = pass; // .pre('save') handles hash
+            await admin.save();
+            results.push(`${admin.role} (${admin.username}): ${pass}`);
         }
 
-        console.log('\n🔐 ADMIN PASSWORD ROTATION COMPLETE 🔐\n');
-        console.log(results.join('\n'));
-        console.log('\nStore these securely. They will not be shown again.');
+        const credLoc = path.join(__dirname, 'admin-credentials.txt');
+        fs.writeFileSync(credLoc, '🔐 SECURE ADMIN PASSWORDS 🔐\n\n' + results.join('\n'));
 
+        console.log('\n🔐 ADMIN PASSWORD ROTATION COMPLETE. Written to admin-credentials.txt 🔐\n');
         process.exit(0);
     } catch (err) {
         console.error('Error:', err);

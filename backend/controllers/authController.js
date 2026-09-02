@@ -382,7 +382,7 @@ exports.login = async (req, res, next) => {
 
     // Check account lockout status (Admins/Owners are immune to lockouts)
     const isAdmin = ['admin', 'owner', 'superadmin', 'sub_admin'].includes(user.role);
-    
+
     if (!isAdmin && user.lockUntil && user.lockUntil > Date.now()) {
       const minutesLeft = Math.ceil((user.lockUntil - Date.now()) / 60000);
       return res.status(400).json({
@@ -391,7 +391,7 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    const isMatch = await user.matchPassword(password);
+    const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       user.loginAttempts = (user.loginAttempts || 0) + 1;
       if (!isAdmin && user.loginAttempts >= 3) {
@@ -575,8 +575,8 @@ exports.forgotPassword = async (req, res) => {
     if (!email) return res.status(400).json({ success: false, message: 'Please provide your email or username' });
 
     const isEmailFormat = email.includes('@');
-    const query = isEmailFormat 
-      ? { email: email.toLowerCase() } 
+    const query = isEmailFormat
+      ? { email: email.toLowerCase() }
       : { username: email.toLowerCase() };
 
     const user = await User.findOne(query);
@@ -927,7 +927,7 @@ exports.googleLogin = async (req, res, next) => {
     }
 
     let user = await User.findOne({ email: email.toLowerCase() });
-    
+
     if (!user) {
       // Create new user
       let username = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
