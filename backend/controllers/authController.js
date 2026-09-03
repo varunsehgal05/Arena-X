@@ -7,6 +7,8 @@ const otpService = require('../utils/otpService');
 const rateLimiter = require('../utils/rateLimiter');
 const { AppError } = require('../utils/errorHandler');
 const { RefreshToken } = require('../models/index');
+const geoip = require('geoip-lite');
+const UAParser = require('ua-parser-js');
 
 const generateRefreshToken = async (userId) => {
   const token = crypto.randomBytes(40).toString('hex');
@@ -282,7 +284,7 @@ exports.register = async (req, res, next) => {
       sendEmail(
         user.email,
         'Welcome to ARENA X!',
-        `Hi ${user.name},\n\nThank you for joining ARENA X, the ultimate esports and tournament platform! Ready your weapons and climb the leaderboard!`
+        `Hi ${user.name},\n\nWelcome to ARENA X — your ultimate destination for competitive esports and tournaments!\n\nWe are thrilled to have you on board. Prepare to battle, climb the leaderboards, and turn your gaming skills into real rewards.\n\nGood luck,\nThe Arena X Team`
       );
     }
     if (user.phone) {
@@ -416,6 +418,7 @@ exports.login = async (req, res, next) => {
     if (user.banned) return res.status(403).json({ success: false, message: 'Account banned' });
 
     // Save last IP and last Device ID
+    const previousIp = user.lastIp;
     user.lastIp = ip;
     user.lastDeviceId = deviceId;
     if (requiresKycFlag) user.requiresKyc = true;
@@ -456,11 +459,35 @@ exports.login = async (req, res, next) => {
     await user.save();
 
     // Send location alert email
-    if (user.email) {
+    let isNewLocation = false;
+    if (previousIp && previousIp !== ip) {
+      const prevGeo = geoip.lookup(previousIp);
+      const currGeo = geoip.lookup(ip);
+      const prevCity = prevGeo && prevGeo.city ? prevGeo.city : '';
+      const currCity = currGeo && currGeo.city ? currGeo.city : '';
+      if (prevCity !== currCity || !currCity) isNewLocation = true;
+    } else if (!previousIp) {
+      isNewLocation = true;
+    }
+
+    if (user.email && isNewLocation) {
+      let locationString = 'Unknown Location';
+      const geo = geoip.lookup(ip);
+      if (geo && geo.city) locationString = `${geo.city}, ${geo.country}`;
+      else if (geo && geo.country) locationString = geo.country;
+
+      let browserString = 'Unknown Device';
+      const uaString = req.headers['user-agent'];
+      if (uaString) {
+        const parser = new UAParser(uaString);
+        const uaResult = parser.getResult();
+        browserString = `${uaResult.browser.name || 'Unknown Browser'} / ${uaResult.os.name || 'Unknown OS'}`;
+      }
+
       sendEmail(
         user.email,
         'Security Alert: New Login Detected',
-        `Hello ${user.name},\n\nA new login was detected on your account from Mumbai, India. Device: Chrome / Linux.\n\nIf this was not you, please secure your account.`
+        `Hello ${user.name},\n\nA login was just detected on your account from a new location:\n\nLocation: ${locationString}\nDevice: ${browserString}\nIP Address: ${ip}\n\nIf this was not you, please secure your account immediately by resetting your password.`
       );
     }
 
@@ -522,10 +549,26 @@ exports.verify2FA = async (req, res) => {
 
     // Send location alert email
     if (user.email) {
+      let ip = req.headers['x-forwarded-for'] || req.ip || req.connection.remoteAddress;
+      if (typeof ip === 'string' && ip.includes(',')) ip = ip.split(',')[0].trim();
+
+      let locationString = 'Unknown Location';
+      const geo = geoip.lookup(ip);
+      if (geo && geo.city) locationString = `${geo.city}, ${geo.country}`;
+      else if (geo && geo.country) locationString = geo.country;
+
+      let browserString = 'Unknown Device';
+      const uaString = req.headers['user-agent'];
+      if (uaString) {
+        const parser = new UAParser(uaString);
+        const uaResult = parser.getResult();
+        browserString = `${uaResult.browser.name || 'Unknown'} / ${uaResult.os.name || 'Unknown'}`;
+      }
+
       sendEmail(
         user.email,
         'Security Alert: New Login Detected',
-        `Hello ${user.name},\n\nA new login was detected on your account after 2-Step verification from Mumbai, India. Device: Chrome / Linux.`
+        `Hello ${user.name},\n\nA new login was detected on your account after 2-Step verification from a new location:\n\nLocation: ${locationString}\nDevice: ${browserString}\nIP Address: ${ip}\n\nIf this was not you, please secure your account.`
       );
     }
 
