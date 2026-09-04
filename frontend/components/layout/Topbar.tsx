@@ -5,12 +5,12 @@ import { Bell, Search, Zap, User, LogOut, Menu, BookOpen, Info, ShieldAlert } fr
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
 
-export default function Topbar({ 
-  hasNewNotification, 
+export default function Topbar({
+  hasNewNotification,
   setHasNewNotification,
   onMenuClick
-}: { 
-  hasNewNotification?: boolean, 
+}: {
+  hasNewNotification?: boolean,
   setHasNewNotification?: (val: boolean) => void,
   onMenuClick?: () => void
 } = {}) {
@@ -43,7 +43,7 @@ export default function Topbar({
           setUnreadCount(data.unreadCount || 0);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function Topbar({
     // Get from localStorage first
     const stored = localStorage.getItem("user");
     if (stored) {
-      try { setCurrentUser(JSON.parse(stored)); } catch {}
+      try { setCurrentUser(JSON.parse(stored)); } catch { }
     }
     // Then fetch fresh
     const token = localStorage.getItem("token");
@@ -81,7 +81,7 @@ export default function Topbar({
           localStorage.setItem("user", JSON.stringify(data.user));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const user = currentUser;
@@ -135,14 +135,14 @@ export default function Topbar({
   };
 
   return (
-    <header style={{
+    <header className="px-6 py-4" style={{
       display: "flex", alignItems: "center", justifyContent: "space-between",
-      padding: "16px var(--gutter)", borderBottom: "1px solid var(--border)",
-      background: "rgba(11, 15, 25, 0.8)", backdropFilter: "blur(12px)",
+      borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
+      background: "rgba(10, 12, 16, 0.65)", backdropFilter: "blur(20px)",
       position: "sticky", top: 0, zIndex: 50,
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1 }}>
-        <button 
+      <div style={{ display: "flex", alignItems: "center", gap: 16, flex: 1 }}>
+        <button
           className="mobile-only-flex"
           onClick={onMenuClick}
           style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer", padding: "4px" }}
@@ -151,12 +151,17 @@ export default function Topbar({
         </button>
         <h1 style={{
           fontFamily: "var(--font-headline)",
-          fontSize: "1.1rem",
-          fontWeight: 700,
-          color: "var(--on-surface)",
+          fontSize: "1rem",
+          fontWeight: 800,
+          color: "#fff",
           margin: 0,
-          letterSpacing: "-0.01em",
-        }}>{getTitle()}</h1>
+          letterSpacing: "0.15em",
+          textTransform: "uppercase",
+          display: "flex", alignItems: "center", gap: 8
+        }}>
+          <div style={{ width: 6, height: 16, background: "var(--accent-cyan)", borderRadius: 12 }}></div>
+          {getTitle()}
+        </h1>
       </div>
 
       {/* Search Input */}
@@ -168,154 +173,163 @@ export default function Topbar({
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleSearchSubmit}
             onBlur={() => setTimeout(() => setSearchOpen(false), 300)}
-            placeholder="Search players, tournaments, clans..."
+            placeholder="Search Arena-X..."
             style={{
-              background: "var(--surface-container-low)",
-              border: "1px solid var(--border)",
+              background: "rgba(255,255,255,0.03)",
+              border: "1px solid rgba(255,255,255,0.1)",
               borderRadius: 8,
-              padding: "6px 12px 6px 32px",
-              color: "var(--on-surface)",
+              padding: "8px 14px 8px 36px",
+              color: "#fff",
               fontFamily: "var(--font-body)",
               fontSize: "0.85rem",
               outline: "none",
               width: 240,
-              boxShadow: "inset 0 2px 4px rgba(0,0,0,0.1)",
+              transition: "all 0.2s",
+              boxShadow: "0 0 15px rgba(0,240,255,0.05)",
             }}
           />
         ) : (
           <button
             onClick={() => setSearchOpen(true)}
+            onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
             style={{
-              background: "var(--surface-container-low)",
-              border: "1px solid var(--border)",
+              background: "rgba(255,255,255,0.03)",
+              border: "1px solid rgba(255,255,255,0.08)",
               borderRadius: 8,
-              padding: "6px 12px",
+              padding: "8px 12px",
               color: "var(--outline)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
               fontSize: "0.8rem",
               fontFamily: "var(--font-body)",
               transition: "all 0.2s",
             }}
           >
-            <Search size={14} />
-            <span>Search</span>
-            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", background: "var(--surface-container)", padding: "1px 6px", borderRadius: 4 }}>⌘K</span>
+            <Search size={14} color="var(--outline)" />
+            <span style={{ opacity: 0.8 }}>Search</span>
+            <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", background: "rgba(0,0,0,0.3)", padding: "2px 6px", borderRadius: 4, opacity: 0.6 }}>⌘K</span>
           </button>
+        )}
+        {searchOpen && (
+          <Search size={14} color="var(--outline)" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
         )}
       </div>
 
 
       {/* Updates & Navigation */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Link href="/rules" style={{
-          textDecoration: "none", color: "var(--on-surface)", fontSize: "0.85rem",
+          textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid var(--border)",
+          padding: "8px 12px", borderRadius: 8,
           transition: "all 0.2s"
-        }} className="glass-hover">
-          <BookOpen size={14} color="var(--purple)" />
+        }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
+          <BookOpen size={14} />
           <span className="desktop-only">Rules</span>
         </Link>
         <Link href="/about" style={{
-          textDecoration: "none", color: "var(--on-surface)", fontSize: "0.85rem",
+          textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid var(--border)",
+          padding: "8px 12px", borderRadius: 8,
           transition: "all 0.2s"
-        }} className="glass-hover">
-          <Info size={14} color="var(--cyan)" />
+        }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
+          <Info size={14} />
           <span className="desktop-only">About Us</span>
         </Link>
         <Link href="/updates" style={{
-          textDecoration: "none", color: "var(--cyan-glow)", fontSize: "0.85rem",
+          textDecoration: "none", color: "var(--accent-cyan)", opacity: 0.8, fontSize: "0.8rem",
           fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          background: "var(--surface-container-low)", padding: "6px 12px", borderRadius: 8,
-          border: "1px solid var(--border)"
-        }}>
+          padding: "8px 12px", borderRadius: 8,
+          transition: "all 0.2s"
+        }} onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(0,240,255,0.1)"; }} onMouseLeave={e => { e.currentTarget.style.opacity = "0.8"; e.currentTarget.style.background = "transparent"; }}>
           <Zap size={14} />
           <span className="desktop-only">Updates</span>
         </Link>
+
+        <div style={{ width: 1, height: 20, background: "rgba(255,255,255,0.1)", margin: "0 8px" }}></div>
+
         <div style={{ position: "relative" }}>
-          <button 
+          <button
             onClick={() => setNotifOpen(!notifOpen)}
+            onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.color = "#fff"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--outline)"; }}
             style={{
               background: "transparent", border: "none", cursor: "pointer",
-              color: "var(--outline)", padding: 6, borderRadius: 8,
-              display: "flex", alignItems: "center", transition: "color 0.2s",
+              color: "var(--outline)", padding: 8, borderRadius: 8,
+              display: "flex", alignItems: "center", transition: "all 0.2s",
             }}>
-          <Bell size={18} />
-          {unreadCount > 0 && (
-            <span style={{
-              position: "absolute", top: 2, right: 2,
-              width: 14, height: 14, borderRadius: "50%",
-              background: "var(--purple)",
-              boxShadow: "0 0 6px var(--purple)",
-              fontSize: "0.6rem", color: "#fff",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontWeight: 700
-            }}>{unreadCount > 9 ? '9+' : unreadCount}</span>
-          )}
-        </button>
+            <Bell size={18} />
+            {unreadCount > 0 && (
+              <span style={{
+                position: "absolute", top: 2, right: 2,
+                width: 14, height: 14, borderRadius: "50%",
+                background: "var(--purple)",
+                boxShadow: "0 0 6px var(--purple)",
+                fontSize: "0.6rem", color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontWeight: 700
+              }}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
+          </button>
 
-        {notifOpen && (
-          <>
-            <div onClick={() => setNotifOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
-            <div style={{
-              position: "absolute", right: 0, top: "calc(100% + 10px)",
-              width: 340, maxHeight: 420, overflowY: "auto",
-              padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
-              background: "var(--surface-container)", border: "1px solid var(--border)",
-              borderRadius: "8px", boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
-            }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--on-surface)" }}>Notifications</span>
-                {unreadCount > 0 && (
-                  <button onClick={markAllRead} style={{ background: "transparent", border: "none", color: "var(--purple-glow)", fontSize: "0.75rem", cursor: "pointer" }}>Mark all read</button>
-                )}
-              </div>
-              
-              {notifications.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "24px 0", color: "var(--outline)", fontSize: "0.8rem" }}>No notifications yet.</div>
-              ) : (
-                notifications.map(n => {
-                  const titleText = n.title || n.subject || n.name || (n.message ? n.message.slice(0, 40) : "Notification");
-                  const bodyText = n.body || n.description || n.text || n.message || "";
-                  const isStrike = titleText.toLowerCase().includes("strike") || bodyText.toLowerCase().includes("strike") || n.type === "strike";
-                  return (
-                    <div key={n._id || Math.random()} style={{
-                      padding: 12, borderRadius: 8,
-                      background: n.read ? "var(--surface-container-low)" : "var(--surface-container-high)",
-                      border: "1px solid", borderColor: isStrike ? "var(--destructive)" : (n.read ? "transparent" : "var(--border)"),
-                    }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem", fontWeight: 700, color: isStrike ? "var(--destructive)" : "var(--on-surface)" }}>
-                        {isStrike && <ShieldAlert size={14} color="var(--destructive)" />}
-                        <span>{titleText}</span>
-                      </div>
-                      {bodyText && titleText !== bodyText && (
-                        <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 4, lineHeight: 1.4 }}>{bodyText}</div>
-                      )}
-                      <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
-                        <span>{new Date(n.createdAt || Date.now()).toLocaleDateString()} {new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {isStrike && <span style={{ color: "var(--destructive)", fontWeight: 600 }}>Strike Alert</span>}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              
-              <Link href="/notifications" onClick={() => setNotifOpen(false)} style={{
-                textAlign: "center", fontSize: "0.8rem", color: "var(--purple-glow)", textDecoration: "none", marginTop: 8, display: "block"
+          {notifOpen && (
+            <>
+              <div onClick={() => setNotifOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
+              <div style={{
+                position: "absolute", right: 0, top: "calc(100% + 10px)",
+                width: 340, maxHeight: 420, overflowY: "auto",
+                padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
+                background: "var(--surface-container)", border: "1px solid var(--border)",
+                borderRadius: "8px", boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
               }}>
-                View All Notifications
-              </Link>
-            </div>
-          </>
-        )}
-      </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--on-surface)" }}>Notifications</span>
+                  {unreadCount > 0 && (
+                    <button onClick={markAllRead} style={{ background: "transparent", border: "none", color: "var(--purple-glow)", fontSize: "0.75rem", cursor: "pointer" }}>Mark all read</button>
+                  )}
+                </div>
+
+                {notifications.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "24px 0", color: "var(--outline)", fontSize: "0.8rem" }}>No notifications yet.</div>
+                ) : (
+                  notifications.map(n => {
+                    const titleText = n.title || n.subject || n.name || (n.message ? n.message.slice(0, 40) : "Notification");
+                    const bodyText = n.body || n.description || n.text || n.message || "";
+                    const isStrike = titleText.toLowerCase().includes("strike") || bodyText.toLowerCase().includes("strike") || n.type === "strike";
+                    return (
+                      <div key={n._id || Math.random()} style={{
+                        padding: 12, borderRadius: 8,
+                        background: n.read ? "var(--surface-container-low)" : "var(--surface-container-high)",
+                        border: "1px solid", borderColor: isStrike ? "var(--destructive)" : (n.read ? "transparent" : "var(--border)"),
+                      }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem", fontWeight: 700, color: isStrike ? "var(--destructive)" : "var(--on-surface)" }}>
+                          {isStrike && <ShieldAlert size={14} color="var(--destructive)" />}
+                          <span>{titleText}</span>
+                        </div>
+                        {bodyText && titleText !== bodyText && (
+                          <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginTop: 4, lineHeight: 1.4 }}>{bodyText}</div>
+                        )}
+                        <div style={{ fontSize: "0.7rem", color: "var(--outline)", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
+                          <span>{new Date(n.createdAt || Date.now()).toLocaleDateString()} {new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          {isStrike && <span style={{ color: "var(--destructive)", fontWeight: 600 }}>Strike Alert</span>}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                <Link href="/notifications" onClick={() => setNotifOpen(false)} style={{
+                  textAlign: "center", fontSize: "0.8rem", color: "var(--purple-glow)", textDecoration: "none", marginTop: 8, display: "block"
+                }}>
+                  View All Notifications
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Avatar with Dropdown */}
@@ -324,8 +338,9 @@ export default function Topbar({
           src={displayAvatar}
           alt={displayName}
           onClick={() => setDropdownOpen(!dropdownOpen)}
-          style={{ width: 32, height: 32, borderRadius: "50%", cursor: "pointer", display: "block", objectFit: "cover" }}
-          className="avatar-ring-purple"
+          style={{ width: 34, height: 34, borderRadius: "20%", cursor: "pointer", display: "block", objectFit: "cover", border: "1px solid rgba(255,255,255,0.15)", transition: "all 0.2s" }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--accent-cyan)"; e.currentTarget.style.transform = "scale(1.05)"; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; e.currentTarget.style.transform = "scale(1)"; }}
         />
 
         {dropdownOpen && (
