@@ -124,10 +124,10 @@ export default function TournamentsPage() {
           </motion.div>
 
           {/* Game Cards Wrapping Flex Container */}
-          <div style={{ 
-            display: "flex", 
+          <div style={{
+            display: "flex",
             flexWrap: "wrap",
-            gap: 20, 
+            gap: 20,
             paddingBottom: "24px",
             paddingTop: "12px"
           }}>
@@ -146,15 +146,15 @@ export default function TournamentsPage() {
                   onClick={() => {
                     if (isCodm) setSelectedGame(game.id);
                   }}
-                  whileHover={{ 
-                    scale: isCodm ? 1.05 : 1.0, 
+                  whileHover={{
+                    scale: isCodm ? 1.05 : 1.0,
                     y: isCodm ? -8 : 0,
                     boxShadow: isCodm ? `0 12px 40px 0 ${game.color}25` : "none"
                   }}
                   whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
                   style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px", scrollSnapAlign: "start" }}
                 >
-                  <div className="glass" style={{
+                  <div className="glass-card group" style={{
                     padding: "36px 24px",
                     textAlign: "center",
                     borderColor: isCodm ? `${game.color}33` : "rgba(255,255,255,0.05)",
@@ -178,7 +178,7 @@ export default function TournamentsPage() {
                         pointerEvents: "none",
                       }} />
                     )}
-                    
+
                     {/* Icon */}
                     <div style={{
                       fontSize: "3rem", marginBottom: 14,
@@ -186,7 +186,7 @@ export default function TournamentsPage() {
                     }}>
                       {game.icon}
                     </div>
- 
+
                     {/* Name */}
                     <h3 style={{
                       fontFamily: "var(--font-headline)", fontWeight: 700,
@@ -203,7 +203,7 @@ export default function TournamentsPage() {
                     }}>
                       {game.name}
                     </p>
- 
+
                     {/* Tournament count badge */}
                     {isCodm ? (
                       <div style={{
@@ -237,7 +237,7 @@ export default function TournamentsPage() {
                         </span>
                       </div>
                     )}
- 
+
                     {/* Arrow */}
                     {isCodm && (
                       <div style={{
@@ -377,7 +377,7 @@ export default function TournamentsPage() {
 
         {/* Cards grid */}
         {filtered.length === 0 ? (
-          <div className="glass" style={{ padding: "48px 20px", textAlign: "center", color: "var(--outline)" }}>
+          <div className="glass-card" style={{ padding: "48px 20px", textAlign: "center", color: "var(--outline)" }}>
             <Trophy size={48} style={{ opacity: 0.2, marginBottom: 14 }} />
             <p style={{ margin: 0, fontSize: "0.95rem" }}>No tournaments found matching these filters.</p>
           </div>
@@ -395,7 +395,7 @@ export default function TournamentsPage() {
                 whileHover={{ y: -4, transition: { duration: 0.15 } }}
               >
                 <Link href={`/tournaments/${t.id}`} style={{ textDecoration: "none" }}>
-                  <div className="glass glass-hover" style={{
+                  <div className="glass-card group" style={{
                     padding: "16px 20px",
                     cursor: "pointer",
                     display: "flex",

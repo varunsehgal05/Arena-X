@@ -222,10 +222,10 @@ export default function ScrimsPage() {
           </motion.div>
 
           {/* Game Cards Wrapping Flex Container */}
-          <div style={{ 
-            display: "flex", 
+          <div style={{
+            display: "flex",
             flexWrap: "wrap",
-            gap: 20, 
+            gap: 20,
             paddingBottom: "24px",
             paddingTop: "12px"
           }}>
@@ -244,14 +244,14 @@ export default function ScrimsPage() {
                   onClick={() => {
                     if (isCodm) setSelectedGame(game.id);
                   }}
-                  whileHover={{ 
-                    scale: isCodm ? 1.04 : 1.0, 
-                    y: isCodm ? -6 : 0 
+                  whileHover={{
+                    scale: isCodm ? 1.04 : 1.0,
+                    y: isCodm ? -6 : 0
                   }}
                   whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
                   style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px" }}
                 >
-                  <div className="glass" style={{
+                  <div className="glass-card group" style={{
                     padding: "36px 24px",
                     textAlign: "center",
                     borderColor: isCodm ? `${game.color}33` : "rgba(255,255,255,0.05)",
@@ -275,7 +275,7 @@ export default function ScrimsPage() {
                         pointerEvents: "none",
                       }} />
                     )}
-                    
+
                     <div style={{ fontSize: "3rem", marginBottom: 14, filter: "drop-shadow(0 0 12px rgba(0,0,0,0.5))" }}>
                       {game.icon}
                     </div>
@@ -346,10 +346,10 @@ export default function ScrimsPage() {
       <div style={{ maxWidth: 900 }}>
         {/* Header with Back button */}
         <div style={{ marginBottom: 28 }}>
-          <button 
+          <button
             onClick={() => setSelectedGame(null)}
             style={{
-              background: "transparent", border: "none", cursor: "pointer", 
+              background: "transparent", border: "none", cursor: "pointer",
               color: "var(--outline)", display: "flex", alignItems: "center", gap: 6,
               fontFamily: "var(--font-data)", fontSize: "0.75rem", padding: 0, marginBottom: 16
             }}
@@ -389,7 +389,7 @@ export default function ScrimsPage() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {activeBookings.map(b => (
-                <div key={b.id} className="glass" style={{ padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", borderColor: "rgba(245, 158, 11, 0.25)", background: "rgba(245, 158, 11, 0.02)" }}>
+                <div key={b.id} className="glass-card group" style={{ padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", borderColor: "rgba(245, 158, 11, 0.25)", background: "rgba(245, 158, 11, 0.02)" }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#fff", display: "flex", alignItems: "center", gap: 8 }}>
                       ⚔️ Scrim Match vs {b.team || "Opponent"}
@@ -400,9 +400,9 @@ export default function ScrimsPage() {
                       Scheduled At: {b.scheduledAt ? new Date(b.scheduledAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : "—"}
                     </div>
                   </div>
-                  <button 
-                    onClick={() => handleCancelScrim(b.id)} 
-                    className="btn-ghost btn-sm" 
+                  <button
+                    onClick={() => handleCancelScrim(b.id)}
+                    className="btn-ghost btn-sm"
                     style={{ borderColor: "rgba(239, 68, 68, 0.3)", color: "#ef4444" }}
                   >
                     Cancel Scrim
@@ -432,7 +432,7 @@ export default function ScrimsPage() {
         {/* Scrims list */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {filteredScrims.length === 0 ? (
-            <div className="glass" style={{ padding: "48px 20px", textAlign: "center", color: "var(--outline)" }}>
+            <div className="glass-card" style={{ padding: "48px 20px", textAlign: "center", color: "var(--outline)" }}>
               <Shield size={36} style={{ opacity: 0.3, marginBottom: 12 }} />
               <p style={{ margin: 0, fontSize: "0.9rem" }}>No active scrim requests found for this game.</p>
             </div>
@@ -441,11 +441,11 @@ export default function ScrimsPage() {
               const isAlreadyBooked = registrations.some(r => r.id === s.id);
               return (
                 <motion.div key={s.id} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i * 0.05, 0.3) }}>
-                  <div className="glass glass-hover" style={{ padding: "20px 24px", display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+                  <div className="glass-card group" style={{ padding: "20px 24px", display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
                     <div style={{ width: 44, height: 44, borderRadius: 10, background: "rgba(0,238,252,0.08)", border: "1px solid rgba(0,238,252,0.15)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <Shield size={20} color="var(--cyan)" />
                     </div>
-                    
+
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                         <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1rem" }}>{s.team}</span>
@@ -461,7 +461,7 @@ export default function ScrimsPage() {
                           <Users size={10} style={{ verticalAlign: "middle", marginRight: 3 }} /> {s.members} players
                         </span>
                         <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--yellow)" }}>
-                          <Clock size={10} style={{ verticalAlign: "middle", marginRight: 3 }} /> 
+                          <Clock size={10} style={{ verticalAlign: "middle", marginRight: 3 }} />
                           Timing: {s.scheduledAt ? new Date(s.scheduledAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : s.requestedAt}
                         </span>
                       </div>
@@ -473,7 +473,7 @@ export default function ScrimsPage() {
 
                       {/* Chat coordination options */}
                       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-                        <button 
+                        <button
                           onClick={() => handleOpenChat(s, "IGL")}
                           style={{
                             background: "transparent", border: "none", cursor: "pointer",
@@ -486,7 +486,7 @@ export default function ScrimsPage() {
                           <MessageSquare size={12} /> Chat with IGL ({s.leader})
                         </button>
                         <span style={{ color: "rgba(255,255,255,0.1)", fontSize: "0.72rem" }}>|</span>
-                        <button 
+                        <button
                           onClick={() => handleOpenChat(s, "Manager")}
                           style={{
                             background: "transparent", border: "none", cursor: "pointer",
@@ -548,11 +548,11 @@ export default function ScrimsPage() {
             zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
           }}>
             <div onClick={() => setSuccessScrim(null)} style={{ position: "absolute", inset: 0 }} />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }} 
-              animate={{ opacity: 1, scale: 1 }} 
-              exit={{ opacity: 0, scale: 0.95 }} 
-              className="glass gradient-border" 
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="glass gradient-border"
               style={{ width: "100%", maxWidth: 440, padding: 32, position: "relative", zIndex: 1, textAlign: "center" }}
             >
               <div style={{
@@ -562,11 +562,11 @@ export default function ScrimsPage() {
               }}>
                 <Swords size={28} color="#4ade80" />
               </div>
-              
+
               <h3 className="headline-md" style={{ color: "#4ade80", fontSize: "1.25rem", marginBottom: 12 }}>
                 CHALLENGE SENT SUCCESSFULLY!
               </h3>
-              
+
               <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.5, marginBottom: 20 }}>
                 A scrim challenge has been dispatched to <span style={{ fontWeight: 700, color: "#fff" }}>{successScrim.team}</span>.
                 A scheduled entry has been successfully added to your dashboard schedule.
@@ -602,11 +602,11 @@ export default function ScrimsPage() {
             zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20
           }}>
             <div onClick={() => setConflictError(null)} style={{ position: "absolute", inset: 0 }} />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }} 
-              animate={{ opacity: 1, scale: 1 }} 
-              exit={{ opacity: 0, scale: 0.95 }} 
-              className="glass" 
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="glass"
               style={{ width: "100%", maxWidth: 440, padding: 32, position: "relative", zIndex: 1, textAlign: "center", borderColor: "rgba(239, 68, 68, 0.3)" }}
             >
               <div style={{
@@ -616,11 +616,11 @@ export default function ScrimsPage() {
               }}>
                 <AlertTriangle size={28} color="#ef4444" />
               </div>
-              
+
               <h3 className="headline-md" style={{ color: "#ef4444", fontSize: "1.25rem", marginBottom: 12 }}>
                 SCHEDULE BLOCKED
               </h3>
-              
+
               <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", lineHeight: 1.5, marginBottom: 24 }}>
                 {conflictError}
               </p>
@@ -641,7 +641,7 @@ export default function ScrimsPage() {
             zIndex: 2500, display: "flex", justifyContent: "flex-end"
           }}>
             <div onClick={() => setActiveChat(null)} style={{ position: "absolute", inset: 0 }} />
-            
+
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}

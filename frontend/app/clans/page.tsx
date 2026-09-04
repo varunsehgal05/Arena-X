@@ -18,7 +18,7 @@ export default function ClansPage() {
     api.clans.getAll().then(data => {
       setClans(data || []);
     });
-    api.auth.getProfile().then(setCurrentUser).catch(() => {});
+    api.auth.getProfile().then(setCurrentUser).catch(() => { });
   }, []);
 
   const filtered = clans.filter(c => {
@@ -152,7 +152,7 @@ export default function ClansPage() {
               whileHover={{ y: -4, transition: { duration: 0.15 } }}
             >
               <Link href={`/clans/${clan._id || clan.id}`} style={{ textDecoration: "none" }}>
-                <div className="glass glass-hover" style={{ padding: 24, display: "flex", gap: 20, alignItems: "flex-start" }}>
+                <div className="glass-card group transition-all duration-300" style={{ padding: 24, display: "flex", gap: 20, alignItems: "flex-start" }}>
                   {/* Logo */}
                   <div style={{
                     width: 64, height: 64, borderRadius: 14,
