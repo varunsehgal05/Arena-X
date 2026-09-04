@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { Trophy, Swords, TrendingUp, Wallet, Bell, Users, ChevronRight, Zap, Star, X, AlertCircle, Command, Keyboard } from "lucide-react";
+import { Trophy, Swords, TrendingUp, Wallet, Bell, Users, ChevronRight, Zap, Star, X, AlertCircle, Command, Keyboard, Calendar, IndianRupee, Server, Clock, Shield, BellRing, Flag, Headset } from "lucide-react";
 import Link from "next/link";
 import { useHotkeys } from "@/lib/useHotkeys";
 import AppLayout from "@/components/layout/AppLayout";
@@ -73,7 +73,7 @@ export default function DashboardPage() {
     const tCount = tournaments.filter(t => t.startsAt && new Date(t.startsAt).toDateString() === today).length;
     return sCount + tCount;
   }, [scrims, tournaments]);
-  
+
   const nextMajorTournamentPool = useMemo(() => {
     if (tournaments.length === 0) return 0;
     return Math.max(...tournaments.map(t => t.prizePool || 0));
@@ -206,35 +206,42 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 24px" }}>
-        
+
         {/* Ticker Banner */}
         <div className="flex items-center gap-4 mb-8">
-          <span className="bg-primary-container text-on-tertiary-fixed text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest">
+          <motion.span
+            initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
+            className="bg-primary-container/20 border border-primary-container/50 text-primary-container shadow-[0_0_15px_rgba(92,221,165,0.3)] text-[10px] font-bold px-3 py-1 uppercase tracking-widest rounded-full"
+          >
             &gt; SYSTEM_STATUS: ONLINE
-          </span>
-          <div className="flex items-center gap-6 overflow-hidden">
-            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
-              <span className="material-symbols-outlined text-[14px] text-primary-container">calendar_today</span>
-              <span>MATCHES SCHEDULED TODAY: {matchesToday}</span>
+          </motion.span>
+          <div className="flex items-center gap-6 overflow-hidden mt-1 opacity-80">
+            <div className="flex items-center gap-2 text-on-surface text-[10px] font-bold uppercase tracking-widest hidden md:flex">
+              <Calendar size={14} className="text-primary-container animate-pulse" />
+              <span>MATCHES SCHEDULED: {matchesToday}</span>
             </div>
-            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
-              <span className="material-symbols-outlined text-[14px] text-primary-container">payments</span>
+            <div className="flex items-center gap-2 text-on-surface text-[10px] font-bold uppercase tracking-widest">
+              <IndianRupee size={14} className="text-primary-container" />
               <span>NEXT MAJOR POOL: {nextMajorTournamentPool === 0 ? 'TBD' : formatINR(nextMajorTournamentPool)}</span>
             </div>
-            <div className="flex items-center gap-2 text-on-surface text-xs font-label-md">
-              <span className="material-symbols-outlined text-[14px] text-primary-container">dns</span>
-              <span>REALTIME MATCHMAKING ACTIVE</span>
+            <div className="flex items-center gap-2 text-on-surface text-[10px] font-bold uppercase tracking-widest hidden md:flex">
+              <Server size={14} className="text-primary-container" />
+              <span>REALTIME MATCHMAKING</span>
             </div>
           </div>
         </div>
 
         {/* Welcome Section */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-10"
+          initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="mb-10 relative"
         >
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          {/* 21st.dev style subtle ambient glowing orb */}
+          <div className="absolute top-1/2 left-[10%] -translate-y-1/2 w-[50vw] max-w-[600px] h-[300px] bg-primary-container/15 blur-[120px] rounded-full pointer-events-none -z-10 mix-blend-screen"></div>
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
             <div>
               <div className="flex items-center gap-4 mb-2">
                 <div className="text-on-surface font-label-md text-[10px] uppercase tracking-widest">
@@ -350,10 +357,10 @@ export default function DashboardPage() {
 
         {/* Main Grid: Left Column (Charts, Schedules, Tournaments) + Right Column (Notifications, Clan) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
+
           {/* Left Column */}
           <div className="lg:col-span-8 flex flex-col gap-12">
-            
+
             {/* ELO Chart */}
             <section>
               <div className="flex justify-between items-end mb-6">
@@ -402,7 +409,7 @@ export default function DashboardPage() {
                   {registrations.length} Bookings
                 </span>
               </div>
-              
+
               {registrations.length === 0 ? (
                 <div className="glass-card p-12 text-center text-on-surface-variant">
                   <AlertCircle size={32} className="mx-auto mb-4 opacity-50" />
@@ -430,7 +437,7 @@ export default function DashboardPage() {
                             <div className="flex gap-4 text-xs font-bold uppercase tracking-widest text-on-surface">
                               {r.game && <span className="text-primary-container">{r.game}</span>}
                               {r.mode && <span>{r.mode}</span>}
-                              <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">schedule</span> {new Date(r.startsAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
+                              <span className="flex items-center gap-1"><Clock size={14} className="opacity-70" /> {new Date(r.startsAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
                             </div>
                           </div>
                         </div>
@@ -454,7 +461,7 @@ export default function DashboardPage() {
                   View All <ChevronRight size={14} />
                 </Link>
               </div>
-              
+
               <div className="flex flex-col gap-4">
                 {(tournaments ?? []).slice(0, 5).map((t: any, i: number) => (
                   <motion.div key={t.id || t._id || i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
@@ -487,7 +494,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             </section>
-            
+
             {/* Leaderboard */}
             <section>
               <div className="flex justify-between items-end mb-6">
@@ -511,11 +518,11 @@ export default function DashboardPage() {
 
           {/* Right Column */}
           <div className="lg:col-span-4 flex flex-col gap-12">
-            
+
             {/* My Clan */}
             <section>
               <h2 className="font-headline-lg text-[20px] uppercase mb-6 flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary-container">shield</span>
+                <Shield className="text-primary-container" size={24} />
                 Active Clan
               </h2>
               {user.clan ? (
@@ -571,7 +578,7 @@ export default function DashboardPage() {
             <section>
               <div className="flex justify-between items-end mb-6">
                 <h2 className="font-headline-lg text-[20px] uppercase flex items-center gap-2 m-0">
-                  <span className="material-symbols-outlined text-primary-container">notifications_active</span>
+                  <BellRing className="text-primary-container" size={24} />
                   Alerts
                   {unread.length > 0 && (
                     <span className="bg-primary-container text-black px-2 py-0.5 text-[10px] font-bold rounded-sm animate-pulse">
@@ -588,36 +595,39 @@ export default function DashboardPage() {
                   <div key={n.id} className={`bg-surface-container border p-4 transition-colors ${n.read ? 'border-white/10 opacity-70' : 'border-primary-container'}`}>
                     <div className={`font-bold text-sm uppercase mb-1 ${n.read ? 'text-white' : 'text-primary-container'}`}>{n.title}</div>
                     <div className="text-xs text-on-surface mb-3 leading-relaxed">{n.body}</div>
-                    <div className="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[12px]">schedule</span> {n.time}
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant flex items-center gap-1 mt-1">
+                      <Clock size={12} /> {n.time}
                     </div>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Quick Actions */}
+            {/* Quick Actions (21st.dev style Cards) */}
             <section>
               <h2 className="font-headline-lg text-[20px] uppercase mb-6 flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary-container">bolt</span>
+                <Zap className="text-primary-container" size={24} />
                 Quick Launch
               </h2>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: "Find Scrim", href: "/scrims", icon: "swords" },
-                  { label: "Wallet", href: "/wallet", icon: "account_balance_wallet" },
-                  { label: "Report", href: "/reports", icon: "flag" },
-                  { label: "Support", href: "/support", icon: "headset_mic" },
-                ].map(a => (
+                  { label: "Find Scrim", href: "/scrims", Icon: Swords },
+                  { label: "Wallet", href: "/wallet", Icon: Wallet },
+                  { label: "Report", href: "/reports", Icon: Flag },
+                  { label: "Support", href: "/support", Icon: Headset },
+                ].map((a, i) => (
                   <Link key={a.label} href={a.href}>
-                    <div className="bg-surface-container border border-white/10 hover:border-primary-container transition-colors p-4 text-center group h-full flex flex-col justify-center items-center">
-                      <span className="material-symbols-outlined text-[24px] text-on-surface group-hover:text-primary-container mb-2 transition-colors">
-                        {a.icon}
-                      </span>
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-white group-hover:text-primary-container transition-colors">
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                      className="bg-black/40 backdrop-blur-md border border-white/5 hover:border-primary-container/40 p-5 text-center group h-[110px] flex flex-col justify-center items-center rounded-2xl relative overflow-hidden transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(92,221,165,0.15)]"
+                    >
+                      {/* React.bits style hover glow spotlight */}
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary-container/0 to-primary-container/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <a.Icon size={24} className="text-on-surface group-hover:text-primary-container mb-3 transition-colors relative z-10" />
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-white group-hover:text-primary-container transition-colors relative z-10">
                         {a.label}
                       </div>
-                    </div>
+                    </motion.div>
                   </Link>
                 ))}
               </div>
