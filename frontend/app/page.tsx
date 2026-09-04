@@ -80,6 +80,9 @@ export default function HomePage() {
         {/* 3D Background */}
         <Hero3DScene />
 
+        {/* 21st.dev style subtle ambient glowing orb */}
+        <div className="absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 w-[60vw] max-w-[800px] h-[600px] bg-[var(--accent-cyan)]/20 blur-[150px] rounded-full pointer-events-none z-0 mix-blend-screen"></div>
+
         <div style={{ position: "relative", zIndex: 1, maxWidth: 860, margin: "0 auto", textAlign: "center" }}>
 
           <motion.div variants={staggerItemVariants} style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 32, flexWrap: "wrap" }}>

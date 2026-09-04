@@ -31,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           const isVerified = p.isEmailVerified;
           const role = p.role || "player";
           const userEmail = p.email || "";
-          
+
           if (!isVerified && !["admin", "owner", "sub_admin"].includes(role)) {
             setShowOtpGate(true);
             setEmail(userEmail);
@@ -70,7 +70,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       channel.bind("message-received", (data: any) => {
         const newMsg = data.message;
-        
+
         // If we are currently on the messages page, the page level listener handles this message.
         if (typeof window !== "undefined" && window.location.pathname.startsWith("/messages")) {
           return;
@@ -198,15 +198,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Dynamic gamer backgrounds */}
       <CyberGrid />
       <ParticleField count={12} />
-      
+
       {/* Sidebar */}
       <Sidebar isMobileOpen={isMobileMenuOpen} setIsMobileOpen={setIsMobileMenuOpen} />
-      
+
       {/* Main Content Area */}
-      <div className="arena-main" style={{ position: "relative", zIndex: 1 }}>
-        <Topbar 
-          hasNewNotification={hasNewNotification} 
-          setHasNewNotification={setHasNewNotification} 
+      <div className="arena-main" style={{ position: "relative", zIndex: 1, /* overflow: "hidden" */ }}>
+        {/* Global 21st.dev Ambient Glow for all Protected Pages */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[600px] bg-primary-container/10 blur-[150px] rounded-full pointer-events-none -z-10 mix-blend-screen opacity-70"></div>
+
+        <Topbar
+          hasNewNotification={hasNewNotification}
+          setHasNewNotification={setHasNewNotification}
           onMenuClick={() => setIsMobileMenuOpen(true)}
         />
         <main style={{ padding: "32px max(24px, 4vw)", minHeight: "calc(100vh - 60px)" }}>
@@ -321,7 +324,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     onChange={setOtpCode}
                     autoFocus
                   />
-                  
+
                   <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
                     <motion.button
                       whileHover={{ scale: 1.02 }}
@@ -343,7 +346,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     >
                       Resend Code
                     </motion.button>
-                    
+
                     <motion.button
                       whileHover={{ scale: 1.02, boxShadow: "0 0 24px rgba(0,238,252,0.3)" }}
                       whileTap={{ scale: 0.98 }}

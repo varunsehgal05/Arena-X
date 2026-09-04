@@ -105,13 +105,18 @@ html {
    ============================================================ */
 
 .glass-panel {
-  background: var(--surface-dim);
+  background: rgba(16, 20, 29, 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--outline-variant);
-  border-radius: 0px;
-  transition: all 0.2s ease;
+  border-radius: 12px;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .glass-panel:hover {
-  border-color: var(--accent-cyan);
+  border-color: rgba(0, 240, 255, 0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(0, 240, 255, 0.15);
+  background: rgba(16, 20, 29, 0.7);
 }
 
 /* ── Typography ── */
@@ -243,12 +248,12 @@ html {
 
 /* ── Bento Cards / Stat Cards ── */
 .bento-card, .stat-card, .stat-card-premium, .cyber-card {
-  background: rgba(16, 20, 29, 0.85);
+  background: rgba(16, 20, 29, 0.6);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 1.5rem;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--on-surface);
   border: 1px solid rgba(0, 240, 255, 0.12);
   position: relative;
@@ -394,14 +399,30 @@ html {
   animation: pulse-glow 4s ease-in-out infinite;
 }
 .glass-card {
-  background: #121212;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(18, 18, 18, 0.5);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(92, 221, 165, 0.15), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.glass-card:hover::before {
+  opacity: 1;
 }
 .glass-card:hover {
-  border-color: #5cdda5;
-  background: #1a1a1a;
+  border-color: rgba(92, 221, 165, 0.4);
+  background: rgba(26, 26, 26, 0.7);
   transform: translateY(-4px);
+  box-shadow: 0 10px 40px rgba(92, 221, 165, 0.15);
 }
 .hero-grid {
   background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
