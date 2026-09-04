@@ -471,3 +471,16 @@ html {
  } 
   
  
+ / *    % %  R e s p o n s i v e   D i s p l a y   U t i l i t i e s    % %  * / 
+ @ m e d i a   ( m i n - w i d t h :   7 6 8 p x )   { 
+     . m o b i l e - o n l y ,   . m o b i l e - o n l y - f l e x ,   . m o b i l e - o n l y - b l o c k   { 
+         d i s p l a y :   n o n e   ! i m p o r t a n t ; 
+     } 
+ } 
+ @ m e d i a   ( m a x - w i d t h :   7 6 7 p x )   { 
+     . d e s k t o p - o n l y ,   . d e s k t o p - o n l y - f l e x ,   . d e s k t o p - o n l y - b l o c k   { 
+         d i s p l a y :   n o n e   ! i m p o r t a n t ; 
+     } 
+ } 
+  
+ 
