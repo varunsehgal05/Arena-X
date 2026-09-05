@@ -440,10 +440,10 @@ export const api = {
       const params = status ? `?status=${status}` : "";
       return apiFetch<any[]>(`/admin/payments${params}`, { method: "GET" });
     },
-    approvePayment: (id: string, note?: string) =>
+    approvePayment: (id: string, data?: { screenshot?: string; note?: string }) =>
       apiFetch<any>(`/admin/payments/${id}/approve`, {
         method: "POST",
-        body: JSON.stringify({ note }),
+        body: JSON.stringify(data || {}),
       }),
     rejectPayment: (id: string, note?: string) =>
       apiFetch<any>(`/admin/payments/${id}/reject`, {

@@ -143,7 +143,8 @@ router.patch('/me', protect, async (req, res) => {
           }
           updates.avatar = uploadResult.secure_url;
         } catch (uploadErr) {
-          console.warn('Cloudinary avatar upload failed, retaining data URL avatar:', uploadErr.message);
+          console.error('Cloudinary avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a different smaller image or try again later.' });
         }
       }
 
@@ -528,6 +529,20 @@ router.post('/wallet/withdraw', protect, async (req, res) => {
       await session.commitTransaction();
       session.endSession();
 
+      if (user.email) {
+        const { sendResendEmail } = require('../utils/resend');
+        const html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0c0d10; color: #fff; padding: 20px; border-radius: 10px;">
+            <h2 style="color: #00eefc;">ARENA X - Withdrawal Initiated</h2>
+            <p>Hello <strong>${user.name}</strong>,</p>
+            <p>We have successfully received your withdrawal request for <strong>₹${parsedAmount}</strong>.</p>
+            <p>Your request will be processed within the next 24-48 hours. You will receive another email once the funds have been successfully transferred to your designated account.</p>
+            <p>Keep gaming,<br/>The ARENA X Team</p>
+          </div>
+        `;
+        sendResendEmail({ to: user.email, subject: 'ARENA X - Withdrawal Initiated', html }).catch(err => console.error("Withdraw email send failed:", err));
+      }
+
       res.status(201).json({
         success: true,
         message: 'Withdrawal request submitted. It will be processed within 24 hours.',
@@ -676,7 +691,7 @@ router.post('/game-profile/verify-api', protect, async (req, res) => {
       try {
         const url = `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
         console.log(`[Riot API] Requesting: ${url}`);
-        
+
         const response = await fetch(url, {
           headers: {
             "X-Riot-Token": apiKey
@@ -767,7 +782,7 @@ router.delete('/game-profile/:gameName', protect, async (req, res) => {
     const { gameName } = req.params;
     const user = await User.findById(req.user.id);
     user.games = (user.games || []).filter(g => g.game.toLowerCase() !== gameName.toLowerCase());
-    
+
     if (gameName.toUpperCase() === 'CODM') {
       user.codm = {
         uid: '',
@@ -778,7 +793,7 @@ router.delete('/game-profile/:gameName', protect, async (req, res) => {
         verifiedAt: null
       };
     }
-    
+
     await user.save();
     res.json({ success: true, message: `${gameName} profile unlinked successfully`, data: user.games });
   } catch (err) {

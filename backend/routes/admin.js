@@ -145,7 +145,7 @@ router.patch('/tournaments/:id/:action', adminOnly, async (req, res, next) => {
     const { action } = req.params;
     const t = await Tournament.findById(req.params.id);
     if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
-    
+
     if (action === 'approve') {
       t.status = 'open';
     } else if (action === 'reject') {
@@ -153,7 +153,7 @@ router.patch('/tournaments/:id/:action', adminOnly, async (req, res, next) => {
     } else {
       return res.status(400).json({ success: false, message: 'Invalid action' });
     }
-    
+
     await t.save();
     res.json({ success: true, data: t });
   } catch (err) {
@@ -535,6 +535,22 @@ router.post('/payments/:id/approve', ownerOnly, async (req, res, next) => {
     payment.reviewedAt = new Date();
     payment.adminNote = req.body.note || '';
 
+    // Handle optional screenshot proof via Cloudinary
+    let adminScreenshotUrl = '';
+    if (req.body.screenshot && req.body.screenshot.startsWith('data:image')) {
+      try {
+        const cloudinary = require('../config/cloudinary');
+        const uploadRes = await cloudinary.uploader.upload(req.body.screenshot, {
+          folder: 'arenax_payments',
+        });
+        adminScreenshotUrl = uploadRes.secure_url;
+        payment.screenshot = adminScreenshotUrl; // Admin proof stored
+      } catch (err) {
+        console.error("Cloudinary admin payment upload failed:", err);
+      }
+    }
+
+
     const user = session
       ? await User.findById(payment.user).session(session)
       : await User.findById(payment.user);
@@ -612,6 +628,13 @@ router.post('/payments/:id/approve', ownerOnly, async (req, res, next) => {
             <p style="margin: 5px 0;"><strong>Amount:</strong> ₹${payment.amount}</p>
             <p style="margin: 5px 0;"><strong>Date:</strong> ${new Date().toLocaleString()}</p>
           </div>
+          ${payment.adminNote ? `<p style="color: #a78bfa;"><strong>Message from Team:</strong> ${payment.adminNote}</p>` : ''}
+          ${adminScreenshotUrl ? `
+            <div style="margin: 20px 0; text-align: center;">
+              <p style="color: #fbbf24; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px;">Official Payment Receipt Attached</p>
+              <img src="${adminScreenshotUrl}" alt="Payout Receipt" style="max-width: 100%; height: auto; border: 3px solid rgba(188,19,254,0.3); border-radius: 8px; margin-top: 10px;" />
+            </div>
+          ` : ''}
           <p>The funds should reflect in your bank account shortly.</p>
           <p>Keep gaming,<br/>The ARENA X Team</p>
         </div>
@@ -673,7 +696,7 @@ router.post('/payments/:id/reject', ownerOnly, async (req, res, next) => {
     payment.reviewedBy = req.user._id;
     payment.reviewedAt = new Date();
     payment.adminNote = req.body.note || 'Rejected by admin';
-    
+
     if (session) {
       await payment.save({ session });
     } else {
@@ -694,6 +717,24 @@ router.post('/payments/:id/reject', ownerOnly, async (req, res, next) => {
           await user.save();
         }
       }
+    }
+
+    if (payment.type === 'withdraw' && user && user.email) {
+      const { sendResendEmail } = require('../utils/resend');
+      const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0c0d10; color: #fff; padding: 20px; border-radius: 10px;">
+          <h2 style="color: #ef4444;">ARENA X - Withdrawal Rejected</h2>
+          <p>Hello <strong>${user.name}</strong>,</p>
+          <p>Unfortunately, your recent withdrawal request for <strong>₹${payment.amount}</strong> was rejected by our administrative team.</p>
+          <div style="background-color: #1a1c23; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #ef4444;">
+            <p style="margin: 5px 0; color: #f87171;"><strong>Reason:</strong> ${payment.adminNote || 'No reason provided'}</p>
+          </div>
+          <p>The amount of ₹${payment.amount} has been refunded to your Arena X Wallet balance.</p>
+          <p>If you believe this was an error, please contact support.</p>
+          <p>Keep gaming,<br/>The ARENA X Team</p>
+        </div>
+      `;
+      sendResendEmail({ to: user.email, subject: 'ARENA X - Withdrawal Rejected', html }).catch(console.error);
     }
 
     if (session) {
@@ -733,12 +774,12 @@ router.post('/payments/send-money', ownerOnly, async (req, res, next) => {
         req.user.twoFactorCode = otpCode;
         req.user.twoFactorExpire = Date.now() + 5 * 60 * 1000;
         await req.user.save();
-        
+
         const { sendEmail } = require('../utils/sendEmail');
         if (req.user.email) {
           sendEmail(req.user.email, 'Admin Action: Transfer OTP', `Your OTP to send ₹${parsedAmount} to user ${userId} is ${otpCode}. It expires in 5 minutes.`);
         }
-        
+
         return res.json({ success: false, require2FA: true, message: 'Verification code sent to your email for this high-value transfer.' });
       } else {
         if (req.user.twoFactorCode !== twoFactorCode || req.user.twoFactorExpire < Date.now()) {
@@ -770,7 +811,7 @@ router.post('/payments/send-money', ownerOnly, async (req, res, next) => {
     }
 
     user.walletBalance += parsedAmount;
-    
+
     if (session) {
       await user.save({ session });
       await WalletTransaction.create([{
@@ -829,7 +870,7 @@ router.post('/violations/clear-all', adminOnly, async (req, res, next) => {
     const { ChatViolation } = require('../models/index');
     await ChatViolation.deleteMany({});
     await User.updateMany({}, { $set: { warnings: 0, 'conductRecord.warnings': 0 } });
-    
+
     try {
       const db = require('../utils/db');
       await db.query('DELETE FROM chat_violations');
@@ -1017,8 +1058,8 @@ router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
       user: appeal.user,
       type: 'system',
       title: action === 'APPROVE' ? 'Ban Appeal Approved' : 'Ban Appeal Rejected',
-      message: action === 'APPROVE' 
-        ? 'Congratulations! Your appeal was approved and your account has been reinstated.' 
+      message: action === 'APPROVE'
+        ? 'Congratulations! Your appeal was approved and your account has been reinstated.'
         : `Your appeal has been rejected. Admin notes: ${notes || 'No details provided.'}`,
     });
 
