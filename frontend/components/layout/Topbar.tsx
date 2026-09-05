@@ -139,7 +139,7 @@ export default function Topbar({
       display: "flex", alignItems: "center", justifyContent: "space-between",
       borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
       background: "rgba(10, 12, 16, 0.65)", backdropFilter: "blur(20px)",
-      position: "sticky", top: 0, zIndex: 50,
+      position: "sticky", top: 0, zIndex: 9999,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, flex: 1 }}>
         <button
@@ -282,7 +282,7 @@ export default function Topbar({
                 position: "absolute", right: 0, top: "calc(100% + 10px)",
                 width: 340, maxHeight: 420, overflowY: "auto",
                 padding: 12, zIndex: 100, display: "flex", flexDirection: "column", gap: 8,
-                background: "var(--surface-container)", border: "1px solid var(--border)",
+                background: "rgba(18, 18, 18, 0.95)", backdropFilter: "blur(24px)", border: "1px solid var(--border)",
                 borderRadius: "8px", boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -359,8 +359,9 @@ export default function Topbar({
               display: "flex",
               flexDirection: "column",
               gap: 4,
-              background: "var(--surface-container)",
-              border: "1px solid var(--border)",
+              background: "rgba(18, 18, 18, 0.95)",
+              backdropFilter: "blur(24px)",
+              border: "1px solid rgba(255, 255, 255, 0.1)",
               borderRadius: "8px",
               boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
             }}>
