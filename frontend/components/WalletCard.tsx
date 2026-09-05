@@ -110,9 +110,11 @@ export default function WalletCard({
               <div style={{ display: "flex", gap: 12 }}>
                 <button
                   className="btn-primary btn-sm"
-                  onClick={() => setShowDeposit(true)}
+                  onClick={() => alert("Deposits are temporarily paused.")}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed", filter: "grayscale(1)" }}
                 >
-                  <Plus size={14} /> Add Money
+                  <Plus size={14} /> Add Money (Paused)
                 </button>
                 <button
                   className="btn-ghost btn-sm"

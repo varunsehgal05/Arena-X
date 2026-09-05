@@ -50,6 +50,7 @@ export default function TournamentsPage() {
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [isMounted, setIsMounted] = useState(false);
 
   const { data: apiTournaments } = useLiveData(
     () => api.tournaments.getAll(),
@@ -58,8 +59,8 @@ export default function TournamentsPage() {
 
   const tournaments = apiTournaments ?? [];
 
-  // Live countdown ticker
   useEffect(() => {
+    setIsMounted(true);
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
@@ -84,9 +85,9 @@ export default function TournamentsPage() {
         if (!match) return false;
       }
     }
-    const matchMode = mode === "All" || t.mode.toLowerCase().includes(mode.toLowerCase());
-    const matchStatus = status === "All" || t.status === status.toLowerCase();
-    const matchSearch = t.title.toLowerCase().includes(search.toLowerCase());
+    const matchMode = mode === "All" || (t.mode || "").toLowerCase().includes(mode.toLowerCase());
+    const matchStatus = status === "All" || (t.status || "").toLowerCase() === status.toLowerCase();
+    const matchSearch = (t.title || "").toLowerCase().includes(search.toLowerCase());
     return matchMode && matchStatus && matchSearch;
   });
 
@@ -383,34 +384,34 @@ export default function TournamentsPage() {
                     {/* Left Section: Info */}
                     <div style={{ flex: "2 1 300px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <span className={t.status === "live" ? "badge-cyan" : t.status === "open" ? "badge-success" : t.status === "pending" ? "badge-purple" : "badge-purple"} style={{
+                        <span className={(t.status || "open") === "live" ? "badge-cyan" : (t.status || "open") === "open" ? "badge-success" : "badge-purple"} style={{
                           borderColor: t.status === "pending" ? "#f59e0b" : undefined,
                           color: t.status === "pending" ? "#fbbf24" : undefined,
                           background: t.status === "pending" ? "rgba(245, 158, 11, 0.08)" : undefined,
                           fontSize: "0.6rem"
                         }}>
                           {t.status === "live" && <span className="dot-live" style={{ width: 6, height: 6 }} />}
-                          {t.status === "pending" ? "PENDING REVIEW" : t.status.toUpperCase()}
+                          {t.status === "pending" ? "PENDING REVIEW" : (t.status || "open").toUpperCase()}
                         </span>
                         <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", background: "rgba(255,255,255,0.04)", padding: "2px 8px", borderRadius: 4 }}>
-                          {t.game} · {t.mode}
+                          {t.game || "CODM"} · {t.mode || "Battle Royale"}
                         </span>
                       </div>
                       <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1.05rem", color: "#e2e2e2", margin: "0 0 8px 0" }}>
-                        {t.title}
+                        {t.title || "Arena-X Tournament"}
                       </h3>
                       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <img src={t.host.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.host.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host.name} style={{ width: 16, height: 16, borderRadius: "50%" }} />
+                          <img src={t.host?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.host?.name || 'ArenaX')}&background=bc13fe&color=fff`} alt={t.host?.name || "Host"} style={{ width: 16, height: 16, borderRadius: "50%" }} />
                           <span style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)" }}>
-                            Hosted by: {t.host.name} {t.host.verified && <span style={{ color: "var(--cyan)" }}>✓</span>}
+                            Hosted by: {t.host?.name || "ArenaX Admin"} {t.host?.verified && <span style={{ color: "var(--cyan)" }}>✓</span>}
                           </span>
                         </div>
                         <span style={{ color: "rgba(255,255,255,0.15)" }}>|</span>
                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                           <Clock size={11} color="var(--outline)" />
                           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: t.status === "live" ? "var(--cyan)" : "var(--outline)" }}>
-                            {t.status === "live" ? "LIVE" : t.status === "pending" ? "CONFIRMING" : <LobbyCountdown startsAt={t.startsAt} />}
+                            {!isMounted ? "..." : t.status === "live" ? "LIVE" : t.status === "pending" ? "CONFIRMING" : <LobbyCountdown startsAt={t.startsAt} />}
                           </span>
                         </div>
                         {((t.tags as any) || []).length > 0 && (
@@ -435,7 +436,7 @@ export default function TournamentsPage() {
                         }}>
                           <ShieldAlert size={12} color="#fbbf24" style={{ flexShrink: 0 }} />
                           <span style={{ fontSize: "0.7rem", color: "#fbbf24", fontFamily: "var(--font-data)" }}>
-                            CREATING IN: <strong>{getVerificationCountdown(t.createdAt)}</strong>
+                            CREATING IN: <strong>{!isMounted ? "..." : getVerificationCountdown(t.createdAt)}</strong>
                           </span>
                         </div>
                       )}
