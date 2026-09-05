@@ -165,8 +165,8 @@ export default function ClipsPage() {
       return;
     }
 
-    if (videoFile.size > 25 * 1024 * 1024) {
-      setError("Video file size must be less than 25MB.");
+    if (videoFile.size > 8 * 1024 * 1024) {
+      setError("Video file size must be less than 8MB to bypass cloud memory limitations.");
       return;
     }
 
