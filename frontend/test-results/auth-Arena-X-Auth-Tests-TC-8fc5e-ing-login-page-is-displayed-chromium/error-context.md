@@ -12,6 +12,10 @@
 # Error details
 
 ```
+Test timeout of 30000ms exceeded.
+```
+
+```
 Error: expect(locator).toBeVisible() failed
 
 Locator: locator('text=Login').first().or(locator('text=Sign Up').first())
