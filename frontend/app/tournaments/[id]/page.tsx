@@ -64,7 +64,7 @@ export default function TournamentDetailPage() {
   }, []);
 
   useEffect(() => {
-    api.auth.getProfile().then(setCurrentUser).catch(() => {});
+    api.auth.getProfile().then(setCurrentUser).catch(() => { });
   }, []);
 
   const refreshTournament = async (tId: string) => {
@@ -75,7 +75,7 @@ export default function TournamentDetailPage() {
   useEffect(() => {
     const tId = Array.isArray(params.id) ? params.id[0] : params.id;
     if (tId) {
-      refreshTournament(tId).catch(() => {});
+      refreshTournament(tId).catch(() => { });
     }
   }, [params.id]);
 
@@ -102,7 +102,7 @@ export default function TournamentDetailPage() {
 
       const channel = pusher.subscribe(`tournament-${tId}`);
       const handleUpdate = () => {
-        refreshTournament(tId).catch(() => {});
+        refreshTournament(tId).catch(() => { });
       };
 
       channel.bind("tournament-updated", handleUpdate);
@@ -119,7 +119,7 @@ export default function TournamentDetailPage() {
               description: `Room ID: ${data.roomId} | Password: ${data.roomPassword}`,
               duration: 10000,
             });
-            refreshTournament(tId).catch(() => {}); // Refresh to show it in UI
+            refreshTournament(tId).catch(() => { }); // Refresh to show it in UI
           }
         });
       }
@@ -176,7 +176,7 @@ export default function TournamentDetailPage() {
 
   const bracketData = useMemo(() => {
     if (!rawTournament) return [];
-    
+
     // If the database returns matches, let's group and return them by round
     if (rawTournament.matches && rawTournament.matches.length > 0) {
       const roundsMap: Record<number, any[]> = {};
@@ -210,9 +210,9 @@ export default function TournamentDetailPage() {
     const teams = rawTournament.teams || [];
     const maxTeams = rawTournament.maxTeams || 8;
     const numRounds = Math.ceil(Math.log2(maxTeams)); // e.g. 8 teams -> 3 rounds
-    
+
     const rounds: any[] = [];
-    
+
     // Helper to get name & avatar for a team index in the registered list
     const getTeamInfo = (idx: number) => {
       if (idx < teams.length) {
@@ -231,11 +231,11 @@ export default function TournamentDetailPage() {
     for (let i = 0; i < numRound1Matches; i++) {
       const team1 = getTeamInfo(i * 2);
       const team2 = getTeamInfo(i * 2 + 1);
-      
+
       let score1: number | null = null;
       let score2: number | null = null;
       let winnerId: string | null = null;
-      
+
       if (team1 && team2) {
         const seed = (team1.name.length + team2.name.length) % 2;
         if (rawTournament.status === "completed" || rawTournament.status === "live") {
@@ -261,7 +261,7 @@ export default function TournamentDetailPage() {
         round: 1,
       });
     }
-    
+
     let titleRound1 = "Round 1";
     if (numRounds === 3) titleRound1 = "Quarterfinals";
     else if (numRounds === 2) titleRound1 = "Semifinals";
@@ -309,7 +309,7 @@ export default function TournamentDetailPage() {
               });
               return teamObj?.result === "win";
             };
-            
+
             if (isWinner(team1.id)) {
               score1 = 2; score2 = 1; winnerId = team1.id;
             } else if (isWinner(team2.id)) {
@@ -336,12 +336,12 @@ export default function TournamentDetailPage() {
           round: r
         });
       }
-      
+
       let title = `Round ${r}`;
       if (r === numRounds) title = "Finals";
       else if (r === numRounds - 1) title = "Semifinals";
       else if (r === numRounds - 2) title = "Quarterfinals";
-      
+
       rounds.push({
         roundNum: r,
         title,
@@ -382,7 +382,7 @@ export default function TournamentDetailPage() {
   useEffect(() => {
     const tId = Array.isArray(params.id) ? params.id[0] : params.id;
     if (tId) {
-      fetchCommentaryBookings(tId).catch(() => {});
+      fetchCommentaryBookings(tId).catch(() => { });
     }
   }, [params.id]);
 
@@ -392,7 +392,7 @@ export default function TournamentDetailPage() {
     if (!chatOpen || (!rawTournament?._id && !rawTournament?.id)) return;
     const tid = String(rawTournament._id || rawTournament.id);
     const currentUid = currentUser?._id || currentUser?.id;
-    
+
     // Fetch public tournament chat
     api.messages.getTournamentMessages(tid).then((msgs) => {
       const formatted = (msgs || []).map((m: any) => ({
@@ -405,7 +405,7 @@ export default function TournamentDetailPage() {
         isHost: m.senderId === hostUserId
       }));
       setPublicMessages(formatted);
-    }).catch(() => {});
+    }).catch(() => { });
 
     // Fetch private chat with host
     if (hostUserId) {
@@ -420,7 +420,7 @@ export default function TournamentDetailPage() {
           isHost: m.senderId === hostUserId
         }));
         setPrivateMessages(formatted);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [chatOpen, hostUserId, rawTournament, currentUser]);
 
@@ -446,7 +446,7 @@ export default function TournamentDetailPage() {
       ? rawTournament.tags
       : (typeof rawTournament.tags === "string" ? rawTournament.tags.split(",").map((s: string) => s.trim()).filter(Boolean) : [])
   };
-  
+
   const fillPct = ((Array.isArray(tournament.teams) ? tournament.teams.length : 0) / tournament.maxTeams) * 100;
 
   // User profile lookup & Host checks
@@ -798,9 +798,9 @@ export default function TournamentDetailPage() {
                           <span className="dot-live" style={{ width: 8, height: 8 }} />
                           <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--cyan-glow)", letterSpacing: "0.08em" }}>LIVE STREAM PLAYBACK</span>
                         </div>
-                        <button 
+                        <button
                           onClick={() => setShowWatchHere(!showWatchHere)}
-                          className="btn-primary btn-sm" 
+                          className="btn-primary btn-sm"
                           style={{ background: showWatchHere ? "var(--purple)" : "var(--cyan)", color: showWatchHere ? "#fff" : "#000", fontSize: "0.75rem", padding: "6px 12px" }}
                         >
                           <Tv size={12} style={{ marginRight: 4 }} /> {showWatchHere ? "Hide Stream" : "Watch Here"}
@@ -822,10 +822,10 @@ export default function TournamentDetailPage() {
                           <p style={{ fontSize: "0.85rem", color: "var(--on-surface-variant)", margin: 0 }}>
                             Watch the match action live on the official YouTube Esports channel!
                           </p>
-                          <a 
-                            href="https://youtube.com/c/CODMobileEsports" 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
+                          <a
+                            href="https://youtube.com/c/CODMobileEsports"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="btn-ghost btn-sm"
                             style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.75rem" }}
                           >
@@ -844,7 +844,7 @@ export default function TournamentDetailPage() {
                         <p style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", margin: "4px 0 0 0" }}>Book official content creators to cast matches live.</p>
                       </div>
                       {(isHost || user?.role === 'admin' || user?.role === 'sub_admin') && (
-                        <button 
+                        <button
                           onClick={() => {
                             fetchCreatorsForBooking();
                             setShowBookingModal(true);
@@ -868,13 +868,17 @@ export default function TournamentDetailPage() {
                           return (
                             <div key={b._id || b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
                               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                                <img 
-                                  src={b.creator?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`} 
-                                  alt={b.creator?.name} 
-                                  style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)" }} 
+                                <img
+                                  onClick={() => setSelectedPlayerProfile({ ...b.creator, rank: 'Official Caster', clan: b.creator?.creatorPlatformInfo?.platformName || 'Content Creator' })}
+                                  src={b.creator?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(b.creator?.name || 'Creator')}&background=00eefc&color=000`}
+                                  alt={b.creator?.name}
+                                  style={{ width: 36, height: 36, borderRadius: "50%", border: "1.5px solid var(--cyan)", cursor: "pointer" }}
                                 />
                                 <div>
-                                  <div style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                                  <div
+                                    onClick={() => setSelectedPlayerProfile({ ...b.creator, rank: 'Official Caster', clan: b.creator?.creatorPlatformInfo?.platformName || 'Content Creator' })}
+                                    style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 6, cursor: "pointer", color: "var(--cyan-glow)" }}
+                                  >
                                     {b.creator?.name}
                                     <span style={{ fontSize: "0.7rem", color: "var(--outline)", fontWeight: 400 }}>@{b.creator?.username}</span>
                                   </div>
@@ -898,16 +902,16 @@ export default function TournamentDetailPage() {
                                 </span>
                                 {isMyBooking && b.status === 'pending' && (
                                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                                    <button 
+                                    <button
                                       onClick={() => handleAcceptBooking(b._id || b.id)}
-                                      className="btn-primary btn-sm" 
+                                      className="btn-primary btn-sm"
                                       style={{ padding: "4px 8px", fontSize: "0.7rem" }}
                                     >
                                       Accept
                                     </button>
-                                    <button 
+                                    <button
                                       onClick={() => handleRejectBooking(b._id || b.id)}
-                                      className="btn-ghost btn-sm" 
+                                      className="btn-ghost btn-sm"
                                       style={{ padding: "4px 8px", fontSize: "0.7rem", color: "#ef4444", borderColor: "#ef4444" }}
                                     >
                                       Reject
@@ -930,7 +934,6 @@ export default function TournamentDetailPage() {
                         { icon: MapPin, label: "Map(s)", value: tournament.map },
                         { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
                         { icon: Users, label: "Registered", value: `${tournament.registeredTeams} / ${tournament.maxTeams} teams` },
-                        { icon: Shield, label: "Host", value: tournament.host.name },
                       ].map(d => (
                         <div key={d.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                           <d.icon size={14} color="var(--outline)" style={{ marginTop: 2 }} />
@@ -940,6 +943,29 @@ export default function TournamentDetailPage() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  </div>
+
+                  {/* Dedicated Host Profile Card */}
+                  <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT HOST</div>
+                    <div
+                      className="glass-hover"
+                      onClick={() => setSelectedPlayerProfile({ ...tournament.host, kd: tournament.host.kd || 'N/A', wins: tournament.host.wins || 0, rank: tournament.host.rank || 'Organizer', clan: tournament.host.clan || 'Official Team' })}
+                      style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 12, padding: "16px 20px", cursor: "pointer", transition: "all 0.2s" }}
+                    >
+                      <img src={tournament.host.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(tournament.host.name || 'Host')}&background=bc13fe&color=fff`} alt={tournament.host.name} style={{ width: 44, height: 44, borderRadius: "50%", border: "2px solid var(--purple)" }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "1.05rem", fontWeight: 700, color: "var(--on-surface)" }}>
+                          {tournament.host.name} {tournament.host.verified && <span style={{ color: "var(--cyan)", fontSize: "0.80rem" }}>✓</span>}
+                        </div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--outline)", marginTop: 2 }}>
+                          Official Arena-X Host
+                        </div>
+                      </div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--purple-glow)", fontFamily: "var(--font-data)", fontWeight: 600 }}>
+                        VIEW PROFILE &rarr;
+                      </div>
                     </div>
                   </div>
 
@@ -970,16 +996,16 @@ export default function TournamentDetailPage() {
                     ) : (
                       <div className="tourney-players-grid">
                         {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
-                          <div 
-                            key={player._id || player.id} 
+                          <div
+                            key={player._id || player.id}
                             onClick={() => setSelectedPlayerProfile(player)}
-                            style={{ 
-                              display: "flex", 
-                              alignItems: "center", 
-                              gap: 10, 
-                              padding: "10px 12px", 
-                              borderRadius: 8, 
-                              background: "rgba(255,255,255,0.03)", 
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                              padding: "10px 12px",
+                              borderRadius: 8,
+                              background: "rgba(255,255,255,0.03)",
                               border: "1px solid rgba(255,255,255,0.05)",
                               cursor: "pointer",
                               transition: "all 0.2s"
@@ -1007,19 +1033,19 @@ export default function TournamentDetailPage() {
                   {/* Bracket View */}
                   <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
                     <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT MATCH BRACKET</div>
-                    
+
                     {(rawTournament?.teams || []).length === 0 ? (
                       <div style={{ padding: "30px", background: "rgba(255,255,255,0.01)", border: "1px dashed rgba(255,255,255,0.06)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
                         No teams registered. Bracket pairings will be generated once teams join.
                       </div>
                     ) : (
-                      <div 
-                        className="bracket-scroll-container" 
-                        style={{ 
-                          display: "flex", 
-                          gap: 32, 
-                          overflowX: "auto", 
-                          padding: "16px 8px", 
+                      <div
+                        className="bracket-scroll-container"
+                        style={{
+                          display: "flex",
+                          gap: 32,
+                          overflowX: "auto",
+                          padding: "16px 8px",
                           WebkitOverflowScrolling: "touch",
                           scrollbarWidth: "thin",
                           scrollbarColor: "var(--purple) transparent",
@@ -1027,22 +1053,22 @@ export default function TournamentDetailPage() {
                         }}
                       >
                         {bracketData.map((round: any) => (
-                          <div 
-                            key={round.roundNum} 
-                            style={{ 
-                              display: "flex", 
-                              flexDirection: "column", 
-                              minWidth: 240, 
+                          <div
+                            key={round.roundNum}
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              minWidth: 240,
                               flexShrink: 0,
                               gap: 20
                             }}
                           >
                             {/* Round Title */}
-                            <div style={{ 
-                              textAlign: "center", 
-                              fontFamily: "var(--font-data)", 
-                              fontSize: "0.75rem", 
-                              color: "var(--cyan-glow)", 
+                            <div style={{
+                              textAlign: "center",
+                              fontFamily: "var(--font-data)",
+                              fontSize: "0.75rem",
+                              color: "var(--cyan-glow)",
                               letterSpacing: "0.1em",
                               borderBottom: "1px solid rgba(0,238,252,0.2)",
                               paddingBottom: 8,
@@ -1052,12 +1078,12 @@ export default function TournamentDetailPage() {
                             </div>
 
                             {/* Round Matches List */}
-                            <div style={{ 
-                              display: "flex", 
-                              flexDirection: "column", 
-                              gap: 24, 
-                              flexGrow: 1, 
-                              justifyContent: "space-around" 
+                            <div style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: 24,
+                              flexGrow: 1,
+                              justifyContent: "space-around"
                             }}>
                               {round.matches.map((match: any) => {
                                 const isTBD = !match.team1 && !match.team2;
@@ -1067,14 +1093,14 @@ export default function TournamentDetailPage() {
                                 const isTeam2Loser = match.winnerId && match.team2 && match.team2.id !== match.winnerId;
 
                                 return (
-                                  <div 
+                                  <div
                                     key={match.id}
                                     className="glass"
                                     style={{
                                       padding: 14,
                                       borderRadius: 10,
-                                      border: isTBD 
-                                        ? "1px dashed rgba(255,255,255,0.06)" 
+                                      border: isTBD
+                                        ? "1px dashed rgba(255,255,255,0.06)"
                                         : (match.winnerId ? "1px solid rgba(188,19,254,0.15)" : "1px solid rgba(255,255,255,0.08)"),
                                       background: isTBD ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.02)",
                                       display: "flex",
@@ -1085,25 +1111,25 @@ export default function TournamentDetailPage() {
                                     }}
                                   >
                                     {/* Team 1 Row */}
-                                    <div style={{ 
-                                      display: "flex", 
-                                      justifyContent: "space-between", 
+                                    <div style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
                                       alignItems: "center",
-                                      opacity: isTeam1Loser ? 0.4 : 1 
+                                      opacity: isTeam1Loser ? 0.4 : 1
                                     }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                        <img 
-                                          src={match.team1?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team1?.name || '?')}&background=00eefc&color=000`} 
-                                          alt="" 
-                                          style={{ 
-                                            width: 22, 
-                                            height: 22, 
-                                            borderRadius: "50%", 
-                                            border: isTeam1Winner ? "1.5px solid var(--cyan)" : "1px solid rgba(255,255,255,0.15)" 
-                                          }} 
+                                        <img
+                                          src={match.team1?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team1?.name || '?')}&background=00eefc&color=000`}
+                                          alt=""
+                                          style={{
+                                            width: 22,
+                                            height: 22,
+                                            borderRadius: "50%",
+                                            border: isTeam1Winner ? "1.5px solid var(--cyan)" : "1px solid rgba(255,255,255,0.15)"
+                                          }}
                                         />
-                                        <span style={{ 
-                                          fontSize: "0.8rem", 
+                                        <span style={{
+                                          fontSize: "0.8rem",
                                           fontWeight: isTeam1Winner ? 700 : 500,
                                           color: isTeam1Winner ? "var(--cyan-glow)" : "var(--on-surface)"
                                         }}>
@@ -1111,9 +1137,9 @@ export default function TournamentDetailPage() {
                                         </span>
                                       </div>
                                       {match.scoreTeam1 !== null && (
-                                        <span style={{ 
-                                          fontFamily: "var(--font-data)", 
-                                          fontSize: "0.85rem", 
+                                        <span style={{
+                                          fontFamily: "var(--font-data)",
+                                          fontSize: "0.85rem",
                                           fontWeight: 700,
                                           color: isTeam1Winner ? "var(--cyan-glow)" : "var(--outline)"
                                         }}>
@@ -1126,25 +1152,25 @@ export default function TournamentDetailPage() {
                                     <div style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }} />
 
                                     {/* Team 2 Row */}
-                                    <div style={{ 
-                                      display: "flex", 
-                                      justifyContent: "space-between", 
+                                    <div style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
                                       alignItems: "center",
-                                      opacity: isTeam2Loser ? 0.4 : 1 
+                                      opacity: isTeam2Loser ? 0.4 : 1
                                     }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                        <img 
-                                          src={match.team2?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team2?.name || '?')}&background=bc13fe&color=fff`} 
-                                          alt="" 
-                                          style={{ 
-                                            width: 22, 
-                                            height: 22, 
-                                            borderRadius: "50%", 
-                                            border: isTeam2Winner ? "1.5px solid var(--purple)" : "1px solid rgba(255,255,255,0.15)" 
-                                          }} 
+                                        <img
+                                          src={match.team2?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(match.team2?.name || '?')}&background=bc13fe&color=fff`}
+                                          alt=""
+                                          style={{
+                                            width: 22,
+                                            height: 22,
+                                            borderRadius: "50%",
+                                            border: isTeam2Winner ? "1.5px solid var(--purple)" : "1px solid rgba(255,255,255,0.15)"
+                                          }}
                                         />
-                                        <span style={{ 
-                                          fontSize: "0.8rem", 
+                                        <span style={{
+                                          fontSize: "0.8rem",
                                           fontWeight: isTeam2Winner ? 700 : 500,
                                           color: isTeam2Winner ? "var(--purple-glow)" : "var(--on-surface)"
                                         }}>
@@ -1152,9 +1178,9 @@ export default function TournamentDetailPage() {
                                         </span>
                                       </div>
                                       {match.scoreTeam2 !== null && (
-                                        <span style={{ 
-                                          fontFamily: "var(--font-data)", 
-                                          fontSize: "0.85rem", 
+                                        <span style={{
+                                          fontFamily: "var(--font-data)",
+                                          fontSize: "0.85rem",
                                           fontWeight: 700,
                                           color: isTeam2Winner ? "var(--purple-glow)" : "var(--outline)"
                                         }}>
@@ -1262,13 +1288,13 @@ export default function TournamentDetailPage() {
                 </div>
               ) : isRegistered ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 }}>
-                  <button 
+                  <button
                     disabled
-                    className="btn-ghost" 
-                    style={{ 
-                      width: "100%", 
-                      justifyContent: "center", 
-                      cursor: "default", 
+                    className="btn-ghost"
+                    style={{
+                      width: "100%",
+                      justifyContent: "center",
+                      cursor: "default",
                       borderColor: "var(--cyan)",
                       color: "var(--cyan-glow)",
                       background: "rgba(0,238,252,0.05)",
@@ -1297,14 +1323,14 @@ export default function TournamentDetailPage() {
                   {tournament.entryFee === 0 ? "Register Free" : `Pay ${formatINR(tournament.entryFee)} & Join`}
                 </button>
               ) : (
-                <button 
+                <button
                   disabled
-                  className="btn-ghost" 
-                  style={{ 
-                    width: "100%", 
-                    justifyContent: "center", 
-                    marginBottom: 10, 
-                    cursor: "not-allowed", 
+                  className="btn-ghost"
+                  style={{
+                    width: "100%",
+                    justifyContent: "center",
+                    marginBottom: 10,
+                    cursor: "not-allowed",
                     opacity: 0.6,
                     border: "1px solid rgba(255,255,255,0.06)",
                     background: "rgba(255,255,255,0.02)"
@@ -1318,9 +1344,9 @@ export default function TournamentDetailPage() {
                 <MessageSquare size={14} /> Tournament Chat
               </button>
 
-              <button 
-                onClick={() => setShowRecruitModal(true)} 
-                className="btn-ghost" 
+              <button
+                onClick={() => setShowRecruitModal(true)}
+                className="btn-ghost"
                 style={{ width: "100%", justifyContent: "center", borderColor: "var(--cyan)", color: "var(--cyan)" }}
               >
                 <Users size={14} /> Recruit Creators
@@ -1350,10 +1376,10 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
-      <RecruitCreatorModal 
-        isOpen={showRecruitModal} 
-        onClose={() => setShowRecruitModal(false)} 
-        tournamentId={String(tournament._id || tournament.id)} 
+      <RecruitCreatorModal
+        isOpen={showRecruitModal}
+        onClose={() => setShowRecruitModal(false)}
+        tournamentId={String(tournament._id || tournament.id)}
       />
 
       {/* --- Registered Player Profile Overlay --- */}
@@ -1368,7 +1394,7 @@ export default function TournamentDetailPage() {
           justifyContent: "center",
           zIndex: 9999,
         }}>
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="glass gradient-border"
@@ -1380,7 +1406,7 @@ export default function TournamentDetailPage() {
               textAlign: "center"
             }}
           >
-            <button 
+            <button
               onClick={() => setSelectedPlayerProfile(null)}
               style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}
             >
@@ -1388,10 +1414,10 @@ export default function TournamentDetailPage() {
             </button>
 
             <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <img 
-                src={selectedPlayerProfile.avatar} 
-                alt={selectedPlayerProfile.name} 
-                style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid var(--purple-glow)", marginBottom: 12, boxShadow: "0 0 16px rgba(188,19,254,0.4)" }} 
+              <img
+                src={selectedPlayerProfile.avatar}
+                alt={selectedPlayerProfile.name}
+                style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid var(--purple-glow)", marginBottom: 12, boxShadow: "0 0 16px rgba(188,19,254,0.4)" }}
               />
               <h3 className="headline-md" style={{ margin: "0 0 4px", fontSize: "1.2rem" }}>
                 {selectedPlayerProfile.name}
@@ -1466,8 +1492,8 @@ export default function TournamentDetailPage() {
                   <MessageSquare size={18} color="var(--purple-glow)" />
                   <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "1.05rem" }}>Tournament Chat</span>
                 </div>
-                <button 
-                  onClick={() => setChatOpen(false)} 
+                <button
+                  onClick={() => setChatOpen(false)}
                   style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}
                 >
                   <X size={18} />
@@ -1523,10 +1549,10 @@ export default function TournamentDetailPage() {
                 {(chatChannel === "public" ? publicMessages : privateMessages).map((msg, i) => (
                   <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "THEYCALLMENOOB" ? "flex-end" : "flex-start" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                      <span style={{ 
-                        fontSize: "0.7rem", 
-                        fontWeight: 600, 
-                        color: msg.role === "admin" ? "var(--cyan-glow)" : msg.role === "host" ? "var(--purple-glow)" : "var(--outline)" 
+                      <span style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 600,
+                        color: msg.role === "admin" ? "var(--cyan-glow)" : msg.role === "host" ? "var(--purple-glow)" : "var(--outline)"
                       }}>
                         {msg.sender}
                       </span>
@@ -1581,7 +1607,7 @@ export default function TournamentDetailPage() {
                         outline: "none"
                       }}
                     />
-                    <button 
+                    <button
                       onClick={handleSendMessage}
                       style={{
                         background: "var(--purple)",
@@ -1621,16 +1647,16 @@ export default function TournamentDetailPage() {
             zIndex: 9999,
           }}>
             {/* Background click listener */}
-            <div 
-              style={{ position: "absolute", inset: 0 }} 
+            <div
+              style={{ position: "absolute", inset: 0 }}
               onClick={() => {
                 if (paymentStatus !== "processing") {
                   setShowPaymentModal(false);
                 }
-              }} 
+              }}
             />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 30, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -1652,15 +1678,15 @@ export default function TournamentDetailPage() {
             >
               {/* Close Button */}
               {paymentStatus !== "processing" && (
-                <button 
+                <button
                   onClick={() => setShowPaymentModal(false)}
-                  style={{ 
-                    position: "absolute", 
-                    top: 18, 
-                    right: 18, 
-                    background: "transparent", 
-                    border: "none", 
-                    color: "var(--outline)", 
+                  style={{
+                    position: "absolute",
+                    top: 18,
+                    right: 18,
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--outline)",
                     cursor: "pointer",
                     transition: "color 0.2s"
                   }}
@@ -1989,12 +2015,12 @@ export default function TournamentDetailPage() {
             justifyContent: "center",
             zIndex: 9999,
           }}>
-            <div 
-              style={{ position: "absolute", inset: 0 }} 
-              onClick={() => setShowBookingModal(false)} 
+            <div
+              style={{ position: "absolute", inset: 0 }}
+              onClick={() => setShowBookingModal(false)}
             />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 30, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -2014,16 +2040,16 @@ export default function TournamentDetailPage() {
                 zIndex: 10000,
               }}
             >
-              <button 
+              <button
                 onClick={() => setShowBookingModal(false)}
-                style={{ 
-                  position: "absolute", 
-                  top: 18, 
-                  right: 18, 
-                  background: "transparent", 
-                  border: "none", 
-                  cursor: "pointer", 
-                  color: "var(--outline)" 
+                style={{
+                  position: "absolute",
+                  top: 18,
+                  right: 18,
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "var(--outline)"
                 }}
               >
                 <X size={18} />
@@ -2039,8 +2065,8 @@ export default function TournamentDetailPage() {
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div>
                   <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>SELECT CONTENT CREATOR</label>
-                  <select 
-                    value={selectedCreatorId} 
+                  <select
+                    value={selectedCreatorId}
                     onChange={e => setSelectedCreatorId(e.target.value)}
                     style={{
                       width: "100%",
@@ -2063,7 +2089,7 @@ export default function TournamentDetailPage() {
 
                 <div>
                   <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>BOOKING FEE (₹, OPTIONAL)</label>
-                  <input 
+                  <input
                     type="number"
                     placeholder="Enter fee (leave empty or 0 if free)"
                     value={bookingFee}
@@ -2082,7 +2108,7 @@ export default function TournamentDetailPage() {
 
                 <div>
                   <label style={{ display: "block", fontSize: "0.75rem", fontFamily: "var(--font-data)", color: "var(--outline)", marginBottom: 6 }}>ADDITIONAL NOTES</label>
-                  <textarea 
+                  <textarea
                     placeholder="e.g. Please stream the semifinals and finals on your YouTube channel..."
                     value={bookingNotes}
                     onChange={e => setBookingNotes(e.target.value)}
@@ -2102,17 +2128,17 @@ export default function TournamentDetailPage() {
               </div>
 
               <div style={{ display: "flex", gap: 12, marginTop: 10 }}>
-                <button 
+                <button
                   onClick={handleSendBooking}
                   disabled={isSendingBooking || !selectedCreatorId}
-                  className="btn-primary" 
+                  className="btn-primary"
                   style={{ flex: 1, padding: "12px", justifyContent: "center" }}
                 >
                   {isSendingBooking ? "Sending Invitation..." : "Send Invitation"}
                 </button>
-                <button 
+                <button
                   onClick={() => setShowBookingModal(false)}
-                  className="btn-ghost" 
+                  className="btn-ghost"
                   style={{ padding: "12px 18px", justifyContent: "center" }}
                 >
                   Cancel
