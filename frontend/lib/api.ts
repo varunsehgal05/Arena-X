@@ -77,7 +77,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
       if (typeof window !== "undefined") {
         localStorage.removeItem("token");
         document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        
+
         // Redirect to /auth, unless it's a whitelisted public endpoint
         const PUBLIC_ENDPOINTS = ["/tournaments", "/clans", "/users/leaderboard", "/auth/me"];
         const isPublic = PUBLIC_ENDPOINTS.some(pe => endpoint.includes(pe));
@@ -341,7 +341,7 @@ export const api = {
 
   wallet: {
     getBalance: async () => {
-      const res = await apiFetch<{ balance: number; transactions?: any[]; paymentRequests?: any[] }>("/wallet", { method: "GET" });
+      const res = await apiFetch<{ balance: number; transactions?: any[]; paymentRequests?: any[] }>("/users/wallet", { method: "GET" });
       return {
         balance: res.balance ?? 0,
         transactions: res.transactions ?? [],
@@ -349,29 +349,29 @@ export const api = {
       };
     },
     requestDeposit: (amount: number) =>
-      apiFetch<any>("/wallet/deposit", {
+      apiFetch<any>("/users/wallet/deposit", {
         method: "POST",
         body: JSON.stringify({ amount }),
       }),
     confirmDeposit: (requestId: string, data: { upiId: string; screenshot: string }) =>
-      apiFetch<any>("/wallet/deposit/confirm", {
+      apiFetch<any>("/users/wallet/deposit/confirm", {
         method: "POST",
         body: JSON.stringify({ requestId, ...data }),
       }),
     withdraw: (data: { amount: number; bankName?: string; accountNumber?: string; ifscCode?: string; accountHolder?: string; upiId?: string }) =>
-      apiFetch<any>("/wallet/withdraw", {
+      apiFetch<any>("/users/wallet/withdraw", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     getBankDetails: () =>
-      apiFetch<any>("/wallet/bank-details", { method: "GET" }),
+      apiFetch<any>("/users/wallet/bank-details", { method: "GET" }),
     saveBankDetails: (details: Record<string, string>) =>
-      apiFetch<any>("/wallet/bank-details", {
+      apiFetch<any>("/users/wallet/bank-details", {
         method: "POST",
         body: JSON.stringify(details),
       }),
     deposit: (amount: number) =>
-      apiFetch<any>("/wallet/deposit", {
+      apiFetch<any>("/users/wallet/deposit", {
         method: "POST",
         body: JSON.stringify({ amount }),
       }),
@@ -564,9 +564,9 @@ export const api = {
     report: (id: string) => apiFetch<any>(`/clips/${id}/report`, { method: "POST" }),
     delete: (id: string) => apiFetch<any>(`/clips/${id}`, { method: "DELETE" }),
   },
-  
+
   creatorOffers: {
-    create: (data: { creatorId: string, tournamentId: string, lineupId: string, amount: number, message?: string }) => 
+    create: (data: { creatorId: string, tournamentId: string, lineupId: string, amount: number, message?: string }) =>
       apiFetch<any>("/creator-offers", { method: "POST", body: JSON.stringify(data) }),
     getAll: () => apiFetch<any>("/creator-offers", { method: "GET" }),
     accept: (id: string) => apiFetch<any>(`/creator-offers/${id}/accept`, { method: "POST" }),
