@@ -259,85 +259,7 @@ export default function CreateTournamentPage() {
         </motion.div>
       </div>
 
-      {/* Escrow ModalOverlay */}
-      <AnimatePresence>
-        {showEscrow && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(5px)" }}>
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="glass" style={{ width: "90%", maxWidth: 460, padding: 32, background: "rgba(30, 20, 45, 0.95)", border: "1px solid var(--purple-glow)", borderRadius: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                <h3 className="headline-md" style={{ color: "#fff", fontSize: "1.2rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                  <DollarSign size={20} color="var(--purple-glow)" /> Escrow Deposit
-                </h3>
-                <button onClick={() => setShowEscrow(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
-              </div>
 
-              <div style={{ marginBottom: 24, textAlign: "center" }}>
-                <p style={{ color: "var(--on-surface-variant)", fontSize: "0.85rem", marginBottom: 16 }}>
-                  To prevent fraud, organizers must deposit the tournament prize pool into the official Arena-X Escrow before publication.
-                </p>
-                <div style={{ background: "#fff", padding: 16, borderRadius: 12, display: "inline-block", marginBottom: 12 }}>
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=arenax@upi&pn=ArenaX&am=${form.prizePool}`}
-                    alt="UPI QR Code"
-                    style={{ width: 150, height: 150 }}
-                  />
-                </div>
-                <p style={{ color: "#fff", fontWeight: 700, fontSize: "1.4rem" }}>₹{(Number(form.prizePool)).toLocaleString()}</p>
-                <p style={{ color: "var(--cyan-glow)", fontSize: "0.8rem", fontFamily: "var(--font-data)", marginTop: 4 }}>UPI ID: arenax@upi</p>
-              </div>
-
-              {escrowError && (
-                <div style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", padding: 12, borderRadius: 8, color: "#f87171", fontSize: "0.8rem", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                  <AlertCircle size={14} /> {escrowError}
-                </div>
-              )}
-
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Payment Screenshot Proof</label>
-                <div style={{
-                  width: "100%", background: "rgba(255,255,255,0.05)", border: escrowError && !paymentScreenshot ? "1px solid #f87171" : "1px dashed rgba(188,19,254,0.3)",
-                  borderRadius: 8, padding: 16, textAlign: "center", cursor: "pointer", position: "relative"
-                }}>
-                  <input
-                    type="file" accept="image/*"
-                    onChange={e => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        if (f.size > 5 * 1024 * 1024) return setEscrowError("Screenshot must be under 5MB.");
-                        const r = new FileReader();
-                        r.onload = () => setPaymentScreenshot(r.result as string);
-                        r.readAsDataURL(f);
-                      }
-                    }}
-                    style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
-                  />
-                  {paymentScreenshot ? (
-                    <div style={{ color: "var(--purple-glow)", fontSize: "0.85rem", fontWeight: 600 }}>Screenshot Attached ✓</div>
-                  ) : (
-                    <div style={{ color: "var(--outline)", fontSize: "0.85rem" }}>Upload Receipt Screenshot</div>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ marginBottom: 24 }}>
-                <label style={labelStyle}>12-Digit UTR Number</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 301294857211"
-                  value={utrNumber}
-                  onChange={e => setUtrNumber(e.target.value)}
-                  style={{ ...selectStyle, border: escrowError ? "1px solid #f87171" : "1px solid var(--outline-variant)" }}
-                  maxLength={12}
-                />
-              </div>
-
-              <button className="btn-primary" style={{ width: "100%", opacity: isSubmitting ? 0.7 : 1, display: "flex", justifyContent: "center", gap: 8 }} onClick={handleEscrowSubmit} disabled={isSubmitting}>
-                {isSubmitting ? "Verifying..." : "Confirm Escrow Deposit"}
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </AppLayout>
   );
 
@@ -716,6 +638,86 @@ export default function CreateTournamentPage() {
           </motion.div>
         </div>
       )}
+
+      {/* Escrow ModalOverlay */}
+      <AnimatePresence>
+        {showEscrow && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(5px)" }}>
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="glass" style={{ width: "90%", maxWidth: 460, padding: 32, background: "rgba(30, 20, 45, 0.95)", border: "1px solid var(--purple-glow)", borderRadius: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                <h3 className="headline-md" style={{ color: "#fff", fontSize: "1.2rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  <DollarSign size={20} color="var(--purple-glow)" /> Escrow Deposit
+                </h3>
+                <button onClick={() => setShowEscrow(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
+              </div>
+
+              <div style={{ marginBottom: 24, textAlign: "center" }}>
+                <p style={{ color: "var(--on-surface-variant)", fontSize: "0.85rem", marginBottom: 16 }}>
+                  To prevent fraud, organizers must deposit the tournament prize pool into the official Arena-X Escrow before publication.
+                </p>
+                <div style={{ background: "#fff", padding: 16, borderRadius: 12, display: "inline-block", marginBottom: 12 }}>
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=arenax@upi&pn=ArenaX&am=${form.prizePool}`}
+                    alt="UPI QR Code"
+                    style={{ width: 150, height: 150 }}
+                  />
+                </div>
+                <p style={{ color: "#fff", fontWeight: 700, fontSize: "1.4rem" }}>₹{(Number(form.prizePool)).toLocaleString()}</p>
+                <p style={{ color: "var(--cyan-glow)", fontSize: "0.8rem", fontFamily: "var(--font-data)", marginTop: 4 }}>UPI ID: arenax@upi</p>
+              </div>
+
+              {escrowError && (
+                <div style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", padding: 12, borderRadius: 8, color: "#f87171", fontSize: "0.8rem", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
+                  <AlertCircle size={14} /> {escrowError}
+                </div>
+              )}
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>Payment Screenshot Proof</label>
+                <div style={{
+                  width: "100%", background: "rgba(255,255,255,0.05)", border: escrowError && !paymentScreenshot ? "1px solid #f87171" : "1px dashed rgba(188,19,254,0.3)",
+                  borderRadius: 8, padding: 16, textAlign: "center", cursor: "pointer", position: "relative"
+                }}>
+                  <input
+                    type="file" accept="image/*"
+                    onChange={e => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        if (f.size > 5 * 1024 * 1024) return setEscrowError("Screenshot must be under 5MB.");
+                        const r = new FileReader();
+                        r.onload = () => setPaymentScreenshot(r.result as string);
+                        r.readAsDataURL(f);
+                      }
+                    }}
+                    style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
+                  />
+                  {paymentScreenshot ? (
+                    <div style={{ color: "var(--purple-glow)", fontSize: "0.85rem", fontWeight: 600 }}>Screenshot Attached ✓</div>
+                  ) : (
+                    <div style={{ color: "var(--outline)", fontSize: "0.85rem" }}>Upload Receipt Screenshot</div>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 24 }}>
+                <label style={labelStyle}>12-Digit UTR Number</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 301294857211"
+                  value={utrNumber}
+                  onChange={e => setUtrNumber(e.target.value)}
+                  style={{ ...selectStyle, border: escrowError ? "1px solid #f87171" : "1px solid var(--outline-variant)" }}
+                  maxLength={12}
+                />
+              </div>
+
+              <button className="btn-primary" style={{ width: "100%", opacity: isSubmitting ? 0.7 : 1, display: "flex", justifyContent: "center", gap: 8 }} onClick={handleEscrowSubmit} disabled={isSubmitting}>
+                {isSubmitting ? "Verifying..." : "Confirm Escrow Deposit"}
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
 }
