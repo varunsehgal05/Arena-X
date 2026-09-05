@@ -133,7 +133,6 @@ export default function TournamentsPage() {
           }}>
             {SUPPORTED_GAMES.map((game, i) => {
               const count = gameCounts[game.shortName] || 0;
-              const isCodm = game.id === "codm";
               const isHovered = hoveredGame === game.id;
               return (
                 <motion.div
@@ -143,41 +142,37 @@ export default function TournamentsPage() {
                   transition={{ type: "spring", stiffness: 350, damping: 25, delay: i * 0.05 }}
                   onMouseEnter={() => setHoveredGame(game.id)}
                   onMouseLeave={() => setHoveredGame(null)}
-                  onClick={() => {
-                    if (isCodm) setSelectedGame(game.id);
-                  }}
+                  onClick={() => setSelectedGame(game.id)}
                   whileHover={{
-                    scale: isCodm ? 1.05 : 1.0,
-                    y: isCodm ? -8 : 0,
-                    boxShadow: isCodm ? `0 12px 40px 0 ${game.color}25` : "none"
+                    scale: 1.05,
+                    y: -8,
+                    boxShadow: `0 12px 40px 0 ${game.color}25`
                   }}
-                  whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
-                  style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px", scrollSnapAlign: "start" }}
+                  whileTap={{ scale: 0.98 }}
+                  style={{ cursor: "pointer", flex: "0 0 280px", scrollSnapAlign: "start" }}
                 >
                   <div className="glass-card group" style={{
                     padding: "36px 24px",
                     textAlign: "center",
-                    borderColor: isCodm ? `${game.color}33` : "rgba(255,255,255,0.05)",
+                    borderColor: `${game.color}33`,
                     position: "relative",
                     overflow: "hidden",
                     backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(13, 15, 15, 0.95) 100%), url('/${game.id}_bg.png')`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     borderRadius: "12px",
-                    filter: (isCodm || isHovered) ? "grayscale(0)" : "grayscale(1)",
-                    transition: "border-color 0.3s, filter 0.3s ease",
+                    filter: isHovered ? "grayscale(0)" : "grayscale(0.7)",
+                    transition: "all 0.3s ease",
                   }}>
                     {/* Glow background */}
-                    {isCodm && (
-                      <div style={{
-                        position: "absolute", top: -30, right: -30,
-                        width: 100, height: 100,
-                        borderRadius: "50%",
-                        background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
-                        filter: "blur(20px)",
-                        pointerEvents: "none",
-                      }} />
-                    )}
+                    <div style={{
+                      position: "absolute", top: -30, right: -30,
+                      width: 100, height: 100,
+                      borderRadius: "50%",
+                      background: `radial-gradient(circle, ${game.color}20, transparent 70%)`,
+                      filter: "blur(20px)",
+                      pointerEvents: "none",
+                    }} />
 
                     {/* Icon */}
                     <div style={{
@@ -205,48 +200,29 @@ export default function TournamentsPage() {
                     </p>
 
                     {/* Tournament count badge */}
-                    {isCodm ? (
-                      <div style={{
-                        display: "inline-flex", alignItems: "center", gap: 6,
-                        background: game.bg,
-                        border: `1px solid ${game.color}44`,
-                        borderRadius: 99,
-                        padding: "5px 14px",
+                    <div style={{
+                      display: "inline-flex", alignItems: "center", gap: 6,
+                      background: game.bg,
+                      border: `1px solid ${game.color}44`,
+                      borderRadius: 99,
+                      padding: "5px 14px",
+                    }}>
+                      <Trophy size={12} color={game.color} />
+                      <span style={{
+                        fontFamily: "var(--font-data)", fontSize: "0.75rem",
+                        fontWeight: 700, color: game.color,
                       }}>
-                        <Trophy size={12} color={game.color} />
-                        <span style={{
-                          fontFamily: "var(--font-data)", fontSize: "0.75rem",
-                          fontWeight: 700, color: game.color,
-                        }}>
-                          {count} {count === 1 ? "Tournament" : "Tournaments"}
-                        </span>
-                      </div>
-                    ) : (
-                      <div style={{
-                        display: "inline-flex", alignItems: "center", gap: 6,
-                        background: "rgba(255,255,255,0.05)",
-                        border: `1px solid rgba(255,255,255,0.08)`,
-                        borderRadius: 99,
-                        padding: "5px 14px",
-                      }}>
-                        <span style={{
-                          fontFamily: "var(--font-data)", fontSize: "0.75rem",
-                          fontWeight: 700, color: "var(--outline)",
-                        }}>
-                          Coming Soon
-                        </span>
-                      </div>
-                    )}
+                        {count} {count === 1 ? "Tournament" : "Tournaments"}
+                      </span>
+                    </div>
 
                     {/* Arrow */}
-                    {isCodm && (
-                      <div style={{
-                        position: "absolute", bottom: 12, right: 14,
-                        color: "var(--outline)", opacity: 0.4,
-                      }}>
-                        <ChevronRight size={16} />
-                      </div>
-                    )}
+                    <div style={{
+                      position: "absolute", bottom: 12, right: 14,
+                      color: "var(--outline)", opacity: 0.4,
+                    }}>
+                      <ChevronRight size={16} />
+                    </div>
                   </div>
                 </motion.div>
               );

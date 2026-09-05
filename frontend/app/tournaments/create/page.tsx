@@ -64,17 +64,17 @@ const selectStyle = {
 
 export default function CreateTournamentPage() {
   const [selectedGame, setSelectedGame] = useState("CODM");
-  const [form, setForm] = useState({ 
-    title: "", 
-    mode: "", 
-    map: "", 
-    entryFee: "0", 
-    prizePool: "", 
-    maxTeams: "", 
-    startsAt: "", 
-    rules: "", 
-    tags: "", 
-    region: "IN" 
+  const [form, setForm] = useState({
+    title: "",
+    mode: "",
+    map: "",
+    entryFee: "0",
+    prizePool: "",
+    maxTeams: "",
+    startsAt: "",
+    rules: "",
+    tags: "",
+    region: "IN"
   });
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -82,7 +82,7 @@ export default function CreateTournamentPage() {
   const [tempStartsAt, setTempStartsAt] = useState("");
 
   const up = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
-  
+
   const handleGameChange = (game: string) => {
     setSelectedGame(game);
     setForm(p => ({ ...p, mode: "", map: "" }));
@@ -469,8 +469,8 @@ export default function CreateTournamentPage() {
                 )}
               </div>
               <div>
-                <label className="label-caps" style={labelStyle}>Entry Fee (₹) *</label>
-                <input type="number" value={form.entryFee} onChange={e => up("entryFee", e.target.value)} placeholder="0 = Free" className="input-arena" />
+                <label className="label-caps" style={labelStyle}>Entry Fee (₹) * <span style={{ color: "var(--cyan)", fontSize: "0.6rem" }}>(PAUSED)</span></label>
+                <input type="number" value="0" disabled title="Entry fees are temporarily paused." className="input-arena" style={{ opacity: 0.5, cursor: "not-allowed" }} />
               </div>
               <div>
                 <label className="label-caps" style={labelStyle}>Max Teams Limit *</label>
