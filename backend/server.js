@@ -104,6 +104,7 @@ app.use('/api/support', require('./routes/support'));
 app.use('/api/clips', require('./routes/clips'));
 app.use('/api/pusher', require('./routes/pusherAuth'));
 app.use('/api/payments', require('./routes/payments'));
+app.use('/api/feedback', require('./routes/feedback'));
 
 
 // ── 404 handler ──

@@ -377,6 +377,18 @@ export const api = {
       }),
   },
 
+  feedback: {
+    getAll: () => apiFetch<any[]>("/feedback", { method: "GET" }),
+    create: (data: { type: string; content: string }) =>
+      apiFetch<any>("/feedback", { method: "POST", body: JSON.stringify(data) }),
+    updateStatus: (id: string, status: string, adminResponse?: string) =>
+      apiFetch<any>(`/feedback/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, adminResponse }),
+      }),
+    delete: (id: string) => apiFetch<any>(`/feedback/${id}`, { method: "DELETE" }),
+  },
+
   scrims: {
     getAll: () => apiFetch<any[]>("/scrims", { method: "GET" }),
     create: (data: Record<string, unknown>) =>
