@@ -1322,10 +1322,24 @@ export default function TournamentDetailPage() {
                   </button>
                 </div>
               ) : isOpen ? (
-                <button onClick={handleRegister} className="btn-primary" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }}>
-                  <Zap size={16} />
-                  {tournament.entryFee === 0 ? "Register Free" : `Pay ${formatINR(tournament.entryFee)} & Join`}
-                </button>
+                tournament.entryFee > 0 ? (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      alert("Paid tournaments are temporarily paused pending regulatory compliance approval.");
+                    }}
+                    className="btn-primary"
+                    style={{ width: "100%", justifyContent: "center", marginBottom: 10, opacity: 0.5, cursor: "not-allowed", filter: "grayscale(100%)" }}
+                  >
+                    <Zap size={16} /> Paid Tournaments (Paused)
+                  </button>
+                ) : (
+                  <button onClick={handleRegister} className="btn-primary" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }}>
+                    <Zap size={16} />
+                    Register Free
+                  </button>
+                )
+
               ) : (
                 <button
                   disabled

@@ -54,11 +54,18 @@ export default function WalletCard({
               <AnimatedINR value={balance} />
             </div>
             <div style={{ display: "flex", gap: 12 }}>
-              <button className="btn-primary btn-sm" onClick={onDepositClick}>
-                <Plus size={14} /> Add Money
+              <button
+                className="btn-primary btn-sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  alert("Add Money is temporarily paused pending regulatory compliance approval.");
+                }}
+                style={{ opacity: 0.5, cursor: "not-allowed", filter: "grayscale(100%)" }}
+              >
+                <Plus size={14} /> Add Money (Paused)
               </button>
-              <button 
-                className="btn-ghost btn-sm" 
+              <button
+                className="btn-ghost btn-sm"
                 onClick={onWithdrawClick}
                 disabled={balance <= 0}
                 style={{
