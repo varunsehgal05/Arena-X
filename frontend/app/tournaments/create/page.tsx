@@ -82,6 +82,7 @@ export default function CreateTournamentPage() {
   const [tempStartsAt, setTempStartsAt] = useState("");
   const [showEscrow, setShowEscrow] = useState(false);
   const [utrNumber, setUtrNumber] = useState("");
+  const [paymentScreenshot, setPaymentScreenshot] = useState("");
   const [escrowError, setEscrowError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -202,7 +203,8 @@ export default function CreateTournamentPage() {
         rules: form.rules,
         tags: form.tags,
         region: form.region,
-        paymentUtr: utrNumber
+        paymentUtr: utrNumber,
+        paymentScreenshot
       });
     } catch (err: any) {
       setError(err.message || "Failed to create tournament.");
@@ -218,6 +220,10 @@ export default function CreateTournamentPage() {
   const handleEscrowSubmit = () => {
     if (!utrNumber.trim() || utrNumber.length < 12) {
       setEscrowError("Please enter a valid 12-digit UTR transaction ID.");
+      return;
+    }
+    if (!paymentScreenshot) {
+      setEscrowError("Please upload a screenshot of your successful UPI payment.");
       return;
     }
     setEscrowError("");
@@ -285,6 +291,33 @@ export default function CreateTournamentPage() {
                   <AlertCircle size={14} /> {escrowError}
                 </div>
               )}
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>Payment Screenshot Proof</label>
+                <div style={{
+                  width: "100%", background: "rgba(255,255,255,0.05)", border: escrowError && !paymentScreenshot ? "1px solid #f87171" : "1px dashed rgba(188,19,254,0.3)",
+                  borderRadius: 8, padding: 16, textAlign: "center", cursor: "pointer", position: "relative"
+                }}>
+                  <input
+                    type="file" accept="image/*"
+                    onChange={e => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        if (f.size > 5 * 1024 * 1024) return setEscrowError("Screenshot must be under 5MB.");
+                        const r = new FileReader();
+                        r.onload = () => setPaymentScreenshot(r.result as string);
+                        r.readAsDataURL(f);
+                      }
+                    }}
+                    style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
+                  />
+                  {paymentScreenshot ? (
+                    <div style={{ color: "var(--purple-glow)", fontSize: "0.85rem", fontWeight: 600 }}>Screenshot Attached ✓</div>
+                  ) : (
+                    <div style={{ color: "var(--outline)", fontSize: "0.85rem" }}>Upload Receipt Screenshot</div>
+                  )}
+                </div>
+              </div>
 
               <div style={{ marginBottom: 24 }}>
                 <label style={labelStyle}>12-Digit UTR Number</label>
