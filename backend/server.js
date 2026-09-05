@@ -130,9 +130,11 @@ app.use((err, req, res, next) => {
 // ── MongoDB + Start ──
 const PORT = process.env.PORT || 5000;
 
-const dns = require('dns');
-// Override Node's default resolver to bypass local ISP SRV lookup blocks
-dns.setServers(['8.8.8.8', '8.8.4.4']);
+if (process.env.NODE_ENV === 'development') {
+  const dns = require('dns');
+  // Override Node's default resolver to bypass local Windows ISP SRV lookup blocks
+  dns.setServers(['8.8.8.8', '8.8.4.4']);
+}
 
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
