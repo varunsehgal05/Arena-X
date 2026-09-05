@@ -28,6 +28,8 @@ const tournamentSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false },
     platformFee: { type: Number, default: 0 },
     hostShare: { type: Number, default: 0 },
+    paymentUtr: { type: String },
+    paymentStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );

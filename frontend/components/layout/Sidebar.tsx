@@ -6,7 +6,7 @@ import {
   Home, Trophy, Swords, Users, MessageSquare, Globe,
   Star, BarChart2, Award, Wallet, Bell, Settings,
   Shield, ChevronRight, Zap, LogOut, AlertTriangle, Lock, Play,
-  ShieldAlert, X, Terminal, ClipboardList
+  ShieldAlert, X, Terminal, ClipboardList, Activity
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
@@ -39,6 +39,7 @@ const NAV_SECTIONS = [
     label: "Profile",
     items: [
       { href: "/achievements", icon: Award, label: "Achievements" },
+      { href: "/requests", icon: Activity, label: "My Requests" },
       { href: "/wallet", icon: Wallet, label: "Wallet" },
       { href: "/settings", icon: Settings, label: "Settings" },
     ],

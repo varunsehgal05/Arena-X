@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { 
-  Play, ThumbsUp, ThumbsDown, AlertOctagon, Trash2, 
+import {
+  Play, ThumbsUp, ThumbsDown, AlertOctagon, Trash2,
   Plus, MessageCircle, Share2, Film, Send, ShieldAlert,
   Loader2, AlertCircle
 } from "lucide-react";
@@ -118,7 +118,7 @@ export default function ClipsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
-  
+
   // Reporting state
   const [reportingClipId, setReportingClipId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
@@ -127,7 +127,7 @@ export default function ClipsPage() {
   useEffect(() => {
     const stored = localStorage.getItem("user");
     if (stored) {
-      try { setCurrentUser(JSON.parse(stored)); } catch {}
+      try { setCurrentUser(JSON.parse(stored)); } catch { }
     }
     fetchClips();
   }, []);
@@ -152,7 +152,7 @@ export default function ClipsPage() {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const badWords = ['porn', 'xxx', 'hentai', 'nudity', 'sex', 'nude', 'nsfw', '18+', 'adult', 'sexy'];
     const titleLower = newTitle.toLowerCase();
     if (badWords.some(word => titleLower.includes(word))) {
@@ -165,8 +165,8 @@ export default function ClipsPage() {
       return;
     }
 
-    if (videoFile.size > 50 * 1024 * 1024) {
-      setError("Video file size must be less than 50MB.");
+    if (videoFile.size > 25 * 1024 * 1024) {
+      setError("Video file size must be less than 25MB.");
       return;
     }
 
@@ -180,10 +180,10 @@ export default function ClipsPage() {
       setSubmitting(true);
       setError("");
       setUploadProgress(0);
-      
+
       const reader = new FileReader();
       reader.readAsDataURL(videoFile);
-      
+
       reader.onprogress = (e) => {
         if (e.lengthComputable) {
           setUploadProgress(Math.round((e.loaded / e.total) * 50));
@@ -193,7 +193,7 @@ export default function ClipsPage() {
       reader.onload = async () => {
         const base64Video = reader.result as string;
         setUploadProgress(75);
-        
+
         try {
           const token = localStorage.getItem("token");
           const res = await fetch(`${API_BASE}/clips`, {
@@ -204,10 +204,10 @@ export default function ClipsPage() {
             },
             body: JSON.stringify({ title: newTitle, videoUrl: base64Video, caption: newCaption })
           });
-          
+
           setUploadProgress(100);
           const data = await res.json();
-          
+
           if (data.success) {
             setClips([data.data, ...clips]);
             setActiveClip(data.data);
@@ -227,7 +227,7 @@ export default function ClipsPage() {
           setSubmitting(false);
         }
       };
-      
+
       reader.onerror = () => {
         setError("Error reading file.");
         setSubmitting(false);
@@ -356,7 +356,7 @@ export default function ClipsPage() {
       } else if (url.includes("youtu.be/")) {
         videoId = url.split("youtu.be/")[1]?.split("?")[0] || "";
       }
-      
+
       return (
         <iframe
           src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1`}
@@ -369,11 +369,11 @@ export default function ClipsPage() {
 
     // Default to native HTML5 video element
     return (
-      <video 
-        src={url} 
-        controls 
-        autoPlay 
-        muted 
+      <video
+        src={url}
+        controls
+        autoPlay
+        muted
         loop
         className="w-full h-full object-contain bg-black"
       />
@@ -389,190 +389,190 @@ export default function ClipsPage() {
     <AppLayout>
       <div style={{ maxWidth: 1200 }}>
         {/* Page Title & Upload Button */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-            <div>
-              <h1 style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1.8rem", color: "#fff", display: "flex", alignItems: "center", gap: "10px" }}>
-                <Film style={{ color: "var(--purple-glow)" }} /> ARENA CLIPS
-              </h1>
-              <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: "4px" }}>
-                Watch and share premium gaming moments, highlights, and community clips.
-              </p>
-            </div>
-            
-            <button 
-              onClick={() => setShowUploadModal(true)}
-              style={{
-                background: "linear-gradient(135deg, #bc13fe, #00eefc)",
-                border: "none", borderRadius: "8px", color: "#fff",
-                fontWeight: 600, fontSize: "0.85rem", padding: "10px 16px",
-                display: "flex", alignItems: "center", gap: "8px",
-                cursor: "pointer", boxShadow: "0 0 15px rgba(188,19,254,0.4)"
-              }}
-            >
-              <Plus size={16} /> Share Highlight
-            </button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+          <div>
+            <h1 style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1.8rem", color: "#fff", display: "flex", alignItems: "center", gap: "10px" }}>
+              <Film style={{ color: "var(--purple-glow)" }} /> ARENA CLIPS
+            </h1>
+            <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: "4px" }}>
+              Watch and share premium gaming moments, highlights, and community clips.
+            </p>
           </div>
 
-          {loading ? (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "50vh" }}>
-              <Loader2 className="animate-spin" size={36} color="var(--purple)" />
-              <p style={{ color: "var(--outline)", marginTop: "12px", fontFamily: "var(--font-data)" }}>Loading clips arena...</p>
-            </div>
-          ) : clips.length === 0 ? (
-            <div style={{
-              background: "rgba(188,19,254,0.02)",
-              border: "1px dashed rgba(188,19,254,0.15)",
-              borderRadius: "12px", padding: "48px", textAlign: "center"
-            }}>
-              <AlertCircle size={48} color="var(--outline)" style={{ margin: "0 auto 16px" }} />
-              <h3 style={{ color: "#fff", fontWeight: 600, fontSize: "1.1rem" }}>No Clips Found</h3>
-              <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: "6px" }}>Be the first to share an epic gameplay clip!</p>
-              <button 
-                onClick={() => setShowUploadModal(true)}
-                style={{
-                  background: "rgba(188,19,254,0.1)",
-                  border: "1px solid rgba(188,19,254,0.3)",
-                  borderRadius: "8px", color: "var(--purple-glow)",
-                  fontWeight: 600, fontSize: "0.85rem", padding: "8px 16px",
-                  marginTop: "16px", cursor: "pointer"
-                }}
-              >
-                Upload Clip
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: "24px", alignItems: "start" }} className="clips-layout-grid">
-              
-              {/* Left Column: Active Player & Details */}
-              {activeClip && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  {/* Video Player Box */}
-                  <div style={{
-                    position: "relative",
-                    aspectRatio: "16/9",
-                    background: "#000",
-                    borderRadius: "12px",
-                    overflow: "hidden",
-                    border: "1px solid rgba(188,19,254,0.15)",
-                    boxShadow: "0 8px 30px rgba(0,0,0,0.5)"
-                  }}>
-                    {renderVideoPlayer(activeClip.videoUrl)}
-                  </div>
+          <button
+            onClick={() => setShowUploadModal(true)}
+            style={{
+              background: "linear-gradient(135deg, #bc13fe, #00eefc)",
+              border: "none", borderRadius: "8px", color: "#fff",
+              fontWeight: 600, fontSize: "0.85rem", padding: "10px 16px",
+              display: "flex", alignItems: "center", gap: "8px",
+              cursor: "pointer", boxShadow: "0 0 15px rgba(188,19,254,0.4)"
+            }}
+          >
+            <Plus size={16} /> Share Highlight
+          </button>
+        </div>
 
-                  {/* Video Info Box */}
-                  <div style={{
-                    background: "rgba(30, 20, 45, 0.4)",
-                    border: "1px solid rgba(188,19,254,0.1)",
-                    borderRadius: "12px",
-                    padding: "20px"
-                  }} className="glass-panel">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
-                      <div>
-                        <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)" }}>
-                          {activeClip.title}
-                        </h2>
-                        {activeClip.caption && (
-                          <p style={{ fontSize: "0.85rem", color: "#e2e2e2", fontStyle: "italic", marginTop: "8px", borderLeft: "2px solid var(--purple)", paddingLeft: "8px" }}>
-                            "{activeClip.caption}"
-                          </p>
-                        )}
-                        
-                        {/* Author Card */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
-                          <img 
-                            src={activeClip.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeClip.author?.name || "Player")}&background=bc13fe&color=fff`} 
-                            alt={activeClip.author?.name}
-                            style={{ width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(188,19,254,0.3)" }}
-                          />
-                          <div>
-                            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#fff" }}>{activeClip.author?.name}</div>
-                            <div style={{ fontSize: "0.7rem", color: "var(--cyan)", fontFamily: "var(--font-data)" }}>@{activeClip.author?.username}</div>
-                          </div>
+        {loading ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "50vh" }}>
+            <Loader2 className="animate-spin" size={36} color="var(--purple)" />
+            <p style={{ color: "var(--outline)", marginTop: "12px", fontFamily: "var(--font-data)" }}>Loading clips arena...</p>
+          </div>
+        ) : clips.length === 0 ? (
+          <div style={{
+            background: "rgba(188,19,254,0.02)",
+            border: "1px dashed rgba(188,19,254,0.15)",
+            borderRadius: "12px", padding: "48px", textAlign: "center"
+          }}>
+            <AlertCircle size={48} color="var(--outline)" style={{ margin: "0 auto 16px" }} />
+            <h3 style={{ color: "#fff", fontWeight: 600, fontSize: "1.1rem" }}>No Clips Found</h3>
+            <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: "6px" }}>Be the first to share an epic gameplay clip!</p>
+            <button
+              onClick={() => setShowUploadModal(true)}
+              style={{
+                background: "rgba(188,19,254,0.1)",
+                border: "1px solid rgba(188,19,254,0.3)",
+                borderRadius: "8px", color: "var(--purple-glow)",
+                fontWeight: 600, fontSize: "0.85rem", padding: "8px 16px",
+                marginTop: "16px", cursor: "pointer"
+              }}
+            >
+              Upload Clip
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: "24px", alignItems: "start" }} className="clips-layout-grid">
+
+            {/* Left Column: Active Player & Details */}
+            {activeClip && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {/* Video Player Box */}
+                <div style={{
+                  position: "relative",
+                  aspectRatio: "16/9",
+                  background: "#000",
+                  borderRadius: "12px",
+                  overflow: "hidden",
+                  border: "1px solid rgba(188,19,254,0.15)",
+                  boxShadow: "0 8px 30px rgba(0,0,0,0.5)"
+                }}>
+                  {renderVideoPlayer(activeClip.videoUrl)}
+                </div>
+
+                {/* Video Info Box */}
+                <div style={{
+                  background: "rgba(30, 20, 45, 0.4)",
+                  border: "1px solid rgba(188,19,254,0.1)",
+                  borderRadius: "12px",
+                  padding: "20px"
+                }} className="glass-panel">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
+                    <div>
+                      <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)" }}>
+                        {activeClip.title}
+                      </h2>
+                      {activeClip.caption && (
+                        <p style={{ fontSize: "0.85rem", color: "#e2e2e2", fontStyle: "italic", marginTop: "8px", borderLeft: "2px solid var(--purple)", paddingLeft: "8px" }}>
+                          "{activeClip.caption}"
+                        </p>
+                      )}
+
+                      {/* Author Card */}
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
+                        <img
+                          src={activeClip.author?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeClip.author?.name || "Player")}&background=bc13fe&color=fff`}
+                          alt={activeClip.author?.name}
+                          style={{ width: "32px", height: "32px", borderRadius: "50%", border: "1px solid rgba(188,19,254,0.3)" }}
+                        />
+                        <div>
+                          <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#fff" }}>{activeClip.author?.name}</div>
+                          <div style={{ fontSize: "0.7rem", color: "var(--cyan)", fontFamily: "var(--font-data)" }}>@{activeClip.author?.username}</div>
                         </div>
                       </div>
+                    </div>
 
-                      {/* Interaction Buttons */}
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        {/* Like Button */}
-                        <button 
-                          onClick={() => handleLike(activeClip._id)}
+                    {/* Interaction Buttons */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      {/* Like Button */}
+                      <button
+                        onClick={() => handleLike(activeClip._id)}
+                        style={{
+                          background: isLiked ? "rgba(188,19,254,0.2)" : "rgba(255,255,255,0.05)",
+                          border: `1px solid ${isLiked ? "var(--purple)" : "rgba(255,255,255,0.1)"}`,
+                          borderRadius: "8px", padding: "8px 12px", display: "flex", alignItems: "center", gap: "6px",
+                          color: isLiked ? "var(--purple-glow)" : "var(--outline)", cursor: "pointer", transition: "all 0.2s"
+                        }}
+                      >
+                        <ThumbsUp size={16} />
+                        <span style={{ fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>{activeClip.likes?.length || 0}</span>
+                      </button>
+
+                      {/* Dislike Button */}
+                      <button
+                        onClick={() => handleDislike(activeClip._id)}
+                        style={{
+                          background: isDisliked ? "rgba(244,63,94,0.15)" : "rgba(255,255,255,0.05)",
+                          border: `1px solid ${isDisliked ? "#f43f5e" : "rgba(255,255,255,0.1)"}`,
+                          borderRadius: "8px", padding: "8px 12px", display: "flex", alignItems: "center", gap: "6px",
+                          color: isDisliked ? "#f43f5e" : "var(--outline)", cursor: "pointer", transition: "all 0.2s"
+                        }}
+                      >
+                        <ThumbsDown size={16} />
+                        <span style={{ fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>{activeClip.dislikes?.length || 0}</span>
+                      </button>
+
+                      {/* Report Button */}
+                      <button
+                        onClick={() => setReportingClipId(activeClip._id)}
+                        style={{
+                          background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
+                          borderRadius: "8px", padding: "8px", cursor: "pointer", color: "var(--outline)"
+                        }}
+                        title="Report Clip"
+                      >
+                        <AlertOctagon size={16} />
+                      </button>
+
+                      {/* Admin/Author Delete */}
+                      {(isAdmin || isAuthor) && (
+                        <button
+                          onClick={() => handleDelete(activeClip._id)}
                           style={{
-                            background: isLiked ? "rgba(188,19,254,0.2)" : "rgba(255,255,255,0.05)",
-                            border: `1px solid ${isLiked ? "var(--purple)" : "rgba(255,255,255,0.1)"}`,
-                            borderRadius: "8px", padding: "8px 12px", display: "flex", alignItems: "center", gap: "6px",
-                            color: isLiked ? "var(--purple-glow)" : "var(--outline)", cursor: "pointer", transition: "all 0.2s"
+                            background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
+                            borderRadius: "8px", padding: "8px", cursor: "pointer", color: "#f87171"
                           }}
+                          title="Delete Clip"
                         >
-                          <ThumbsUp size={16} />
-                          <span style={{ fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>{activeClip.likes?.length || 0}</span>
+                          <Trash2 size={16} />
                         </button>
-
-                        {/* Dislike Button */}
-                        <button 
-                          onClick={() => handleDislike(activeClip._id)}
-                          style={{
-                            background: isDisliked ? "rgba(244,63,94,0.15)" : "rgba(255,255,255,0.05)",
-                            border: `1px solid ${isDisliked ? "#f43f5e" : "rgba(255,255,255,0.1)"}`,
-                            borderRadius: "8px", padding: "8px 12px", display: "flex", alignItems: "center", gap: "6px",
-                            color: isDisliked ? "#f43f5e" : "var(--outline)", cursor: "pointer", transition: "all 0.2s"
-                          }}
-                        >
-                          <ThumbsDown size={16} />
-                          <span style={{ fontSize: "0.8rem", fontFamily: "var(--font-data)" }}>{activeClip.dislikes?.length || 0}</span>
-                        </button>
-
-                        {/* Report Button */}
-                        <button 
-                          onClick={() => setReportingClipId(activeClip._id)}
-                          style={{
-                            background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
-                            borderRadius: "8px", padding: "8px", cursor: "pointer", color: "var(--outline)"
-                          }}
-                          title="Report Clip"
-                        >
-                          <AlertOctagon size={16} />
-                        </button>
-
-                        {/* Admin/Author Delete */}
-                        {(isAdmin || isAuthor) && (
-                          <button 
-                            onClick={() => handleDelete(activeClip._id)}
-                            style={{
-                              background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
-                              borderRadius: "8px", padding: "8px", cursor: "pointer", color: "#f87171"
-                            }}
-                            title="Delete Clip"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              )}
-
-              {/* Right Column: Other Clips List */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
-                  Trending Highlights
-                </h3>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "75vh", overflowY: "auto" }}>
-                  {clips.map(c => (
-                    <LazyClipCard
-                      key={c._id}
-                      clip={c}
-                      active={c._id === activeClip?._id}
-                      onClick={() => setActiveClip(c)}
-                    />
-                  ))}
-                </div>
               </div>
+            )}
 
+            {/* Right Column: Other Clips List */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff", fontFamily: "var(--font-headline)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                Trending Highlights
+              </h3>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "75vh", overflowY: "auto" }}>
+                {clips.map(c => (
+                  <LazyClipCard
+                    key={c._id}
+                    clip={c}
+                    active={c._id === activeClip?._id}
+                    onClick={() => setActiveClip(c)}
+                  />
+                ))}
+              </div>
             </div>
-          )}
-        </div>
+
+          </div>
+        )}
+      </div>
 
       {/* Share Highlight / Upload Modal */}
       <AnimatePresence>
@@ -582,7 +582,7 @@ export default function ClipsPage() {
             background: "rgba(5, 2, 10, 0.85)", backdropFilter: "blur(8px)",
             display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000
           }}>
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -596,7 +596,7 @@ export default function ClipsPage() {
                 <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1.2rem", color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
                   <Film size={18} color="var(--purple-glow)" /> Share Highlight Clip
                 </h3>
-                <button 
+                <button
                   onClick={() => setShowUploadModal(false)}
                   style={{ background: "transparent", border: "none", color: "var(--outline)", fontSize: "1.2rem", cursor: "pointer" }}
                 >
@@ -619,8 +619,8 @@ export default function ClipsPage() {
                   <label style={{ display: "block", color: "var(--outline)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>
                     Clip Title
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="e.g. Insane 1v4 Clutch in Tournament Finals!"
                     value={newTitle}
                     onChange={e => setNewTitle(e.target.value)}
@@ -640,8 +640,8 @@ export default function ClipsPage() {
                     borderRadius: "8px", padding: "20px", textAlign: "center", cursor: "pointer",
                     position: "relative"
                   }}>
-                    <input 
-                      type="file" 
+                    <input
+                      type="file"
                       accept="video/mp4,video/webm,video/quicktime"
                       onChange={e => {
                         if (e.target.files && e.target.files.length > 0) {
@@ -679,8 +679,8 @@ export default function ClipsPage() {
                   <label style={{ display: "block", color: "var(--outline)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>
                     Caption / Description (Optional)
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="Add a quick description or reaction..."
                     value={newCaption}
                     onChange={e => setNewCaption(e.target.value)}
@@ -692,7 +692,7 @@ export default function ClipsPage() {
                 </div>
 
                 <div style={{ display: "flex", gap: "12px", marginTop: "8px" }}>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowUploadModal(false)}
                     style={{
@@ -703,7 +703,7 @@ export default function ClipsPage() {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
                     disabled={submitting}
                     style={{
@@ -729,7 +729,7 @@ export default function ClipsPage() {
             background: "rgba(5, 2, 10, 0.85)", backdropFilter: "blur(8px)",
             display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000
           }}>
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -743,7 +743,7 @@ export default function ClipsPage() {
                 <h3 style={{ fontFamily: "var(--font-headline)", fontWeight: 800, fontSize: "1.1rem", color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
                   <ShieldAlert size={18} color="#f87171" /> Report Prohibited Content
                 </h3>
-                <button 
+                <button
                   onClick={() => setReportingClipId(null)}
                   style={{ background: "transparent", border: "none", color: "var(--outline)", fontSize: "1.2rem", cursor: "pointer" }}
                 >
@@ -756,7 +756,7 @@ export default function ClipsPage() {
                   <label style={{ display: "block", color: "var(--outline)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>
                     Reason for reporting
                   </label>
-                  <textarea 
+                  <textarea
                     placeholder="Describe why this video violates safety policies (e.g. 18+ content, toxicity, abusive keywords, copyright)..."
                     value={reportReason}
                     onChange={e => setReportReason(e.target.value)}
@@ -771,7 +771,7 @@ export default function ClipsPage() {
                 </div>
 
                 <div style={{ display: "flex", gap: "12px" }}>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setReportingClipId(null)}
                     style={{
@@ -782,7 +782,7 @@ export default function ClipsPage() {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
                     disabled={reporting}
                     style={{

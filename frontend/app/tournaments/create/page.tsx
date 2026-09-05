@@ -80,6 +80,10 @@ export default function CreateTournamentPage() {
   const [submitted, setSubmitted] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [tempStartsAt, setTempStartsAt] = useState("");
+  const [showEscrow, setShowEscrow] = useState(false);
+  const [utrNumber, setUtrNumber] = useState("");
+  const [escrowError, setEscrowError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const up = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
 
@@ -181,6 +185,11 @@ export default function CreateTournamentPage() {
     }
 
     try {
+      if (!isSubmitting) {
+        setShowEscrow(true);
+        return;
+      }
+
       await api.tournaments.create({
         title: form.title,
         game: selectedGame,
@@ -193,15 +202,28 @@ export default function CreateTournamentPage() {
         rules: form.rules,
         tags: form.tags,
         region: form.region,
+        paymentUtr: utrNumber
       });
     } catch (err: any) {
       setError(err.message || "Failed to create tournament.");
       return;
+    } finally {
+      setIsSubmitting(false);
     }
 
-
     setSubmitted(true);
+    setShowEscrow(false);
   };
+
+  const handleEscrowSubmit = () => {
+    if (!utrNumber.trim() || utrNumber.length < 12) {
+      setEscrowError("Please enter a valid 12-digit UTR transaction ID.");
+      return;
+    }
+    setEscrowError("");
+    setIsSubmitting(true);
+    handleSubmit();
+  }
 
   if (submitted) return (
     <AppLayout>
@@ -210,25 +232,79 @@ export default function CreateTournamentPage() {
           <div style={{ fontSize: "3.5rem", marginBottom: 20 }}>⏳</div>
           <h2 className="headline-md" style={{ marginBottom: 8 }}>Verification Requested!</h2>
           <p style={{ color: "var(--on-surface-variant)", marginBottom: 16 }}>
-            Your tournament <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, color: "var(--purple-glow)" }}>{form.title}</span> has been submitted to the admin panel.
+            Your tournament <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, color: "var(--purple-glow)" }}>{form.title}</span> and Prize Pool Deposit have been submitted to the Admin Panel.
           </p>
           <div className="glass" style={{ padding: 16, marginBottom: 28, background: "rgba(0, 238, 252, 0.02)", borderColor: "rgba(0, 238, 252, 0.2)" }}>
             <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--cyan-glow)", fontWeight: 600 }}>
-              ⏰ Countdown Clock Triggered
+              ⏰ Escrow Approval Pending
             </p>
             <p style={{ margin: "6px 0 0", fontSize: "0.8rem", color: "var(--outline)" }}>
-              All self-hosted tournaments take exactly 24 hours to review and will be automatically approved by the system administrators tonight after 12:00 AM.
+              Administrators will review your UTR Transaction [{utrNumber}] and automatically approve your tournament on the public dashboard once the Escrow deposit is verified.
             </p>
           </div>
           <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-            <Link href="/tournaments" className="btn-primary"><Trophy size={14} /> View Tournaments Board</Link>
+            <Link href="/requests" className="btn-primary"><Trophy size={14} /> My Requests Hub</Link>
             <button className="btn-ghost btn-sm" onClick={() => {
               setForm({ title: "", mode: "", map: "", entryFee: "0", prizePool: "", maxTeams: "", startsAt: "", rules: "", tags: "", region: "IN" });
               setSubmitted(false);
+              setUtrNumber("");
             }}>Create Another</button>
           </div>
         </motion.div>
       </div>
+
+      {/* Escrow ModalOverlay */}
+      <AnimatePresence>
+        {showEscrow && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(5px)" }}>
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="glass" style={{ width: "90%", maxWidth: 460, padding: 32, background: "rgba(30, 20, 45, 0.95)", border: "1px solid var(--purple-glow)", borderRadius: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                <h3 className="headline-md" style={{ color: "#fff", fontSize: "1.2rem", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  <DollarSign size={20} color="var(--purple-glow)" /> Escrow Deposit
+                </h3>
+                <button onClick={() => setShowEscrow(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
+              </div>
+
+              <div style={{ marginBottom: 24, textAlign: "center" }}>
+                <p style={{ color: "var(--on-surface-variant)", fontSize: "0.85rem", marginBottom: 16 }}>
+                  To prevent fraud, organizers must deposit the tournament prize pool into the official Arena-X Escrow before publication.
+                </p>
+                <div style={{ background: "#fff", padding: 16, borderRadius: 12, display: "inline-block", marginBottom: 12 }}>
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=arenax@upi&pn=ArenaX&am=${form.prizePool}`}
+                    alt="UPI QR Code"
+                    style={{ width: 150, height: 150 }}
+                  />
+                </div>
+                <p style={{ color: "#fff", fontWeight: 700, fontSize: "1.4rem" }}>₹{(Number(form.prizePool)).toLocaleString()}</p>
+                <p style={{ color: "var(--cyan-glow)", fontSize: "0.8rem", fontFamily: "var(--font-data)", marginTop: 4 }}>UPI ID: arenax@upi</p>
+              </div>
+
+              {escrowError && (
+                <div style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", padding: 12, borderRadius: 8, color: "#f87171", fontSize: "0.8rem", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
+                  <AlertCircle size={14} /> {escrowError}
+                </div>
+              )}
+
+              <div style={{ marginBottom: 24 }}>
+                <label style={labelStyle}>12-Digit UTR Number</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 301294857211"
+                  value={utrNumber}
+                  onChange={e => setUtrNumber(e.target.value)}
+                  style={{ ...selectStyle, border: escrowError ? "1px solid #f87171" : "1px solid var(--outline-variant)" }}
+                  maxLength={12}
+                />
+              </div>
+
+              <button className="btn-primary" style={{ width: "100%", opacity: isSubmitting ? 0.7 : 1, display: "flex", justifyContent: "center", gap: 8 }} onClick={handleEscrowSubmit} disabled={isSubmitting}>
+                {isSubmitting ? "Verifying..." : "Confirm Escrow Deposit"}
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
 
@@ -288,7 +364,7 @@ export default function CreateTournamentPage() {
             <div>
               <label className="label-caps" style={labelStyle}>Select Game *</label>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {Object.keys(GAME_CONFIG).map(gameName => (
+                {Object.keys(GAME_CONFIG).filter(g => g === "CODM").map(gameName => (
                   <button
                     key={gameName}
                     type="button"
