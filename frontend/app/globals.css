@@ -439,48 +439,44 @@ html {
 .container-border {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
+/* %% Global Glass Class Override (21st.dev site-wide sweep) %% */
+.glass {
+    background: rgba(18, 18, 18, 0.5) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    position: relative;
+    overflow: hidden;
+}
+.glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(92, 221, 165, 0.15), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+.glass.glass-hover:hover::before, .glass:hover::before {
+    opacity: 1 !important;
+}
+.glass.glass-hover:hover, .glass:hover {
+    border-color: rgba(92, 221, 165, 0.5) !important;
+    background: rgba(26, 26, 26, 0.8) !important;
+    transform: translateY(-4px) !important;
+    box-shadow: 0 10px 40px rgba(92, 221, 165, 0.15) !important;
+}
 
- / *    % %  G l o b a l   G l a s s   C l a s s   O v e r r i d e   ( 2 1 s t . d e v   s i t e - w i d e   s w e e p )    % %  * / 
- . g l a s s   { 
-     b a c k g r o u n d :   r g b a ( 1 8 ,   1 8 ,   1 8 ,   0 . 5 )   ! i m p o r t a n t ; 
-     b a c k d r o p - f i l t e r :   b l u r ( 1 6 p x )   ! i m p o r t a n t ; 
-     - w e b k i t - b a c k d r o p - f i l t e r :   b l u r ( 1 6 p x )   ! i m p o r t a n t ; 
-     b o r d e r :   1 p x   s o l i d   r g b a ( 2 5 5 ,   2 5 5 ,   2 5 5 ,   0 . 0 8 )   ! i m p o r t a n t ; 
-     b o r d e r - r a d i u s :   1 6 p x   ! i m p o r t a n t ; 
-     t r a n s i t i o n :   a l l   0 . 4 s   c u b i c - b e z i e r ( 0 . 1 6 ,   1 ,   0 . 3 ,   1 )   ! i m p o r t a n t ; 
-     p o s i t i o n :   r e l a t i v e ; 
-     o v e r f l o w :   h i d d e n ; 
- } 
- . g l a s s : : b e f o r e   { 
-     c o n t e n t :   ' ' ; 
-     p o s i t i o n :   a b s o l u t e ; 
-     i n s e t :   0 ; 
-     b a c k g r o u n d :   r a d i a l - g r a d i e n t ( c i r c l e   a t   5 0 %   0 % ,   r g b a ( 9 2 ,   2 2 1 ,   1 6 5 ,   0 . 1 5 ) ,   t r a n s p a r e n t   7 0 % ) ; 
-     o p a c i t y :   0 ; 
-     t r a n s i t i o n :   o p a c i t y   0 . 4 s   e a s e ; 
-     p o i n t e r - e v e n t s :   n o n e ; 
- } 
- . g l a s s . g l a s s - h o v e r : h o v e r : : b e f o r e ,   . g l a s s : h o v e r : : b e f o r e   { 
-     o p a c i t y :   1   ! i m p o r t a n t ; 
- } 
- . g l a s s . g l a s s - h o v e r : h o v e r ,   . g l a s s : h o v e r   { 
-     b o r d e r - c o l o r :   r g b a ( 9 2 ,   2 2 1 ,   1 6 5 ,   0 . 5 )   ! i m p o r t a n t ; 
-     b a c k g r o u n d :   r g b a ( 2 6 ,   2 6 ,   2 6 ,   0 . 8 )   ! i m p o r t a n t ; 
-     t r a n s f o r m :   t r a n s l a t e Y ( - 4 p x )   ! i m p o r t a n t ; 
-     b o x - s h a d o w :   0   1 0 p x   4 0 p x   r g b a ( 9 2 ,   2 2 1 ,   1 6 5 ,   0 . 1 5 )   ! i m p o r t a n t ; 
- } 
-  
- 
- / *    % %  R e s p o n s i v e   D i s p l a y   U t i l i t i e s    % %  * / 
- @ m e d i a   ( m i n - w i d t h :   7 6 8 p x )   { 
-     . m o b i l e - o n l y ,   . m o b i l e - o n l y - f l e x ,   . m o b i l e - o n l y - b l o c k   { 
-         d i s p l a y :   n o n e   ! i m p o r t a n t ; 
-     } 
- } 
- @ m e d i a   ( m a x - w i d t h :   7 6 7 p x )   { 
-     . d e s k t o p - o n l y ,   . d e s k t o p - o n l y - f l e x ,   . d e s k t o p - o n l y - b l o c k   { 
-         d i s p l a y :   n o n e   ! i m p o r t a n t ; 
-     } 
- } 
-  
- 
+/* %% Responsive Display Utilities %% */
+@media (min-width: 768px) {
+    .mobile-only, .mobile-only-flex, .mobile-only-block {
+        display: none !important;
+    }
+}
+@media (max-width: 767px) {
+    .desktop-only, .desktop-only-flex, .desktop-only-block {
+        display: none !important;
+    }
+}
