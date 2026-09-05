@@ -168,6 +168,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
               <img
                 src={displayAvatar}
                 alt={displayName}
+                onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`; }}
                 style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }}
               />
               <span className="dot-live" style={{ position: "absolute", bottom: 0, right: 0 }} />

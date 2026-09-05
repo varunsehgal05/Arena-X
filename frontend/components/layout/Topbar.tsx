@@ -337,6 +337,7 @@ export default function Topbar({
         <img
           src={displayAvatar}
           alt={displayName}
+          onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`; }}
           onClick={() => setDropdownOpen(!dropdownOpen)}
           style={{ width: 34, height: 34, borderRadius: "20%", cursor: "pointer", display: "block", objectFit: "cover", border: "1px solid rgba(255,255,255,0.15)", transition: "all 0.2s" }}
           onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--accent-cyan)"; e.currentTarget.style.transform = "scale(1.05)"; }}

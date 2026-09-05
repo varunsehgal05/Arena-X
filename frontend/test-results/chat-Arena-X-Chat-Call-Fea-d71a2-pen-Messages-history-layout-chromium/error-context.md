@@ -12,26 +12,25 @@
 # Error details
 
 ```
-Test timeout of 30000ms exceeded.
-```
+Error: expect(locator).toBeVisible() failed
 
-```
-Error: page.goto: Test timeout of 30000ms exceeded.
+Locator: locator('input[placeholder*="Search"]')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
 Call log:
-  - navigating to "https://arena-x-frontend.vercel.app/chat", waiting until "load"
+  - Expect "toBeVisible" with timeout 5000ms
+  - waiting for locator('input[placeholder*="Search"]')
 
 ```
-
-# Page snapshot
 
 ```yaml
-- generic [active] [ref=e1]:
-  - generic [ref=e2]:
-    - 'heading "SYSTEM 404: AREA CLEARED" [level=1] [ref=e5]'
-    - paragraph [ref=e6]: The zone you are trying to deploy into does not exist. It may have been destroyed or relocated.
-    - link "RETURN TO BASE" [ref=e7] [cursor=pointer]:
-      - /url: /
-  - alert [ref=e11]
+- 'heading "SYSTEM 404: AREA CLEARED" [level=1]'
+- paragraph: The zone you are trying to deploy into does not exist. It may have been destroyed or relocated.
+- link "RETURN TO BASE":
+  - /url: /
+- alert
 ```
 
 # Test source
@@ -66,13 +65,13 @@ Call log:
   27 |     });
   28 | 
   29 |     test('HIST-001: Open Messages history layout', async ({ page }) => {
-> 30 |         await page.goto('/chat');
-     |                    ^ Error: page.goto: Test timeout of 30000ms exceeded.
+  30 |         await page.goto('/chat');
   31 | 
   32 |         if (!page.url().includes('login') && !page.url().includes('auth')) {
   33 |             // Search bar for conversations
   34 |             const searchInput = page.locator('input[placeholder*="Search"]');
-  35 |             await expect(searchInput).toBeVisible();
+> 35 |             await expect(searchInput).toBeVisible();
+     |                                       ^ Error: expect(locator).toBeVisible() failed
   36 |         }
   37 |     });
   38 | 

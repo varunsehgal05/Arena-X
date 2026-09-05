@@ -12,55 +12,38 @@
 # Error details
 
 ```
-Test timeout of 30000ms exceeded.
-```
+Error: expect(locator).toBeVisible() failed
 
-```
-Error: page.goto: Test timeout of 30000ms exceeded.
+Locator: locator('text=Profile').first()
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
 Call log:
-  - navigating to "https://arena-x-frontend.vercel.app/profile", waiting until "load"
+  - Expect "toBeVisible" with timeout 5000ms
+  - waiting for locator('text=Profile').first()
 
 ```
-
-# Page snapshot
 
 ```yaml
-- generic [active] [ref=e1]:
-  - generic [ref=e2]:
-    - generic [ref=e3]:
-      - generic [ref=e4]: "SYSTEM STATUS: ACTIVE"
-      - generic [ref=e8]:
-        - img "ARENAX" [ref=e9]
-        - generic [ref=e10]: ARENAX
-        - generic [ref=e11]: TACTICAL COMMAND PROTOCOL
-      - generic [ref=e12]:
-        - generic [ref=e13]: v2.0.4 build_892
-        - generic [ref=e14]: "LATENCY: 12ms"
-    - generic [ref=e15]:
-      - link "[ ABORT SEQUENCE ]" [ref=e16] [cursor=pointer]:
-        - /url: /
-      - generic [ref=e17]:
-        - generic [ref=e22]:
-          - button "SIGN IN" [ref=e23] [cursor=pointer]
-          - button "REGISTER" [ref=e24] [cursor=pointer]
-        - generic [ref=e25]:
-          - generic [ref=e26]:
-            - generic [ref=e27]: EMAIL / USERNAME
-            - textbox "Enter identification" [ref=e28]
-          - generic [ref=e29]:
-            - generic [ref=e30]:
-              - generic [ref=e31]: PASSWORD
-              - link "FORGOT?" [ref=e32] [cursor=pointer]:
-                - /url: /auth/forgot-password
-            - generic [ref=e33]:
-              - textbox "Enter access code" [ref=e34]
-              - button [ref=e35] [cursor=pointer]
-          - button "INITIATE LINK" [ref=e39] [cursor=pointer]
-        - generic [ref=e40]: OR
-        - button "→] EXTERNAL AUTHORIZATION" [ref=e44] [cursor=pointer]:
-          - generic [ref=e45]: →]
-          - text: EXTERNAL AUTHORIZATION
-  - alert [ref=e46]
+- text: "SYSTEM STATUS: ACTIVE"
+- img "ARENAX"
+- text: "ARENAX TACTICAL COMMAND PROTOCOL v2.0.4 build_892 LATENCY: 12ms"
+- link "[ ABORT SEQUENCE ]":
+  - /url: /
+- button "SIGN IN"
+- button "REGISTER"
+- text: EMAIL / USERNAME
+- textbox "Enter identification"
+- text: PASSWORD
+- link "FORGOT?":
+  - /url: /auth/forgot-password
+- textbox "Enter access code"
+- button
+- button "INITIATE LINK"
+- text: OR
+- button "→] EXTERNAL AUTHORIZATION"
+- alert
 ```
 
 # Test source
@@ -70,11 +53,11 @@ Call log:
   2  | 
   3  | test.describe('Arena-X Gamer Profile (TC PROF-001 - PROF-010)', () => {
   4  |     test('PROF-001: Open profile', async ({ page }) => {
-> 5  |         await page.goto('/profile');
-     |                    ^ Error: page.goto: Test timeout of 30000ms exceeded.
+  5  |         await page.goto('/profile');
   6  |         // Basic structural check
   7  |         if (page.url().includes('login')) return; // handled properly
-  8  |         await expect(page.locator('text=Profile').first()).toBeVisible({ timeout: 5000 });
+> 8  |         await expect(page.locator('text=Profile').first()).toBeVisible({ timeout: 5000 });
+     |                                                            ^ Error: expect(locator).toBeVisible() failed
   9  |     });
   10 | 
   11 |     test('PROF-008: View match history', async ({ page }) => {

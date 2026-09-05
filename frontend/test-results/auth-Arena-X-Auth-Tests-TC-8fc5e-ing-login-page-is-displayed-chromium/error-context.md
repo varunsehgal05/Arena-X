@@ -12,182 +12,104 @@
 # Error details
 
 ```
-Test timeout of 30000ms exceeded.
-```
+Error: expect(locator).toBeVisible() failed
 
-```
-Error: page.goto: Test timeout of 30000ms exceeded.
+Locator: locator('text=Login').first().or(locator('text=Sign Up').first())
+Expected: visible
+Timeout: 10000ms
+Error: element(s) not found
+
 Call log:
-  - navigating to "https://arena-x-frontend.vercel.app/", waiting until "load"
+  - Expect "toBeVisible" with timeout 10000ms
+  - waiting for locator('text=Login').first().or(locator('text=Sign Up').first())
 
 ```
-
-# Page snapshot
 
 ```yaml
-- generic [active] [ref=e1]:
-  - generic [ref=e2]:
-    - navigation [ref=e3]:
-      - link [ref=e4] [cursor=pointer]:
-        - /url: /
-        - img "ARENAX" [ref=e5]
-      - generic [ref=e6]:
-        - link "TOURNAMENTS" [ref=e7] [cursor=pointer]:
-          - /url: /tournaments
-        - link "CLANS" [ref=e8] [cursor=pointer]:
-          - /url: /clans
-        - link "CREATORS" [ref=e9] [cursor=pointer]:
-          - /url: /creators
-        - link "RANKINGS" [ref=e10] [cursor=pointer]:
-          - /url: /rankings
-      - generic [ref=e11]:
-        - img [ref=e12] [cursor=pointer]
-        - img [ref=e15] [cursor=pointer]
-        - link "LOG IN" [ref=e18] [cursor=pointer]:
-          - /url: /auth
-        - link "JOIN FREE" [ref=e19] [cursor=pointer]:
-          - /url: /auth
-    - generic [ref=e21]:
-      - generic [ref=e22]:
-        - generic [ref=e23]: SYSTEM STATUS ONLINE
-        - generic [ref=e24]: ARENA API → [OK]
-        - generic [ref=e27]: MAIN SERVER → [UP]
-      - heading "COMPETE. CONNECT. BUILD YOUR LEGACY." [level=1] [ref=e30]: COMPETE. CONNECT.BUILD YOUR LEGACY.
-      - paragraph [ref=e31]: The ultimate platform for competitive gaming. Join professional tournaments, climb the global ranks, and secure your place in the hall of fame.
-      - generic [ref=e32]:
-        - link "START COMPETING" [ref=e33] [cursor=pointer]:
-          - /url: /auth
-        - link "VIEW TOURNAMENTS" [ref=e36] [cursor=pointer]:
-          - /url: /tournaments
-    - generic [ref=e40]:
-      - generic [ref=e41]:
-        - generic [ref=e42]: ACTIVE PLAYERS
-        - generic [ref=e43]: "0"
-      - generic [ref=e44]:
-        - generic [ref=e45]: PRIZE POOL PAID
-        - generic [ref=e46]: ₹25,800
-      - generic [ref=e47]:
-        - generic [ref=e48]: TOURNAMENTS
-        - generic [ref=e49]: "6"
-      - generic [ref=e50]:
-        - generic [ref=e51]: ELITE CLANS
-        - generic [ref=e52]: "2"
-    - generic [ref=e53]:
-      - generic [ref=e54]: HOT RIGHT NOW
-      - generic [ref=e57]:
-        - heading "TRENDING TOURNAMENTS" [level=2] [ref=e58]
-        - link "VIEW ALL" [ref=e59] [cursor=pointer]:
-          - /url: /tournaments
-      - generic [ref=e62]:
-        - generic [ref=e63]:
-          - generic [ref=e64]:
-            - generic [ref=e65]: CODM
-            - generic [ref=e66]: UPCOMING
-          - generic [ref=e67]:
-            - heading [level=4]
-            - generic [ref=e68]: Standard Mode
-          - generic [ref=e69]:
-            - generic [ref=e70]:
-              - generic [ref=e71]: PRIZE POOL
-              - generic [ref=e72]: ₹15,000
-            - button "JOIN" [ref=e73] [cursor=pointer]
-        - generic [ref=e74]:
-          - generic [ref=e75]:
-            - generic [ref=e76]: CODM
-            - generic [ref=e77]: UPCOMING
-          - generic [ref=e78]:
-            - heading [level=4]
-            - generic [ref=e79]: Standard Mode
-          - generic [ref=e80]:
-            - generic [ref=e81]:
-              - generic [ref=e82]: PRIZE POOL
-              - generic [ref=e83]: ₹1,000
-            - button "JOIN" [ref=e84] [cursor=pointer]
-        - generic [ref=e85]:
-          - generic [ref=e86]:
-            - generic [ref=e87]: CODM
-            - generic [ref=e88]: UPCOMING
-          - generic [ref=e89]:
-            - heading [level=4]
-            - generic [ref=e90]: Standard Mode
-          - generic [ref=e91]:
-            - generic [ref=e92]:
-              - generic [ref=e93]: PRIZE POOL
-              - generic [ref=e94]: ₹4,000
-            - button "JOIN" [ref=e95] [cursor=pointer]
-    - generic [ref=e97]:
-      - generic [ref=e98]:
-        - generic [ref=e99]:
-          - heading "TOP CLANS" [level=2] [ref=e100]
-          - link "VIEW ALL" [ref=e101] [cursor=pointer]:
-            - /url: /clans
-        - generic [ref=e102]:
-          - generic [ref=e103]:
-            - generic [ref=e104]: "01"
-            - generic [ref=e105]:
-              - generic [ref=e106]: NEON WOLVES
-              - generic [ref=e107]: "MEMBERS: 1"
-          - generic [ref=e108]:
-            - generic [ref=e109]: "02"
-            - generic [ref=e110]:
-              - generic [ref=e111]: SHADOW OPS
-              - generic [ref=e112]: "MEMBERS: 1"
-      - generic [ref=e113]:
-        - generic [ref=e114]:
-          - heading "ELITE TEAMS" [level=2] [ref=e115]
-          - link "FULL BOARD" [ref=e116] [cursor=pointer]:
-            - /url: /leaderboard
-        - generic [ref=e117]:
-          - generic [ref=e118]:
-            - generic [ref=e119]: NEON WOLVES
-            - link "VIEW ROSTER" [ref=e120] [cursor=pointer]:
-              - /url: /clans/60b7e0000000000000000012
-          - generic [ref=e121]:
-            - generic [ref=e122]: SHADOW OPS
-            - link "VIEW ROSTER" [ref=e123] [cursor=pointer]:
-              - /url: /clans/60b7e0000000000000000011
-    - generic [ref=e124]:
-      - generic [ref=e125]: ALL-IN-ONE PLATFORM
-      - heading "EVERYTHING IN ONE ARENA" [level=2] [ref=e129]
-      - paragraph [ref=e130]: The ultimate esports ecosystem designed for competitors, by competitors. From grassroots to global glory.
-      - generic [ref=e131]:
-        - generic [ref=e132]:
-          - heading "ELITE TOURNAMENTS" [level=3] [ref=e140]
-          - paragraph [ref=e141]: Join daily, weekly, and seasonal tournaments across all major titles. Automate your match reporting and claim your share of massive prize pools.
-          - generic [ref=e142]: DISCOVER EVENTS
-        - generic [ref=e146]:
-          - heading "PRO SCRIMS" [level=3] [ref=e153]
-          - paragraph [ref=e154]: Practice like the pros. Join high-tier scrim rooms with elite matchmaking to sharpen your team synergy.
-        - generic [ref=e155]:
-          - heading "CREATOR HUB" [level=3] [ref=e161]
-          - paragraph [ref=e162]: Stream, create, and grow. Get exclusive tools to monetize your content and reach a dedicated gaming audience.
-        - generic [ref=e163]:
-          - heading "CLAN WARFARE" [level=3] [ref=e168]
-          - paragraph [ref=e169]: Build your legacy. Create a clan, recruit members, and climb the global clan leaderboard together.
-        - generic [ref=e170]:
-          - heading "GLOBAL RANKINGS" [level=3] [ref=e174]
-          - paragraph [ref=e175]: Your skills, verified. Our advanced MMR system tracks your performance across all tournaments.
-      - generic [ref=e176]:
-        - button "CREATE TOURNAMENT" [ref=e177] [cursor=pointer]
-        - button "REGISTER TEAM" [ref=e178] [cursor=pointer]
-    - contentinfo [ref=e179]:
-      - generic [ref=e180]:
-        - img "ARENAX" [ref=e181]
-        - generic [ref=e182]: © 2026 ARENAX INDUSTRIAL SYSTEMS. ALL RIGHTS RESERVED.
-      - generic [ref=e183]:
-        - link "TERMS" [ref=e184] [cursor=pointer]:
-          - /url: /legal/terms
-        - link "PRIVACY" [ref=e185] [cursor=pointer]:
-          - /url: /legal/privacy
-        - link "REFUNDS" [ref=e186] [cursor=pointer]:
-          - /url: /legal/refund
-        - link "CONTACT" [ref=e187] [cursor=pointer]:
-          - /url: /legal/contact
-        - link "API" [ref=e188] [cursor=pointer]:
-          - /url: /api
-        - link "SUPPORT (support@arenax.gg)" [ref=e189] [cursor=pointer]:
-          - /url: mailto:support@arenax.gg
-  - alert [ref=e190]
+- navigation:
+  - link "ARENAX":
+    - /url: /
+    - img "ARENAX"
+  - link "TOURNAMENTS":
+    - /url: /tournaments
+  - link "CLANS":
+    - /url: /clans
+  - link "CREATORS":
+    - /url: /creators
+  - link "RANKINGS":
+    - /url: /rankings
+  - link "LOG IN":
+    - /url: /auth
+  - link "JOIN FREE":
+    - /url: /auth
+- text: SYSTEM STATUS ONLINE ARENA API → [OK] MAIN SERVER → [UP]
+- heading "COMPETE. CONNECT. BUILD YOUR LEGACY." [level=1]
+- paragraph: The ultimate platform for competitive gaming. Join professional tournaments, climb the global ranks, and secure your place in the hall of fame.
+- link "START COMPETING":
+  - /url: /auth
+- link "VIEW TOURNAMENTS":
+  - /url: /tournaments
+- text: ACTIVE PLAYERS 0 PRIZE POOL PAID ₹25,800 TOURNAMENTS 6 ELITE CLANS 2 HOT RIGHT NOW
+- heading "TRENDING TOURNAMENTS" [level=2]
+- link "VIEW ALL":
+  - /url: /tournaments
+- text: CODM UPCOMING
+- heading [level=4]
+- text: Standard Mode PRIZE POOL ₹15,000
+- button "JOIN"
+- text: CODM UPCOMING
+- heading [level=4]
+- text: Standard Mode PRIZE POOL ₹1,000
+- button "JOIN"
+- text: CODM UPCOMING
+- heading [level=4]
+- text: Standard Mode PRIZE POOL ₹4,000
+- button "JOIN"
+- heading "TOP CLANS" [level=2]
+- link "VIEW ALL":
+  - /url: /clans
+- text: "01 NEON WOLVES MEMBERS: 2 02 SHADOW OPS MEMBERS: 1"
+- heading "ELITE TEAMS" [level=2]
+- link "FULL BOARD":
+  - /url: /leaderboard
+- text: NEON WOLVES
+- link "VIEW ROSTER":
+  - /url: /clans/60b7e0000000000000000012
+- text: SHADOW OPS
+- link "VIEW ROSTER":
+  - /url: /clans/60b7e0000000000000000011
+- text: ALL-IN-ONE PLATFORM
+- heading "EVERYTHING IN ONE ARENA" [level=2]
+- paragraph: The ultimate esports ecosystem designed for competitors, by competitors. From grassroots to global glory.
+- heading "ELITE TOURNAMENTS" [level=3]
+- paragraph: Join daily, weekly, and seasonal tournaments across all major titles. Automate your match reporting and claim your share of massive prize pools.
+- text: DISCOVER EVENTS
+- heading "PRO SCRIMS" [level=3]
+- paragraph: Practice like the pros. Join high-tier scrim rooms with elite matchmaking to sharpen your team synergy.
+- heading "CREATOR HUB" [level=3]
+- paragraph: Stream, create, and grow. Get exclusive tools to monetize your content and reach a dedicated gaming audience.
+- heading "CLAN WARFARE" [level=3]
+- paragraph: Build your legacy. Create a clan, recruit members, and climb the global clan leaderboard together.
+- heading "GLOBAL RANKINGS" [level=3]
+- paragraph: Your skills, verified. Our advanced MMR system tracks your performance across all tournaments.
+- button "CREATE TOURNAMENT"
+- button "REGISTER TEAM"
+- contentinfo:
+  - img "ARENAX"
+  - text: © 2026 ARENAX INDUSTRIAL SYSTEMS. ALL RIGHTS RESERVED.
+  - link "TERMS":
+    - /url: /legal/terms
+  - link "PRIVACY":
+    - /url: /legal/privacy
+  - link "REFUNDS":
+    - /url: /legal/refund
+  - link "CONTACT":
+    - /url: /legal/contact
+  - link "API":
+    - /url: /api
+  - link "SUPPORT (support@arenax.gg)":
+    - /url: mailto:support@arenax.gg
+- alert
 ```
 
 # Test source
@@ -198,8 +120,7 @@ Call log:
   3  | test.describe('Arena-X Auth Tests (TC AUTH-001 to AUTH-010)', () => {
   4  |     test('AUTH-001: Landing/login page is displayed', async ({ page }) => {
   5  |         // Navigate to live site
-> 6  |         await page.goto('/');
-     |                    ^ Error: page.goto: Test timeout of 30000ms exceeded.
+  6  |         await page.goto('/');
   7  | 
   8  |         // Verify document title or main landing page hero
   9  |         await expect(page).toHaveTitle(/Arena-X|Arena X|Login/i);
@@ -209,7 +130,8 @@ Call log:
   13 |         const signupBtn = page.locator('text=Sign Up').first();
   14 | 
   15 |         // If we're not logged in, we should see these options
-  16 |         await expect(loginButton.or(signupBtn)).toBeVisible({ timeout: 10000 });
+> 16 |         await expect(loginButton.or(signupBtn)).toBeVisible({ timeout: 10000 });
+     |                                                 ^ Error: expect(locator).toBeVisible() failed
   17 |     });
   18 | 
   19 |     test('AUTH-004: Enter invalid email validation', async ({ page }) => {

@@ -20,12 +20,12 @@ Error: expect(locator).toBeVisible() failed
 
 Locator: locator('header, .chat-header')
 Expected: visible
+Timeout: 15000ms
 Error: element(s) not found
 
 Call log:
   - Expect "toBeVisible" with timeout 15000ms
   - waiting for locator('header, .chat-header')
-  - Test timeout of 30000ms exceeded.
 
 ```
 
