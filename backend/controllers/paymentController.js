@@ -1,221 +1,292 @@
 const crypto = require('crypto');
 const Payment = require('../models/Payment');
-const Tournament = require('../models/Tournament');
+const { WalletTransaction } = require('../models/index');
 const User = require('../models/User');
-const razorpay = require('../services/razorpay');
+const cloudinary = require('../utils/cloudinary');
+
+const generateReference = (prefix) => {
+    return `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+};
 
 /**
- * Creates a Razorpay Order and initializes a Payment document.
- * Includes Razorpay Route (Marketplace) logic for entry fees to legally distribute funds
- * directly to connected accounts without Arena-X holding custody.
+ * USER: Submits a manual deposit request after paying via UPI QR
  */
-exports.createOrder = async (req, res) => {
+exports.submitDeposit = async (req, res) => {
     try {
-        const { amount, type, tournamentId } = req.body;
+        const { amount, utr, screenshotUrl } = req.body;
 
-        if (!amount || amount < 1) {
-            return res.status(400).json({ success: false, message: 'Invalid amount' });
-        }
+        if (!amount || amount < 10) return res.status(400).json({ success: false, message: 'Invalid amount.' });
+        if (!utr || !screenshotUrl) return res.status(400).json({ success: false, message: 'UTR and screenshot are required.' });
 
-        // Construct standard Razorpay order payload
-        const options = {
-            amount: amount * 100, // paise
-            currency: 'INR',
-            receipt: `rcpt_${req.user.id}_${Date.now()}`
-        };
+        const referenceCode = generateReference('ARENA-DEP');
 
-        // --- RAZORPAY ROUTE ESCROW LOGIC ---
-        // If this is a tournament entry fee, route the funds directly to the Host's linked Razorpay account
-        // putting the funds ON HOLD until the tournament clears.
-        let tournament = null;
-        if (type === 'entry_fee' && tournamentId) {
-            tournament = await Tournament.findById(tournamentId).populate('host');
-            if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
-
-            // In a production setup, the Host User model would store their linked connected `rzp_account_id`.
-            // For now, we simulate this integration point.
-            if (tournament.host.razorpayAccountId) {
-                options.transfers = [{
-                    account: tournament.host.razorpayAccountId,
-                    amount: amount * 100,
-                    currency: 'INR',
-                    notes: {
-                        purpose: 'Tournament Entry Fee Escrow',
-                        tournament_id: tournament._id.toString()
-                    },
-                    linked_account_notes: ['purpose'],
-                    on_hold: true,             // Funds are held until Arena-X explicitly releases them Post-Tournament
-                    on_hold_until: Math.floor(tournament.startsAt.getTime() / 1000) + (86400 * 3) // Hold roughly 3 days post-start max
-                }];
-            }
-        }
-
-        const order = await razorpay.orders.create(options);
-
-        // Store the payment record bridging our DB with Razorpay
         const payment = new Payment({
             user: req.user.id,
-            type: type || 'deposit',
+            type: 'deposit',
             amount: amount,
-            razorpayOrderId: order.id,
-            status: 'pending',
-            tournament: tournamentId || undefined
+            referenceCode,
+            utr,
+            screenshotUrl,
+            status: 'pending'
         });
 
         await payment.save();
 
-        res.status(200).json({
-            success: true,
-            orderId: order.id,
-            amount: order.amount,
-            currency: order.currency
-        });
-
+        res.status(201).json({ success: true, payment, message: 'Deposit request submitted for verification.' });
     } catch (err) {
-        console.error('Order Creation Error:', err);
+        console.error('Submit Deposit Error:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 };
 
 /**
- * Validates the client-side Razorpay checkout response 
- * and immediately unlocks the purchased capability.
+ * USER: Submits a withdrawal request, reserving/debiting wallet balance explicitly
  */
-exports.verifyPayment = async (req, res) => {
+exports.submitWithdrawal = async (req, res) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
     try {
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+        const { amount, upiId } = req.body;
 
-        const secret = process.env.RAZORPAY_KEY_SECRET || 'dummy_secret';
+        if (!amount || amount < 100) throw new Error('Minimum withdrawal is Rs 100');
+        if (!upiId) throw new Error('UPI ID is required');
 
-        // HMAC SHA256 Signature verification
-        const expectedSignature = crypto
-            .createHmac('sha256', secret)
-            .update(razorpay_order_id + '|' + razorpay_payment_id)
-            .digest('hex');
+        // Atomically check and deduct
+        const user = await User.findOneAndUpdate(
+            { _id: req.user.id, walletBalance: { $gte: amount } },
+            { $inc: { walletBalance: -amount } },
+            { new: true, session }
+        );
 
-        if (expectedSignature !== razorpay_signature) {
-            return res.status(400).json({ success: false, message: 'Invalid payment signature' });
-        }
+        if (!user) throw new Error('Insufficient wallet balance');
 
-        // Signature valid -> Mark as Paid
-        const paymentRecord = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
-        if (!paymentRecord) {
-            return res.status(404).json({ success: false, message: 'Payment Order not found in database' });
-        }
+        const referenceCode = generateReference('ARENA-WD');
 
-        paymentRecord.status = 'approved';
-        paymentRecord.razorpayPaymentId = razorpay_payment_id;
-        await paymentRecord.save();
-
-        // Specific handling actions based on payment type
-        if (paymentRecord.type === 'deposit') {
-            await User.findByIdAndUpdate(paymentRecord.user, { $inc: { walletBalance: paymentRecord.amount } });
-        }
-
-        res.status(200).json({ success: true, message: 'Payment verified successfully' });
-
-    } catch (err) {
-        console.error('Payment Verification Error:', err);
-        res.status(500).json({ success: false, message: err.message });
-    }
-};
-
-/**
- * Webhook handler for async events (Payouts, Transfer settlements)
- */
-exports.razorpayWebhook = async (req, res) => {
-    try {
-        const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-
-        // Webhook verification requires raw body. We assume body parser has made JSON available.
-        // For production Razorpay webhooks, ensure true raw body is captured.
-        const shasum = crypto.createHmac('sha256', secret);
-        shasum.update(JSON.stringify(req.body));
-        const digest = shasum.digest('hex');
-
-        if (digest !== req.headers['x-razorpay-signature']) {
-            return res.status(400).json({ error: 'Invalid signature' });
-        }
-
-        const { event, payload } = req.body;
-
-        if (event === 'payment.captured') {
-            const paymentEntity = payload.payment.entity;
-            const orderId = paymentEntity.order_id;
-
-            const paymentRecord = await Payment.findOne({ razorpayOrderId: orderId });
-
-            if (paymentRecord && paymentRecord.status !== 'approved') {
-                paymentRecord.status = 'approved';
-                paymentRecord.razorpayPaymentId = paymentEntity.id;
-                await paymentRecord.save();
-
-                if (paymentRecord.type === 'deposit') {
-                    await User.findByIdAndUpdate(paymentRecord.user, { $inc: { walletBalance: paymentRecord.amount } });
-                }
-            }
-        }
-
-        // Trigger payouts and transfer settlements could be tracked here
-
-        res.status(200).json({ status: 'ok' });
-    } catch (err) {
-        console.error('Webhook error:', err);
-        res.status(500).json({ error: err.message });
-    }
-};
-
-/**
- * Automates Withdrawals/Payouts via RazorpayX.
- * Fulfills legal mandate to deduct TDS (Tax Deducted at Source) under Section 194BA organically
- * by pushing the net calculated balance strictly through Razorpay escrow.
- */
-exports.processPayout = async (req, res) => {
-    try {
-        const { amount, upiId, remarks } = req.body;
-
-        if (!amount || amount < 100) return res.status(400).json({ success: false, message: 'Minimum withdrawal is Rs 100' });
-        if (!upiId) return res.status(400).json({ success: false, message: 'UPI ID required for payout' });
-
-        const user = await User.findById(req.user.id);
-        if (user.walletBalance < amount) return res.status(400).json({ success: false, message: 'Insufficient balance' });
-
-        // Calculate TDS locally to inform the user, but pass the Gross amount 
-        // to Razorpay configured with Tax parameters allowing Razorpay to deduct it automatically
-        const tdsRate = 0.30;
-        const tdsAmount = amount * tdsRate;
-        const netPayout = amount - tdsAmount;
-
-        // The actual API call to RazorpayX for automated payout
-        // Note: Requires configuring fund accounts & RazorpayX keys in production
-        // const payoutResponse = await razorpayX.payouts.create({
-        //     account_number: process.env.RAZORPAYX_ACCOUNT,
-        //     fund_account_id: "<mapped_user_fund_account>",
-        //     amount: netPayout * 100,
-        //     currency: 'INR',
-        //     mode: 'UPI',
-        //     purpose: 'payout',
-        //     reference_id: req.user.id + Date.now().toString(),
-        //     narration: 'Arena-X Winnings Payout',
-        //     notes: { tds_deducted: tdsAmount, gross: amount }
-        // });
-
-        const p = new Payment({
-            user: user.id,
+        const payment = new Payment({
+            user: req.user.id,
             type: 'withdrawal',
-            amount: amount,
-            upiId: upiId,
-            status: 'pending', // Pending real RazorpayX webhook approval
-            // razorpayPayoutId: payoutResponse.id
+            amount,
+            referenceCode,
+            upiId,
+            status: 'pending'
         });
 
-        user.walletBalance -= amount;
-        await user.save();
-        await p.save();
+        await payment.save({ session });
 
-        res.status(200).json({ success: true, message: 'Payout initiated. TDS withholding applied successfully.' });
+        // Create internal Ledger for the reserved/debited withdrawal
+        const transaction = new WalletTransaction({
+            user: user._id,
+            type: 'debit',
+            amount,
+            reference: referenceCode,
+            description: 'Withdrawal requested (Pending)',
+            balanceBefore: user.walletBalance + amount,
+            balanceAfter: user.walletBalance,
+            status: 'completed'
+        });
+
+        await transaction.save({ session });
+
+        await session.commitTransaction();
+        session.endSession();
+
+        res.status(201).json({ success: true, payment, message: 'Withdrawal request submitted.' });
     } catch (err) {
-        console.error('Payout Execution error:', err);
-        res.status(500).json({ success: false, error: err.message });
+        await session.abortTransaction();
+        session.endSession();
+        console.error('Submit Withdrawal Error:', err);
+        res.status(400).json({ success: false, message: err.message });
+    }
+};
+
+/**
+ * ADMIN: Approves a deposit. Enforces idempotency to prevent double-credits.
+ */
+exports.adminApproveDeposit = async (req, res) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const { paymentId, adminNote } = req.body;
+
+        // Idempotency Lock: We only find it if it is strictly 'pending'
+        const payment = await Payment.findOneAndUpdate(
+            { _id: paymentId, type: 'deposit', status: 'pending' },
+            {
+                $set: {
+                    status: 'approved',
+                    reviewedBy: req.user.id,
+                    reviewedAt: new Date(),
+                    adminNote
+                }
+            },
+            { new: true, session }
+        );
+
+        if (!payment) {
+            throw new Error('Payment not found, or has already been processed.');
+        }
+
+        const user = await User.findById(payment.user).session(session);
+        const oldBalance = user.walletBalance || 0;
+        const newBalance = oldBalance + payment.amount;
+
+        user.walletBalance = newBalance;
+        await user.save({ session });
+
+        // Ledger Entry
+        const transaction = new WalletTransaction({
+            user: user._id,
+            type: 'credit',
+            amount: payment.amount,
+            reference: payment.referenceCode,
+            description: 'Deposit Approved',
+            balanceBefore: oldBalance,
+            balanceAfter: newBalance,
+            status: 'completed'
+        });
+
+        await transaction.save({ session });
+
+        await session.commitTransaction();
+        session.endSession();
+
+        res.status(200).json({ success: true, message: 'Deposit approved and wallet credited exactly once.' });
+    } catch (err) {
+        await session.abortTransaction();
+        session.endSession();
+        res.status(400).json({ success: false, message: err.message });
+    }
+};
+
+/**
+ * ADMIN: Rejects a deposit. No wallet credit is issued.
+ */
+exports.adminRejectDeposit = async (req, res) => {
+    try {
+        const { paymentId, rejectionReason } = req.body;
+
+        const payment = await Payment.findOneAndUpdate(
+            { _id: paymentId, type: 'deposit', status: 'pending' },
+            {
+                $set: {
+                    status: 'rejected',
+                    rejectionReason: rejectionReason || 'Failed verification',
+                    reviewedBy: req.user.id,
+                    reviewedAt: new Date()
+                }
+            },
+            { new: true }
+        );
+
+        if (!payment) return res.status(400).json({ success: false, message: 'Deposit already processed or not found' });
+
+        res.status(200).json({ success: true, message: 'Deposit rejected safely.' });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+/**
+ * ADMIN: Approves (Completes) a Withdrawal after manually transferring UPI funds
+ */
+exports.adminApproveWithdrawal = async (req, res) => {
+    try {
+        const { paymentId, payoutUtr, adminNote } = req.body;
+        if (!payoutUtr) return res.status(400).json({ success: false, message: 'You must supply the real Transfer UTR to mark completed.' });
+
+        const payment = await Payment.findOneAndUpdate(
+            { _id: paymentId, type: 'withdrawal', status: 'pending' },
+            {
+                $set: {
+                    status: 'completed',
+                    payoutUtr,
+                    adminNote,
+                    reviewedBy: req.user.id,
+                    reviewedAt: new Date(),
+                    completedAt: new Date()
+                }
+            },
+            { new: true }
+        );
+
+        if (!payment) return res.status(400).json({ success: false, message: 'Withdrawal already processed or not found' });
+
+        res.status(200).json({ success: true, message: 'Withdrawal officially completed.' });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+/**
+ * ADMIN: Rejects a Withdrawal, Refund reserved funds to the wallet
+ */
+exports.adminRejectWithdrawal = async (req, res) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const { paymentId, rejectionReason } = req.body;
+
+        const payment = await Payment.findOneAndUpdate(
+            { _id: paymentId, type: 'withdrawal', status: 'pending' },
+            {
+                $set: {
+                    status: 'rejected',
+                    rejectionReason: rejectionReason || 'Rejected by Admin',
+                    reviewedBy: req.user.id,
+                    reviewedAt: new Date()
+                }
+            },
+            { new: true, session }
+        );
+
+        if (!payment) throw new Error('Withdrawal already processed');
+
+        // Refund the reserved money safely
+        const user = await User.findById(payment.user).session(session);
+        const oldBalance = user.walletBalance;
+        const newBalance = oldBalance + payment.amount;
+
+        user.walletBalance = newBalance;
+        await user.save({ session });
+
+        const transaction = new WalletTransaction({
+            user: user._id,
+            type: 'credit',
+            amount: payment.amount,
+            reference: payment.referenceCode + '-REFUND',
+            description: 'Withdrawal Rejected - Funds Refunded',
+            balanceBefore: oldBalance,
+            balanceAfter: newBalance,
+            status: 'completed'
+        });
+
+        await transaction.save({ session });
+
+        await session.commitTransaction();
+        session.endSession();
+
+        res.status(200).json({ success: true, message: 'Withdrawal rejected and funds refunded safely to user.' });
+    } catch (err) {
+        await session.abortTransaction();
+        session.endSession();
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+exports.getUserPayments = async (req, res) => {
+    try {
+        const payments = await Payment.find({ user: req.user.id }).sort({ createdAt: -1 });
+        res.status(200).json({ success: true, payments });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+exports.getAdminQueue = async (req, res) => {
+    try {
+        const pending = await Payment.find({ status: 'pending' }).populate('user', 'username email').sort({ createdAt: 1 });
+        res.status(200).json({ success: true, queue: pending });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
     }
 };

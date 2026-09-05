@@ -407,6 +407,14 @@ export const api = {
       apiFetch<any>("/reports", { method: "POST", body: JSON.stringify(data) }),
   },
 
+  payments: {
+    submitDeposit: (data: { amount: number; utr: string; screenshotUrl: string }) =>
+      apiFetch<any>("/payments/deposit", { method: "POST", body: JSON.stringify(data) }),
+    submitWithdrawal: (data: { amount: number; upiId: string }) =>
+      apiFetch<any>("/payments/withdraw", { method: "POST", body: JSON.stringify(data) }),
+    getHistory: () => apiFetch<any[]>("/payments", { method: "GET" })
+  },
+
   admin: {
     getStats: () => apiFetch<any>("/admin/stats", { method: "GET" }),
     getReports: () => apiFetch<any[]>("/admin/reports", { method: "GET" }),
@@ -436,19 +444,26 @@ export const api = {
     deleteTournament: (tournamentId: string) =>
       apiFetch<any>(`/admin/tournaments/${tournamentId}`, { method: "DELETE" }),
     // Payment management
-    getPayments: (status?: string) => {
-      const params = status ? `?status=${status}` : "";
-      return apiFetch<any[]>(`/admin/payments${params}`, { method: "GET" });
-    },
-    approvePayment: (id: string, data?: { screenshot?: string; note?: string }) =>
-      apiFetch<any>(`/admin/payments/${id}/approve`, {
+    getPayments: () => apiFetch<any>(`/payments/queue`, { method: "GET" }),
+    approveDeposit: (id: string, adminNote?: string) =>
+      apiFetch<any>(`/payments/admin/deposit/approve`, {
         method: "POST",
-        body: JSON.stringify(data || {}),
+        body: JSON.stringify({ paymentId: id, adminNote }),
       }),
-    rejectPayment: (id: string, note?: string) =>
-      apiFetch<any>(`/admin/payments/${id}/reject`, {
+    rejectDeposit: (id: string, rejectionReason?: string) =>
+      apiFetch<any>(`/payments/admin/deposit/reject`, {
         method: "POST",
-        body: JSON.stringify({ note }),
+        body: JSON.stringify({ paymentId: id, rejectionReason }),
+      }),
+    approveWithdrawal: (id: string, payoutUtr: string, adminNote?: string) =>
+      apiFetch<any>(`/payments/admin/withdraw/approve`, {
+        method: "POST",
+        body: JSON.stringify({ paymentId: id, payoutUtr, adminNote }),
+      }),
+    rejectWithdrawal: (id: string, rejectionReason?: string) =>
+      apiFetch<any>(`/payments/admin/withdraw/reject`, {
+        method: "POST",
+        body: JSON.stringify({ paymentId: id, rejectionReason }),
       }),
     sendMoney: (userId: string, amount: number, description?: string) =>
       apiFetch<any>("/admin/payments/send-money", {

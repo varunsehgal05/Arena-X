@@ -365,7 +365,7 @@ export default function AdminPage() {
   const handleApprovePayment = async (p: any) => {
     setSelectedPayment(p);
     setApprovalNote("");
-    setApprovalScreenshot("");
+    setApprovalScreenshot(""); // Keep state variable but repurpose for Payout UTR for withdrawals
     setApprovalModalOpen(true);
   };
 
@@ -374,10 +374,15 @@ export default function AdminPage() {
     setIsApproving(true);
     try {
       const type = selectedPayment.type;
-      await api.admin.approvePayment(selectedPayment._id || selectedPayment.id, {
-        screenshot: approvalScreenshot,
-        note: approvalNote
-      });
+      const pid = selectedPayment._id || selectedPayment.id;
+
+      if (type === "deposit") {
+        await api.admin.approveDeposit(pid, approvalNote);
+      } else {
+        if (!approvalScreenshot) throw new Error("Payout UTR is required for withdrawals");
+        await api.admin.approveWithdrawal(pid, approvalScreenshot, approvalNote);
+      }
+
       alert(`${type} approved!`);
       refreshPayments();
       refreshStats();
@@ -392,7 +397,11 @@ export default function AdminPage() {
   const handleRejectPayment = async (id: string, type: string) => {
     const note = prompt(`Reason for rejecting this ${type}:`) || "";
     try {
-      await api.admin.rejectPayment(id, note);
+      if (type === "deposit") {
+        await api.admin.rejectDeposit(id, note);
+      } else {
+        await api.admin.rejectWithdrawal(id, note);
+      }
       alert(`${type} rejected`);
       refreshPayments();
       refreshStats();
@@ -1237,48 +1246,31 @@ export default function AdminPage() {
               Approve {selectedPayment.type.toUpperCase()}
             </h2>
             <p style={{ fontSize: "0.8rem", color: "var(--outline)", marginBottom: 20 }}>
-              Verify details and attach a proof of payment screenshot to send to {selectedPayment.user?.name}.
+              {selectedPayment.type === "deposit"
+                ? "Verify UTR and authorize wallet credit."
+                : "Attach transfer UTR to confirm payout completion."}
             </p>
 
             <div style={{ background: "rgba(0,0,0,0.3)", padding: 14, borderRadius: 8, marginBottom: 20, border: "1px solid rgba(255,255,255,0.05)" }}>
-              <div style={{ fontSize: "0.8rem", marginBottom: 6 }}>Amount: <strong style={{ color: "#4ade80", fontSize: "1rem" }}>{formatINR(selectedPayment.amount)}</strong></div>
-              {selectedPayment.upiWithdrawId && <div style={{ fontSize: "0.8rem", marginBottom: 4 }}>UPI Request: <strong style={{ color: "#fff" }}>{selectedPayment.upiWithdrawId}</strong></div>}
-              {selectedPayment.bankName && <div style={{ fontSize: "0.8rem", marginBottom: 4 }}>Bank: <strong style={{ color: "#fff" }}>{selectedPayment.bankName}</strong></div>}
-              {selectedPayment.accountNumber && <div style={{ fontSize: "0.8rem", marginBottom: 4 }}>Account: <strong style={{ color: "#fff" }}>{selectedPayment.accountNumber}</strong></div>}
+              <div style={{ fontSize: "0.8rem", marginBottom: 6 }}>Amount: <strong style={{ color: selectedPayment.type === "deposit" ? "#4ade80" : "#f87171", fontSize: "1rem" }}>{formatINR(selectedPayment.amount)}</strong></div>
+              {selectedPayment.upiId && <div style={{ fontSize: "0.8rem", marginBottom: 4 }}>Payout UPI Target: <strong style={{ color: "#fff" }}>{selectedPayment.upiId}</strong></div>}
+              {selectedPayment.utr && <div style={{ fontSize: "0.8rem", marginBottom: 4 }}>User UTR: <strong style={{ color: "#fff" }}>{selectedPayment.utr}</strong></div>}
             </div>
 
-            <label style={labelStyle}>Payment Proof Attachment (Required)</label>
-            <div style={{ marginBottom: 16 }}>
-              {approvalScreenshot ? (
-                <div style={{ position: "relative", width: "100%", height: 160, borderRadius: 8, overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)" }}>
-                  <img src={approvalScreenshot} alt="Attachment Proof" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  <button onClick={() => setApprovalScreenshot("")} style={{ position: "absolute", top: 8, right: 8, background: "rgba(0,0,0,0.6)", border: "none", color: "#fff", borderRadius: "50%", padding: 6, cursor: "pointer" }}>
-                    <XCircle size={16} />
-                  </button>
-                </div>
-              ) : (
-                <div style={{ position: "relative", width: "100%", height: 100, border: "2px dashed rgba(255,255,255,0.15)", borderRadius: 8, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "var(--outline)", cursor: "pointer", background: "rgba(0,0,0,0.2)" }}>
-                  <Upload size={20} style={{ marginBottom: 6 }} />
-                  <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-data)" }}>Upload Screenshot</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 8 * 1024 * 1024) {
-                        alert("File too large. Maximum 8MB.");
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onloadend = () => setApprovalScreenshot(reader.result as string);
-                      reader.readAsDataURL(file);
-                    }}
-                    style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }}
-                  />
-                </div>
-              )}
-            </div>
+            {selectedPayment.type === "withdrawal" && (
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>Admin Payout UTR / Ref (Required) *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 319200381665"
+                  className="input-field"
+                  value={approvalScreenshot}
+                  onChange={e => setApprovalScreenshot(e.target.value)}
+                  style={{ width: "100%", marginTop: 8 }}
+                />
+              </div>
+            )}
+
 
             <label style={labelStyle}>Admin Note (Optional)</label>
             <input
