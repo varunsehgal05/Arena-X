@@ -66,6 +66,19 @@ exports.createTournament = async (req, res) => {
       host: req.user.id,
       status: isAdmin ? 'open' : 'pending'
     });
+    if (!isAdmin) {
+      try {
+        const { sendResendEmail } = require('../utils/resend');
+        sendResendEmail({
+          to: process.env.SMTP_USER || 'varunsehgal05@gmail.com',
+          subject: 'URGENT: New Escrow Tournament Verification Pending',
+          html: '<div style="font-family: Arial, sans-serif; padding: 20px; background: #0b0e14; color: #fff;"><h2 style="color: #00f0ff;">New Tournament Escrow Request</h2><p><strong>Tournament:</strong> ' + t.title + '</p><p><strong>Prize Pool:</strong> ₹' + t.prizePool + '</p><p><strong>UTR:</strong> ' + t.paymentUtr + '</p><br/><p>Please log in to your Admin Dashboard to verify the screenshot and approve the tournament.</p></div>'
+        }).catch(err => console.error("Escrow notification failed:", err));
+      } catch (emailErr) {
+        console.error("Soft fail email dispatch", emailErr);
+      }
+    }
+
     res.status(201).json({ success: true, data: t });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

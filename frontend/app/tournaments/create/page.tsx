@@ -130,11 +130,11 @@ export default function CreateTournamentPage() {
     up("map", updated.join(", "));
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (skipEscrowCheck: boolean = false) => {
     setError("");
 
     // Enforce all fields are filled/non-empty
-    if (!form.title.trim()) {
+    if (form.title.trim() === "") {
       setError("Tournament Title is required.");
       return;
     }
@@ -171,10 +171,10 @@ export default function CreateTournamentPage() {
       return;
     }
 
-    // Validate prize pool is more than 500
+    // Validate prize pool is 500 or more
     const prize = Number(form.prizePool);
-    if (isNaN(prize) || prize <= 500) {
-      setError("Prize Pool must be strictly more than ₹500.");
+    if (isNaN(prize) || prize < 500) {
+      setError("Prize Pool must be at least ₹500 INR.");
       return;
     }
 
@@ -186,10 +186,12 @@ export default function CreateTournamentPage() {
     }
 
     try {
-      if (!isSubmitting) {
+      if (!skipEscrowCheck) {
         setShowEscrow(true);
         return;
       }
+
+      setIsSubmitting(true);
 
       await api.tournaments.create({
         title: form.title,
@@ -227,8 +229,7 @@ export default function CreateTournamentPage() {
       return;
     }
     setEscrowError("");
-    setIsSubmitting(true);
-    handleSubmit();
+    handleSubmit(true);
   }
 
   if (submitted) return (
@@ -492,10 +493,10 @@ export default function CreateTournamentPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
               <div>
                 <label className="label-caps" style={labelStyle}>Prize Pool (₹) *</label>
-                <input type="number" value={form.prizePool} onChange={e => up("prizePool", e.target.value)} placeholder="Must be > ₹500" className="input-arena" />
-                {form.prizePool !== "" && !isNaN(Number(form.prizePool)) && Number(form.prizePool) <= 500 && (
+                <input type="number" value={form.prizePool} onChange={e => up("prizePool", e.target.value)} placeholder="Min ₹500" className="input-arena input-field" />
+                {form.prizePool !== "" && !isNaN(Number(form.prizePool)) && Number(form.prizePool) < 500 && (
                   <div style={{ marginTop: 6, fontSize: "0.75rem", color: "#f87171", display: "flex", alignItems: "center", gap: 4, background: "rgba(248,113,113,0.1)", padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(248,113,113,0.3)" }}>
-                    ⚠️ Prize pool must be strictly greater than ₹500 INR.
+                    ⚠️ Prize pool must be at least ₹500 INR.
                   </div>
                 )}
               </div>
@@ -605,13 +606,14 @@ export default function CreateTournamentPage() {
                 type="datetime-local"
                 value={tempStartsAt}
                 onChange={e => setTempStartsAt(e.target.value)}
-                className="input-arena"
+                className="input-arena input-field"
                 style={{
                   colorScheme: "dark",
                   width: "100%",
                   textAlign: "center",
                   fontSize: "1rem",
-                  padding: 12
+                  padding: 12,
+                  color: "#ffffff"
                 }}
               />
             </div>
