@@ -107,6 +107,9 @@ export default function TournamentDetailPage() {
 
       channel.bind("tournament-updated", handleUpdate);
       channel.bind("bracket-updated", handleUpdate);
+      channel.bind("message-received", () => {
+        setChatRevision(r => r + 1);
+      });
 
       // Also subscribe to user's private channel for room code delivery
       let privateChannel: any = null;
@@ -163,6 +166,7 @@ export default function TournamentDetailPage() {
   const [processingStep, setProcessingStep] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [txnId, setTxnId] = useState("");
+  const [chatRevision, setChatRevision] = useState(0);
   const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<any>(null);
   const [showWatchHere, setShowWatchHere] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -621,34 +625,34 @@ export default function TournamentDetailPage() {
     try {
       if (chatChannel === "public") {
         const tid = String(tournament._id || tournament.id);
+        setPublicMessages((prev: any[]) => [...prev, {
+          sender: currentUser?.name || "User",
+          role: currentUser?.role || "player",
+          text: content,
+          time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+          isMine: true
+        }]);
         await api.messages.send({
           tournamentId: tid,
           channel: "tournament",
           content: content,
         });
-        const msgs = await api.messages.getTournamentMessages(tid);
-        const formatted = (msgs || []).map((m: any) => ({
-          sender: m.sender?.name || "User",
-          role: m.sender?.role || "player",
-          text: m.content,
-          time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-        }));
-        setPublicMessages(formatted);
+        setChatRevision(r => r + 1);
       } else {
         if (!hostUserId) return;
+        setPrivateMessages((prev: any[]) => [...prev, {
+          sender: currentUser?.name || "User",
+          role: currentUser?.role || "player",
+          text: content,
+          time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+          isMine: true
+        }]);
         await api.messages.send({
           recipientId: String(hostUserId),
           channel: "dm",
           content: `[${tournament.title}] ${content}`,
         });
-        const msgs = await api.messages.getDm(String(hostUserId));
-        const formatted = (msgs || []).map((m: any) => ({
-          sender: m.sender?.name || "User",
-          role: m.sender?.role || "player",
-          text: m.content,
-          time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-        }));
-        setPrivateMessages(formatted);
+        setChatRevision(r => r + 1);
       }
     } catch (e) {
       alert(e instanceof Error ? e.message : "Failed to send message");
@@ -1340,16 +1344,8 @@ export default function TournamentDetailPage() {
                 </button>
               )}
 
-              <button onClick={() => setChatOpen(true)} className="btn-ghost" style={{ width: "100%", justifyContent: "center", marginBottom: 10 }}>
+              <button onClick={() => setChatOpen(true)} className="btn-ghost" style={{ width: "100%", justifyContent: "center" }}>
                 <MessageSquare size={14} /> Tournament Chat
-              </button>
-
-              <button
-                onClick={() => setShowRecruitModal(true)}
-                className="btn-ghost"
-                style={{ width: "100%", justifyContent: "center", borderColor: "var(--cyan)", color: "var(--cyan)" }}
-              >
-                <Users size={14} /> Recruit Creators
               </button>
             </div>
 
@@ -1547,22 +1543,30 @@ export default function TournamentDetailPage() {
               {/* Chat Message History */}
               <div style={{ flex: 1, overflowY: "auto", padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
                 {(chatChannel === "public" ? publicMessages : privateMessages).map((msg, i) => (
-                  <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "THEYCALLMENOOB" ? "flex-end" : "flex-start" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                      <span style={{
-                        fontSize: "0.7rem",
-                        fontWeight: 600,
-                        color: msg.role === "admin" ? "var(--cyan-glow)" : msg.role === "host" ? "var(--purple-glow)" : "var(--outline)"
-                      }}>
+                  <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: msg.isMine ? "flex-end" : "flex-start" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4, flexDirection: msg.isMine ? "row-reverse" : "row" }}>
+                      <span
+                        onClick={() => setSelectedPlayerProfile({ name: msg.sender, rank: msg.role === 'admin' ? 'System Admin' : msg.role === 'host' ? 'Tournament Host' : 'Player', clan: 'N/A' })}
+                        style={{
+                          fontSize: "0.7rem",
+                          fontWeight: 600,
+                          color: msg.role === "admin" ? "var(--cyan-glow)" : msg.role === "host" ? "var(--purple-glow)" : "var(--outline)",
+                          cursor: "pointer",
+                          textDecoration: "underline transparent",
+                          transition: "text-decoration 0.2s"
+                        }}
+                        onMouseOver={(e) => (e.currentTarget.style.textDecoration = 'underline')}
+                        onMouseOut={(e) => (e.currentTarget.style.textDecoration = 'underline transparent')}
+                      >
                         {msg.sender}
                       </span>
                       <span style={{ fontSize: "0.6rem", color: "var(--outline)", opacity: 0.7 }}>{msg.time}</span>
                     </div>
                     <div style={{
                       padding: "8px 12px",
-                      borderRadius: msg.sender === "THEYCALLMENOOB" ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
-                      background: msg.sender === "THEYCALLMENOOB" ? "rgba(188,19,254,0.15)" : "rgba(255,255,255,0.04)",
-                      border: msg.sender === "THEYCALLMENOOB" ? "1px solid rgba(188,19,254,0.25)" : "1px solid rgba(255,255,255,0.06)",
+                      borderRadius: msg.isMine ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
+                      background: msg.isMine ? "rgba(188,19,254,0.15)" : "rgba(255,255,255,0.04)",
+                      border: msg.isMine ? "1px solid rgba(188,19,254,0.25)" : "1px solid rgba(255,255,255,0.06)",
                       color: "var(--on-surface)",
                       fontSize: "0.825rem",
                       maxWidth: "85%",
