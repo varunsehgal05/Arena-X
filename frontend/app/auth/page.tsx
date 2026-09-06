@@ -34,6 +34,7 @@ export default function AuthPage() {
   // Registration OTP States
   const [requireOtp, setRequireOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const [regForm, setRegForm] = useState({ name: "", username: "", email: "", password: "" });
   const [emailOtpCode, setEmailOtpCode] = useState("");
 
   const handleLogin = async () => {
@@ -155,10 +156,10 @@ export default function AuthPage() {
   const handleRegister = async () => {
     setError("");
     setSuccess("");
-    const name = regNameRef.current?.value?.trim();
-    const username = regUsernameRef.current?.value?.trim();
-    const email = regEmailRef.current?.value?.trim();
-    const password = regPasswordRef.current?.value;
+    const name = regForm.name.trim();
+    const username = regForm.username.trim();
+    const email = regForm.email.trim();
+    const password = regForm.password;
 
     if (!name || !username || !email || !password) {
       setError("Name, username, email, and password are required.");
@@ -310,21 +311,21 @@ export default function AuthPage() {
                   <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>DISPLAY NAME</div>
-                      <input ref={regNameRef} type="text" placeholder="e.g. Shadow" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                      <input value={regForm.name} onChange={e=>setRegForm({...regForm, name: e.target.value})} type="text" placeholder="e.g. Shadow" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>GAMER TAG</div>
-                      <input ref={regUsernameRef} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                      <input value={regForm.username} onChange={e=>setRegForm({...regForm, username: e.target.value})} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                     </div>
                   </div>
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>SECURE EMAIL</div>
-                    <input ref={regEmailRef} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                    <input value={regForm.email} onChange={e=>setRegForm({...regForm, email: e.target.value})} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                   </div>
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>PASSWORD</div>
                     <div style={{ position: "relative" }}>
-                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
+                      <input value={regForm.password} onChange={e=>setRegForm({...regForm, password: e.target.value})} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
                       <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
