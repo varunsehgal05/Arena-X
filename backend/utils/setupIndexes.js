@@ -7,10 +7,12 @@ async function setupIndexes() {
   try {
     const User = mongoose.model('User');
     console.log('🔄 Ensuring unique indexes for User collection...');
-    
+
     // Explicitly rebuild index for User schema fields
     await User.ensureIndexes();
-    console.log('✅ User indexes ensured successfully (email, username, phone, tag)');
+    try { await User.collection.dropIndex('tag_1'); } catch (e) { }
+    try { await User.collection.dropIndex('phone_1'); } catch (e) { }
+    console.log('✅ User indexes ensured successfully (email, username)');
   } catch (err) {
     console.error('❌ Failed to ensure user database indexes:', err.message);
   }
