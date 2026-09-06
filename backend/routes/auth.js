@@ -23,7 +23,7 @@ router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
 router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 router.post('/login', login);
-router.post('/google', googleLogin);
+router.post('/google', async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch(err) { res.status(500).json({success:false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message}) } });
 router.post('/verify-2fa', verify2FA);
 router.post('/logout', protect, logout);
 router.post('/refresh', refreshToken);
