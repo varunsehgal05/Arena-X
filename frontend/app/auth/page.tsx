@@ -269,7 +269,7 @@ export default function AuthPage() {
           {success && <div style={{ background: "rgba(0,229,255,0.1)", border: "1px solid #00E5FF", color: "#00E5FF", padding: "8px 12px", fontSize: "0.65rem", marginBottom: 16 }}>{success}</div>}
 
           {/* Regular Login / Register Views */}
-          {!require2FA && !requireOtp && (
+          <div style={{ display: require2FA || requireOtp ? \'none\' : \'block\' }}>
             <>
               {/* Tabs */}
               <div style={{ display: "flex", borderBottom: "1px solid var(--outline-variant)", marginBottom: 24 }}>
@@ -348,7 +348,7 @@ export default function AuthPage() {
                 <span style={{ fontSize: "1rem" }}>→]</span> SIGN IN WITH GOOGLE
               </button>
             </>
-          )}
+          </div>
 
           {/* 2FA Verification View */}
           {require2FA && (
