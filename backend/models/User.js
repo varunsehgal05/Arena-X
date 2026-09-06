@@ -14,6 +14,11 @@ const userSchema = new mongoose.Schema(
       minlength: 3,
       maxlength: 24,
     },
+    tag: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     email: {
       type: String,
       required: true,
