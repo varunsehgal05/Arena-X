@@ -989,6 +989,10 @@ exports.googleLogin = async (req, res, next) => {
         password: randomPassword,
         isEmailVerified: true
       });
+    } else if (!user.isEmailVerified) {
+      // If user exists but is not verified, Google Auth acts as verified
+      user.isEmailVerified = true;
+      await user.save();
     }
 
     if (user.banned) {
@@ -1016,7 +1020,9 @@ exports.googleLogin = async (req, res, next) => {
         role: user.role,
         avatar: user.avatar,
         walletBalance: user.walletBalance,
-        twoFactorEnabled: user.twoFactorEnabled
+        twoFactorEnabled: user.twoFactorEnabled,
+        isEmailVerified: user.isEmailVerified,
+        isPhoneVerified: user.isPhoneVerified
       }
     });
   } catch (err) {
