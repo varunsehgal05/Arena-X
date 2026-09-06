@@ -80,7 +80,9 @@ export default function AuthPage() {
       const { app } = await import("@/lib/firebase");
       const auth = getAuth(app);
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
+      // Explicitly add scopes to prevent 401 Unauthorized API drops
+      provider.addScope('https://www.googleapis.com/auth/userinfo.email');
+      provider.addScope('https://www.googleapis.com/auth/userinfo.profile');
 
       const result = await signInWithPopup(auth, provider);
       const firebaseUser = result.user;
