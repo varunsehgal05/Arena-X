@@ -8,11 +8,11 @@ const assert = require('assert');
 const Module = require('module');
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function(id) {
+Module.prototype.require = function (id) {
   if (id === 'mongoose') {
     const parentFile = this.filename || '';
     if (!parentFile.includes('mongoose-mock.js')) {
-      return originalRequire.call(this, path.join(__dirname, '../mongoose-mock'));
+      return originalRequire.call(this, path.join(__dirname, 'mongoose-mock'));
     }
   }
   return originalRequire.apply(this, arguments);
@@ -25,8 +25,8 @@ process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://mock';
 process.env.CLIENT_URL = 'http://localhost:3000';
 
-const DB_PATH = path.join(__dirname, '../mock-db.json');
-const DB_BACKUP = path.join(__dirname, '../mock-db.backup.json');
+const DB_PATH = path.join(__dirname, 'mock-db.json');
+const DB_BACKUP = path.join(__dirname, 'mock-db.backup.json');
 const BASE = 'http://localhost:5002/api';
 
 let passed = 0;
@@ -67,7 +67,7 @@ async function waitForHealth(maxMs = 10000) {
     try {
       const res = await fetch(`${BASE}/health`);
       if (res.ok) return;
-    } catch (_) {}
+    } catch (_) { }
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error('Server did not become healthy');
@@ -110,10 +110,10 @@ async function main() {
     creatorToken = creatorUser.token;
 
     adminUser = await registerUser('VarunAdmin');
-    
+
     // Promote VarunAdmin to admin role in DB
     await User.findByIdAndUpdate(adminUser.user.id, { role: 'admin' });
-    
+
     // Log in again to get token with admin claims if applicable
     const { status, json } = await req('POST', '/auth/login', {
       body: {

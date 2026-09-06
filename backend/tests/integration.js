@@ -8,11 +8,11 @@ const assert = require('assert');
 const Module = require('module');
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function(id) {
+Module.prototype.require = function (id) {
   if (id === 'mongoose') {
     const parentFile = this.filename || '';
     if (!parentFile.includes('mongoose-mock.js')) {
-      return originalRequire.call(this, path.join(__dirname, '../mongoose-mock'));
+      return originalRequire.call(this, path.join(__dirname, 'mongoose-mock'));
     }
   }
   return originalRequire.apply(this, arguments);
@@ -25,8 +25,8 @@ process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://mock';
 process.env.CLIENT_URL = 'http://localhost:3000';
 
-const DB_PATH = path.join(__dirname, '../mock-db.json');
-const DB_BACKUP = path.join(__dirname, '../mock-db.backup.json');
+const DB_PATH = path.join(__dirname, 'mock-db.json');
+const DB_BACKUP = path.join(__dirname, 'mock-db.backup.json');
 const BASE = 'http://localhost:5001/api';
 
 const EMPTY_DB = {
@@ -73,7 +73,7 @@ async function waitForHealth(maxMs = 10000) {
     try {
       const res = await fetch(`${BASE}/health`);
       if (res.ok) return;
-    } catch (_) {}
+    } catch (_) { }
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error('Server did not become healthy');
@@ -926,7 +926,7 @@ async function main() {
     });
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.json.violation.warningNumber, 1);
-    
+
     // Warning 2 -> Muted for 24h
     res = await req('POST', '/messages', {
       token: badUser.token,
@@ -1119,7 +1119,7 @@ async function main() {
   await run(nextId() + ' Transactional payment approval & audit', async () => {
     const depositUser = await registerUser('TxDepositUser');
     const { PaymentRequest } = require('../models/index');
-    
+
     // Create pending payment request
     const payment = await PaymentRequest.create({
       user: depositUser.user.id,
@@ -1151,7 +1151,7 @@ async function main() {
   await run(nextId() + ' Transactional payment rejection & audit', async () => {
     const withdrawUser = await registerUser('TxWithdrawUser');
     const { PaymentRequest } = require('../models/index');
-    
+
     // Create pending payment request
     const payment = await PaymentRequest.create({
       user: withdrawUser.user.id,

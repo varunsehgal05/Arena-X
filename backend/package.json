@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon --ignore mock-db.json server.js",
+    "dev": "nodemon --ignore tests/mock-db.json server.js",
     "scrape": "node scraper.js",
     "test": "node tests/integration.js",
     "test:integration": "node tests/integration.js",

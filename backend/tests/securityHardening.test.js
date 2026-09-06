@@ -4,11 +4,11 @@ const assert = require('assert');
 const Module = require('module');
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function(id) {
+Module.prototype.require = function (id) {
   if (id === 'mongoose') {
     const parentFile = this.filename || '';
     if (!parentFile.includes('mongoose-mock.js')) {
-      return originalRequire.call(this, path.join(__dirname, '../mongoose-mock'));
+      return originalRequire.call(this, path.join(__dirname, 'mongoose-mock'));
     }
   }
   return originalRequire.apply(this, arguments);
@@ -21,8 +21,8 @@ process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://mock';
 process.env.CLIENT_URL = 'http://localhost:3000';
 
-const DB_PATH = path.join(__dirname, '../mock-db.json');
-const DB_BACKUP = path.join(__dirname, '../mock-db.backup.json');
+const DB_PATH = path.join(__dirname, 'mock-db.json');
+const DB_BACKUP = path.join(__dirname, 'mock-db.backup.json');
 
 let passed = 0;
 let failed = 0;
@@ -51,7 +51,7 @@ async function waitForHealth(maxMs = 10000) {
     try {
       const res = await fetch(`${BASE}/health`);
       if (res.ok) return;
-    } catch (_) {}
+    } catch (_) { }
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error('Server did not become healthy');
@@ -210,7 +210,7 @@ async function main() {
 
     const deletedClan = await Clan.findById(clan._id);
     assert.strictEqual(deletedClan, null);
-    
+
     const updatedLeader = await User.findById(leader._id);
     assert.strictEqual(updatedLeader.clan, null);
     assert.strictEqual(updatedLeader.role, 'player');
