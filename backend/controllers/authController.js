@@ -79,7 +79,7 @@ exports.sendRegistrationMobileOTP = async (req, res, next) => {
       // Send OTP via hosted otp-service
       const result = await otpService.generateOtp(
         targetEmail,
-        'ARENA X — Registration Verification Code'
+        'ARENA X â Registration Verification Code'
       );
 
       return res.status(200).json({
@@ -146,7 +146,7 @@ exports.sendRegistrationOTP = async (req, res, next) => {
     // Send OTP via hosted otp-service (generates + emails in one call)
     await otpService.generateOtp(
       email.toLowerCase(),
-      'ARENA X — Email Registration Verification Code'
+      'ARENA X â Email Registration Verification Code'
     );
 
     res.status(200).json({
@@ -284,7 +284,7 @@ exports.register = async (req, res, next) => {
       sendEmail(
         user.email,
         'Welcome to ARENA X!',
-        `Hi ${user.name},\n\nWelcome to ARENA X — your ultimate destination for competitive esports and tournaments!\n\nWe are thrilled to have you on board. Prepare to battle, climb the leaderboards, and turn your gaming skills into real rewards.\n\nGood luck,\nThe Arena X Team`
+        `Hi ${user.name},\n\nWelcome to ARENA X â your ultimate destination for competitive esports and tournaments!\n\nWe are thrilled to have you on board. Prepare to battle, climb the leaderboards, and turn your gaming skills into real rewards.\n\nGood luck,\nThe Arena X Team`
       );
     }
     if (user.phone) {
@@ -653,7 +653,7 @@ exports.forgotPassword = async (req, res) => {
           try {
             await otpService.generateOtp(
               user.email,
-              'ARENA X — Password Reset Code (SMS Fallback)',
+              'ARENA X â Password Reset Code (SMS Fallback)',
               resetCode
             );
           } catch (serviceErr) {
@@ -677,7 +677,7 @@ exports.forgotPassword = async (req, res) => {
         }
       }
     } else {
-      // Default to Email — use otp-service for delivery
+      // Default to Email â use otp-service for delivery
       if (!user.email) {
         return res.status(400).json({ success: false, message: 'No email address is registered for this account.' });
       }
@@ -685,7 +685,7 @@ exports.forgotPassword = async (req, res) => {
       try {
         await otpService.generateOtp(
           user.email,
-          'ARENA X — Password Reset Code',
+          'ARENA X â Password Reset Code',
           resetCode
         );
       } catch (serviceErr) {
@@ -818,7 +818,7 @@ exports.sendProfileEmailOTP = async (req, res) => {
     // Send OTP via hosted otp-service
     await otpService.generateOtp(
       email,
-      'ARENA X — Verify Your Email Address'
+      'ARENA X â Verify Your Email Address'
     );
 
     res.status(200).json({
@@ -1025,5 +1025,4 @@ exports.googleLogin = async (req, res, next) => {
 };
 
 
-/ /   F O R C E   D E P L O Y   F I X  
- 
+
