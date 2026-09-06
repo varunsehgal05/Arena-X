@@ -270,7 +270,7 @@ export default function AuthPage() {
           {success && <div style={{ background: "rgba(0,229,255,0.1)", border: "1px solid #00E5FF", color: "#00E5FF", padding: "8px 12px", fontSize: "0.65rem", marginBottom: 16 }}>{success}</div>}
 
           {/* Regular Login / Register Views */}
-          <div style={{ display: require2FA || requireOtp ? \'none\' : \'block\' }}>
+          <div style={{ display: require2FA || requireOtp ? 'none' : 'block' }}>
             <>
               {/* Tabs */}
               <div style={{ display: "flex", borderBottom: "1px solid var(--outline-variant)", marginBottom: 24 }}>
@@ -315,7 +315,7 @@ export default function AuthPage() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>GAMER TAG</div>
-                      <input value={regForm.username} onChange={e=>setRegForm(prev => ({...prev, username: e.target.value})))} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                      <input value={regForm.username} onChange={e=>setRegForm(prev => ({...prev, username: e.target.value}))} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                     </div>
                   </div>
                   <div style={{ marginBottom: 16 }}>
