@@ -1,0 +1,442 @@
+exports.verify2FA = async (req, res) => {
+  try {
+    const { userId, code } = req.body;
+    if (!userId || !code) {
+      return res.status(400).json({ success: false, message: 'User ID and verification code are required' });
+    }
+
+    // Rate limit: 5 OTP verification attempts per 15 minutes per userId
+    const isLimited = await rateLimiter.isLimited(userId.toString(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (!user.twoFactorCode || user.twoFactorCode !== code || user.twoFactorExpire < Date.now()) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+    }
+
+    // Reset attempts and clear 2FA code
+    user.twoFactorCode = undefined;
+    user.twoFactorExpire = undefined;
+    user.loginAttempts = 0;
+    user.lockUntil = undefined;
+    await user.save();
+
+    // Send location alert email
+    if (user.email) {
+      let ip = req.headers['x-forwarded-for'] || req.ip || req.connection.remoteAddress;
+      if (typeof ip === 'string' && ip.includes(',')) ip = ip.split(',')[0].trim();
+
+      let locationString = 'Unknown Location';
+      const geo = geoip.lookup(ip);
+      if (geo && geo.city) locationString = `${geo.city}, ${geo.country}`;
+      else if (geo && geo.country) locationString = geo.country;
+
+      let browserString = 'Unknown Device';
+      const uaString = req.headers['user-agent'];
+      if (uaString) {
+        const parser = new UAParser(uaString);
+        const uaResult = parser.getResult();
+        browserString = `${uaResult.browser.name || 'Unknown'} / ${uaResult.os.name || 'Unknown'}`;
+      }
+
+      sendEmail(
+        user.email,
+        'Security Alert: New Login Detected',
+        `Hello ${user.name},\n\nA new login was detected on your account after 2-Step verification from a new location:\n\nLocation: ${locationString}\nDevice: ${browserString}\nIP Address: ${ip}\n\nIf this was not you, please secure your account.`
+      );
+    }
+
+    const token = signToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id);
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+    res.json({
+      success: true,
+      token,
+      refreshToken,
+      user: {
+        id: user._id,
+        name: user.name,
+        username: user.username,
+        tag: user.tag,
+        role: user.role,
+        avatar: user.avatar,
+        walletBalance: user.walletBalance,
+        twoFactorEnabled: user.twoFactorEnabled
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// GET /api/auth/me
+exports.getMe = async (req, res) => {
+  const user = await User.findById(req.user._id).populate('clan', 'name tag logo members stats maxMembers leader viceLeaders').select('-password');
+  res.json({ success: true, user });
+};
+
+exports.checkSession = async (req, res) => {
+  res.json({ success: true, user: req.user });
+};
+
+// POST /api/auth/forgot-password
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { email: rawEmail, identifier, method = 'email', channel = 'sms' } = req.body; // email can be email or username
+    const email = rawEmail || identifier;
+    if (!email) return res.status(400).json({ success: false, message: 'Please provide your email or username' });
+
+    const isEmailFormat = email.includes('@');
+    const query = isEmailFormat
+      ? { email: email.toLowerCase() }
+      : { username: email.toLowerCase() };
+
+    const user = await User.findOne(query);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No account found with that email or username' });
+    }
+
+    // Generate reset code
+    const resetCode = user.getResetPasswordToken();
+    await user.save({ validateBeforeSave: false });
+
+    const useMobile = method === 'phone' || method === 'sms';
+
+    if (useMobile) {
+      if (!user.phone) {
+        return res.status(400).json({ success: false, message: 'No phone number is registered for this account.' });
+      }
+      try {
+        if (process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+          const { sendVerificationToken } = require('../utils/twilio');
+          await sendVerificationToken(user.phone);
+        } else {
+          // Send OTP to phone via Twilio
+          const { sendTwilioMessage } = require('../utils/twilio');
+          const body = `ARENA X: Your password reset code is ${resetCode}. Valid for 15 minutes.`;
+          await sendTwilioMessage(user.phone, body, false);
+        }
+      } catch (err) {
+        console.warn(`Twilio SMS dispatch failed: ${err.message}. Trying email fallback.`);
+        if (user.email) {
+          try {
+            await otpService.generateOtp(
+              user.email,
+              'ARENA X — Password Reset Code (SMS Fallback)',
+              resetCode
+            );
+          } catch (serviceErr) {
+            sendEmail(
+              user.email,
+              'Password Reset OTP Code (SMS Fallback)',
+              `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
+            );
+          }
+          const maskedEmail = user.email.replace(/(.{2})(.*)(@.*)/, "$1***$3");
+          return res.json({
+            success: true,
+            message: `SMS delivery failed, but code was sent to your registered email: ${maskedEmail}.`,
+            expiresIn: '15 minutes'
+          });
+        } else {
+          return res.status(400).json({
+            success: false,
+            message: `SMS dispatch failed (${err.message}). Since no email is registered, please verify the number in Twilio Console or use Email delivery.`
+          });
+        }
+      }
+    } else {
+      // Default to Email — use otp-service for delivery
+      if (!user.email) {
+        return res.status(400).json({ success: false, message: 'No email address is registered for this account.' });
+      }
+      // Use otp-service to deliver the reset code email
+      try {
+        await otpService.generateOtp(
+          user.email,
+          'ARENA X — Password Reset Code',
+          resetCode
+        );
+      } catch (serviceErr) {
+        // Fallback to internal SMTP
+        sendEmail(
+          user.email,
+          'Password Reset OTP Code',
+          `Your password reset code is ${resetCode}. It is valid for 15 minutes.`
+        );
+      }
+    }
+
+    const isMock = !process.env.TWILIO_VERIFY_SERVICE_SID || process.env.NODE_ENV === 'test' || process.env.MOCK_DB === 'true';
+
+    res.json({
+      success: true,
+      message: `Password reset code sent via ${useMobile ? 'mobile' : 'email'}.`,
+      expiresIn: '15 minutes'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/auth/reset-password
+exports.resetPassword = async (req, res) => {
+  try {
+    const { email: rawEmail, identifier, code, newPassword } = req.body; // email can be email or phone number
+    const email = rawEmail || identifier;
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Provide email/phone, reset code, and new password' });
+    }
+
+    // Rate limit: 5 OTP verification attempts per 15 minutes per email/identifier
+    const isLimited = await rateLimiter.isLimited(email.toLowerCase(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+
+    const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
+
+    const isEmail = email.includes('@');
+    if (!isEmail && process.env.TWILIO_VERIFY_SERVICE_SID && process.env.NODE_ENV !== 'test') {
+      const { checkVerificationToken } = require('../utils/twilio');
+      const matchedUser = await User.findOne({ $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] });
+      if (!matchedUser || !matchedUser.phone) {
+        return res.status(404).json({ success: false, message: 'No account found with that phone number.' });
+      }
+      const isValid = await checkVerificationToken(matchedUser.phone, code);
+      if (!isValid) {
+        return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+      }
+      matchedUser.password = newPassword;
+      matchedUser.resetPasswordToken = undefined;
+      matchedUser.resetPasswordExpire = undefined;
+      await matchedUser.save();
+      const token = signToken(matchedUser._id);
+      return res.json({
+        success: true,
+        message: 'Password reset successful!',
+        token,
+        user: { id: matchedUser._id, name: matchedUser.name, username: matchedUser.username, tag: matchedUser.tag, role: matchedUser.role }
+      });
+    }
+
+    let query;
+    if (isEmail) {
+      query = { email: email.toLowerCase() };
+    } else {
+      const matchedUser = await User.findOne({ $or: [{ phone: { $in: normalizePhone(email) } }, { username: email.toLowerCase() }] });
+      if (matchedUser) {
+        query = { _id: matchedUser._id };
+      } else {
+        query = { phone: { $in: normalizePhone(email) } };
+      }
+    }
+
+    const user = await User.findOne({
+      ...query,
+      resetPasswordToken: hashedCode,
+      resetPasswordExpire: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset code' });
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    user.loginAttempts = 0;
+    user.lockUntil = undefined;
+    await user.save();
+
+    const token = signToken(user._id);
+    res.json({
+      success: true,
+      message: 'Password reset successful!',
+      token,
+      user: { id: user._id, name: user.name, username: user.username, tag: user.tag, role: user.role }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/auth/profile/send-email-otp
+exports.sendProfileEmailOTP = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    const email = (req.body.email || user.email || '').toLowerCase();
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Please provide or configure an email address' });
+    }
+
+    // Update email field if they passed a new one
+    if (req.body.email) {
+      const existing = await User.findOne({ email: req.body.email.toLowerCase(), _id: { $ne: user._id } });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'Email address already registered' });
+      }
+      user.email = req.body.email.toLowerCase();
+      await user.save();
+    }
+
+    // Send OTP via hosted otp-service
+    await otpService.generateOtp(
+      email,
+      'ARENA X — Verify Your Email Address'
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Verification code sent to your email.'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/auth/profile/verify-email-otp
+exports.verifyProfileEmailOTP = async (req, res) => {
+  try {
+    const { code } = req.body;
+    if (!code) {
+      return res.status(400).json({ success: false, message: 'Please provide the verification code' });
+    }
+
+    // Rate limit: 5 OTP verification attempts per 15 minutes per user
+    const isLimited = await rateLimiter.isLimited(req.user.id.toString(), 'otp_verify', 5, 900);
+    if (isLimited) {
+      return res.status(429).json({ success: false, message: 'Too many verification attempts. Please try again later.' });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user.email) {
+      return res.status(400).json({ success: false, message: 'No email address on file to verify' });
+    }
+
+    // Verify via otp-service
+    const isValid = await otpService.verifyOtp(user.email, code.trim());
+    if (!isValid) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerifyCode = undefined;
+    user.emailVerifyExpire = undefined;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Email verified successfully!',
+      user: {
+        id: user._id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        isEmailVerified: user.isEmailVerified
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/auth/logout
+exports.logout = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer')) {
+      return res.status(400).json({ success: false, message: 'No token provided' });
+    }
+    const token = authHeader.split(' ')[1];
+
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.decode(token);
+    const ttl = decoded && decoded.exp ? decoded.exp - Math.floor(Date.now() / 1000) : 604800;
+
+    const tokenBlacklist = require('../utils/tokenBlacklist');
+    await tokenBlacklist.blacklist(token, ttl > 0 ? ttl : 604800);
+
+    res.clearCookie('refreshToken');
+    const cookies = parseCookies(req.headers.cookie);
+    const refreshToken = cookies.refreshToken || req.body.refreshToken;
+    if (refreshToken) {
+      await RefreshToken.findOneAndUpdate({ token: refreshToken }, { isRevoked: true });
+    }
+
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/auth/refresh
+exports.refreshToken = async (req, res, next) => {
+  try {
+    const cookies = parseCookies(req.headers.cookie);
+    const token = cookies.refreshToken || req.body.refreshToken;
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Refresh token is required' });
+    }
+
+    const refreshTokenDoc = await RefreshToken.findOne({ token });
+    if (!refreshTokenDoc) {
+      return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    }
+
+    // Reuse detection
+    if (refreshTokenDoc.isRevoked) {
+      await RefreshToken.deleteMany({ user: refreshTokenDoc.user });
+      res.clearCookie('refreshToken');
+      return res.status(401).json({ success: false, message: 'Security Alert: Refresh token reuse detected. All sessions invalidated.' });
+    }
+
+    if (new Date() > refreshTokenDoc.expiresAt) {
+      return res.status(401).json({ success: false, message: 'Expired refresh token' });
+    }
+
+    const accessToken = signToken(refreshTokenDoc.user);
+    const newRefreshToken = crypto.randomBytes(40).toString('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    refreshTokenDoc.isRevoked = true;
+    refreshTokenDoc.replacedBy = newRefreshToken;
+    await refreshTokenDoc.save();
+
+    await RefreshToken.create({
+      token: newRefreshToken,
+      user: refreshTokenDoc.user,
+      expiresAt
+    });
+
+    res.cookie('refreshToken', newRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({
+      success: true,
+      token: accessToken,
+      refreshToken: newRefreshToken
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/auth/google
