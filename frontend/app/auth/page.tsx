@@ -235,8 +235,8 @@ export default function AuthPage() {
 
         {/* Center Logo Area */}
         <div style={{ textAlign: "center", zIndex: 10 }}>
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }}>
-            <img src="/logo.png" alt="ARENAX" style={{ height: 120, objectFit: "contain", marginBottom: 16, mixBlendMode: "screen", filter: "brightness(1.2)" }} />
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <img src="/logo.png" alt="ARENAX" style={{ height: 120, objectFit: "contain", display: "block", marginBottom: 16, mixBlendMode: "screen", filter: "brightness(1.2)" }} />
             <div style={{ fontFamily: "var(--font-headline)", fontSize: "3.5rem", fontWeight: 900, color: "var(--accent-white)", letterSpacing: "-0.02em", lineHeight: 1 }}>ARENAX</div>
             <div style={{ color: "#FF5500", fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.2em", marginTop: 8 }}>TACTICAL COMMAND PROTOCOL</div>
           </motion.div>
@@ -294,7 +294,7 @@ export default function AuthPage() {
                       <Link href="/auth/forgot-password" style={{ color: "var(--on-surface-variant)", fontSize: "0.55rem", textDecoration: "none" }}>FORGOT?</Link>
                     </div>
                     <div style={{ position: "relative" }}>
-                      <input ref={loginPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleLogin()} />
+                      <input ref={loginPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleLogin()} />
                       <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -321,9 +321,9 @@ export default function AuthPage() {
                     <input ref={regEmailRef} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                   </div>
                   <div style={{ marginBottom: 24 }}>
-                    <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>ACCESS CODE</div>
+                    <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>PASSWORD</div>
                     <div style={{ position: "relative" }}>
-                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter access code" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
+                      <input ref={regPasswordRef} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
                       <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -344,7 +344,7 @@ export default function AuthPage() {
 
               {/* Google Login */}
               <button onClick={handleGoogleLogin} disabled={loading} style={{ width: "100%", background: "transparent", border: "1px solid var(--accent-white)", color: "var(--accent-white)", padding: "14px 0", fontSize: "0.8rem", fontWeight: 800, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                <span style={{ fontSize: "1rem" }}>→]</span> EXTERNAL AUTHORIZATION
+                <span style={{ fontSize: "1rem" }}>→]</span> SIGN IN WITH GOOGLE
               </button>
             </>
           )}
