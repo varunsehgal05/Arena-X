@@ -12,6 +12,7 @@ exports.getTournaments = async (req, res) => {
     if (status) query.status = status;
     if (mode) query.mode = mode;
     if (region) query.region = region;
+    if (req.query.host) query.host = req.query.host;
 
     let tournaments = await Tournament.find(query)
       .select('-roomId -roomPassword')
