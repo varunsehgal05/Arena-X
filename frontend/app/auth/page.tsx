@@ -80,9 +80,6 @@ export default function AuthPage() {
       const { app } = await import("@/lib/firebase");
       const auth = getAuth(app);
       const provider = new GoogleAuthProvider();
-      // Explicitly add scopes to prevent 401 Unauthorized API drops
-      provider.addScope('https://www.googleapis.com/auth/userinfo.email');
-      provider.addScope('https://www.googleapis.com/auth/userinfo.profile');
 
       const result = await signInWithPopup(auth, provider);
       const firebaseUser = result.user;
@@ -117,6 +114,8 @@ export default function AuthPage() {
         setError("");
       } else if (err?.code === "auth/cancelled-popup-request") {
         // Duplicate popup request, ignore
+      } else if (err?.code === "auth/invalid-credential" || (err?.message && err.message.includes('auth/invalid-credential'))) {
+        setError("Google Cloud Identity mapping failed. Please register and login using Email/Password.");
       } else {
         const msg = err?.message || "Google Sign-In failed. Please try again.";
         setError(msg);
