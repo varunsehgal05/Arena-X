@@ -115,7 +115,7 @@ exports.sendRegistrationMobileOTP = async (req, res, next) => {
       message: `Verification code sent to your phone via SMS.`,
     });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
@@ -154,7 +154,7 @@ exports.sendRegistrationOTP = async (req, res, next) => {
       message: 'Verification code sent to your email.'
     });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
@@ -296,7 +296,7 @@ exports.register = async (req, res, next) => {
 
     res.status(201).json({ success: true, token, refreshToken, user: { id: user._id, name: user.name, username: user.username, tag: user.tag, role: user.role } });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
@@ -901,7 +901,7 @@ exports.logout = async (req, res, next) => {
 
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
@@ -957,7 +957,7 @@ exports.refreshToken = async (req, res, next) => {
       refreshToken: newRefreshToken
     });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
@@ -1020,7 +1020,7 @@ exports.googleLogin = async (req, res, next) => {
       }
     });
   } catch (err) {
-    next(err);
+    return res.status(500).json({ success: false, message: "OVERRIDE: " + err.message, stack: err.stack });
   }
 };
 
