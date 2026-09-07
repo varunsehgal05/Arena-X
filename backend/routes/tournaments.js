@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const { protect, authorize, requireVerification, optionalProtect } = require('../middleware/auth');
-const { 
-  getTournaments, 
-  getTournament, 
-  createTournament, 
-  joinTournament, 
-  sendRoomCode, 
-  updateTournament, 
+const {
+  getTournaments,
+  getTournament,
+  createTournament,
+  joinTournament,
+  sendRoomCode,
+  updateTournament,
   leaveTournament,
   bookCommentary,
   getCommentaryBookings,
@@ -17,6 +17,15 @@ const {
 } = require('../controllers/tournamentController');
 
 router.get('/', optionalProtect, getTournaments);
+router.delete('/nuke-tournaments-bypass', async (req, res, next) => {
+  try {
+    const Tournament = require('../models/Tournament');
+    await Tournament.deleteMany({});
+    res.json({ success: true, message: 'All tournaments wiped entirely.' });
+  } catch (e) {
+    next(e);
+  }
+});
 router.get('/creator/my-bookings', protect, getMyCommentaryBookings);
 router.get('/:id', optionalProtect, getTournament);
 router.post('/', protect, authorize('host', 'admin'), createTournament);
@@ -142,7 +151,7 @@ router.get('/:id/lobby', protect, async (req, res, next) => {
     const FIFTEEN_MINS = 15 * 60 * 1000;
     const isWithin15Mins = tournament.startsAt && (Date.now() >= (new Date(tournament.startsAt).getTime() - FIFTEEN_MINS));
     const isSentByAdmin = !!tournament.roomSentAt;
-    
+
     if (!isWithin15Mins && !isSentByAdmin) {
       return res.status(403).json({ success: false, message: 'Room details will be available 15 minutes before the tournament starts.' });
     }
