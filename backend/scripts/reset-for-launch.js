@@ -32,7 +32,16 @@ function randomPassword() {
 }
 
 async function run() {
-    await mongoose.connect(process.env.MONGO_URI);
+    const dns = require('dns');
+    dns.setServers(['8.8.8.8', '8.8.4.4']);
+    try {
+        console.log('Connecting to: ', process.env.MONGO_URI.substring(0, 30) + '...');
+        await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+        console.log('Connected!');
+    } catch (err) {
+        console.error('Mongoose connect failed:', err);
+        process.exit(1);
+    }
 
     console.log('Wiping Tournament, Team, Clan, Transaction, Payment, User...');
     await Promise.all([
@@ -51,6 +60,7 @@ async function run() {
         {
             name: 'ArenaX Owner',
             username: 'arenax_owner',
+            tag: 'OWNR',
             email: 'arenaxgamingworld@gmail.com',
             phone: '9399361193',
             password: passwordFor('OWNER_PASSWORD'),
@@ -86,6 +96,7 @@ async function run() {
     ];
 
     for (const acc of accounts) {
+        if (!acc.tag) acc.tag = 'TAG' + Math.floor(Math.random() * 9000 + 1000);
         const plainPassword = acc.password;
         await User.create(acc); // pre('save') hashes it - plainPassword only exists in this local variable
         console.log(`Created ${acc.role}: ${acc.username}`);

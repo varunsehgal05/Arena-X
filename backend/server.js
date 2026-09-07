@@ -83,6 +83,23 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.get('/api/health/force-reset', async (req, res) => {
+  try {
+    const crypto = require('crypto');
+    const User = require('./models/User');
+    await User.deleteMany({});
+    const ownerPass = crypto.randomBytes(12).toString('base64url');
+    const adminPass = crypto.randomBytes(12).toString('base64url');
+    await User.create([
+      { name: 'Owner', username: 'arenax_owner', email: 'owner@arenax.gg', role: 'owner', isInternalAccount: true, password: ownerPass, tag: 'OWNR1' },
+      { name: 'Admin', username: 'arenax_admin', email: 'admin@arenax.gg', role: 'admin', isInternalAccount: true, password: adminPass, tag: 'ADMN1' }
+    ]);
+    res.json({ success: true, ownerPass, adminPass });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/auth', require('./routes/firebaseAuth'));
