@@ -39,10 +39,10 @@ export default function MessagesPage() {
   useEffect(() => {
     api.auth.getProfile().then(res => {
       setCurrentUser(res?.user ?? res);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
-  const isVerified = currentUser 
+  const isVerified = currentUser
     ? (currentUser.isEmailVerified)
     : (me?.isEmailVerified);
 
@@ -243,7 +243,7 @@ export default function MessagesPage() {
     try {
       const data = await api.messages.getChannels();
       setPartners(Array.isArray(data) ? data : []);
-    } catch {}
+    } catch { }
     setPartnersLoading(false);
   }, []);
 
@@ -252,7 +252,7 @@ export default function MessagesPage() {
     try {
       const data = await api.groups.getAll();
       setGroups(Array.isArray(data) ? data : []);
-    } catch {}
+    } catch { }
     setGroupsLoading(false);
   }, []);
 
@@ -260,13 +260,13 @@ export default function MessagesPage() {
   useEffect(() => {
     fetchPartners();
     fetchGroups();
-    
+
     if (currentUser?.isCreator) {
       api.creatorOffers.getAll().then(res => {
         if (res && res.success) {
           setOffers([...res.incoming, ...res.outgoing]);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [fetchPartners, fetchGroups, currentUser?.isCreator]);
 
@@ -296,7 +296,7 @@ export default function MessagesPage() {
       );
       setActivePartner((prev: any) => prev?._id === partnerId ? { ...prev, isAccepted: true, isRequest: false, isIgnored: false } : prev);
       fetchPartners();
-    } catch {}
+    } catch { }
   };
 
   const handleHideChat = async (partnerId: string) => {
@@ -307,7 +307,7 @@ export default function MessagesPage() {
       );
       setActivePartner(null);
       fetchPartners();
-    } catch {}
+    } catch { }
   };
 
   const handleBlockUser = async (partnerId: string) => {
@@ -318,7 +318,7 @@ export default function MessagesPage() {
       );
       setActivePartner((prev: any) => prev?._id === partnerId ? { ...prev, isBlocked: data.isBlocked } : prev);
       fetchPartners();
-    } catch {}
+    } catch { }
   };
 
   const handleDeleteConversation = async (partnerId: string) => {
@@ -329,7 +329,7 @@ export default function MessagesPage() {
       setMessages([]);
       setActivePartner(null);
       fetchPartners();
-    } catch {}
+    } catch { }
   };
 
   // ─── Group Handlers ───────────────────────────────────────────────────────
@@ -406,7 +406,7 @@ export default function MessagesPage() {
 
     // Mark as read in the database if accepted
     if (activePartner.isAccepted) {
-      api.messages.read(activePartner._id).catch(() => {});
+      api.messages.read(activePartner._id).catch(() => { });
     }
 
     return () => {
@@ -574,7 +574,7 @@ export default function MessagesPage() {
               return next;
             });
             if (activePartner.isAccepted) {
-              api.messages.read(activePartner._id).catch(() => {});
+              api.messages.read(activePartner._id).catch(() => { });
             }
           } else {
             patchCacheWithIncomingMessage(newMsg, myId, activePartner ? `dm:${activePartner._id}` : null);
@@ -747,7 +747,7 @@ export default function MessagesPage() {
       await api.messages.acceptDmCall(callPartner._id, callId);
       setCallState("active");
       if (activePartner && activePartner._id === callPartner._id) {
-        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => { });
       }
     } catch (err: any) {
       alert(err.message || "Failed to accept call");
@@ -762,7 +762,7 @@ export default function MessagesPage() {
       setCallId(null);
       setCallPartner(null);
       if (activePartner && activePartner._id === callPartner._id) {
-        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => { });
       }
     } catch (err: any) {
       alert(err.message || "Failed to decline call");
@@ -777,7 +777,7 @@ export default function MessagesPage() {
       setCallId(null);
       setCallPartner(null);
       if (activePartner && activePartner._id === callPartner._id) {
-        api.messages.getDm(activePartner._id).then(setMessages).catch(() => {});
+        api.messages.getDm(activePartner._id).then(setMessages).catch(() => { });
       }
     } catch (err: any) {
       alert(err.message || "Failed to end call");
@@ -1043,7 +1043,7 @@ export default function MessagesPage() {
       try {
         const data = await api.users.search(searchQuery, 10);
         setSearchResults((Array.isArray(data) ? data : []).filter((u: any) => u._id !== myId));
-      } catch {}
+      } catch { }
       setSearchLoading(false);
     }, 300);
     return () => clearTimeout(t);
@@ -1056,7 +1056,7 @@ export default function MessagesPage() {
       try {
         const data = await api.users.search(addUserSearchQuery, 10);
         setAddUserSearchResults((Array.isArray(data) ? data : []).filter((u: any) => u._id !== myId));
-      } catch {}
+      } catch { }
       setAddUserSearchLoading(false);
     }, 300);
     return () => clearTimeout(t);
@@ -1566,46 +1566,54 @@ export default function MessagesPage() {
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column" }}>
-                  {[
-                    { id: "general", name: "All Games", icon: "🌐", active: true },
-                    { id: "codm", name: "CODM", icon: "🎯", active: true },
-                    { id: "freefire", name: "Free Fire", icon: "🔥", active: false },
-                    { id: "bgmi", name: "BGMI", icon: "🪖", active: false },
-                    { id: "valorant", name: "Valorant", icon: "⚔️", active: false },
-                    { id: "pubgm", name: "PUBG Mobile", icon: "🎖️", active: false },
-                    { id: "apexm", name: "Apex Mobile", icon: "🦅", active: false }
-                  ].map(slot => {
-                    const isActive = activeGlobalSlot === slot.id;
-                    return (
-                      <motion.div
-                        key={slot.id}
-                        whileHover={{ background: slot.active ? "rgba(255,255,255,0.05)" : "transparent" }}
-                        onClick={() => {
-                          if (!slot.active) return;
-                          setActiveGlobalSlot(slot.id);
-                        }}
-                        style={{
-                          padding: "12px 14px", display: "flex", gap: 10, alignItems: "center",
-                          cursor: slot.active ? "pointer" : "default",
-                          opacity: slot.active ? 1 : 0.4,
-                          background: isActive ? "rgba(255,255,255,0.08)" : "transparent",
-                          borderLeft: isActive ? "2px solid #3b82f6" : "2px solid transparent",
-                        }}
-                      >
-                        <span style={{ fontSize: "1.2rem" }}>{slot.icon}</span>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2" }}>
-                            {slot.name}
+                  {(() => {
+                    const role = currentUser?.role || me?.role;
+                    const isStaff = ['owner', 'admin', 'sub_admin'].includes(role);
+                    const isCreator = currentUser?.isCreator || isStaff;
+
+                    return [
+                      { id: "general", name: "All Games", icon: "🌐", active: true },
+                      ...(isStaff ? [{ id: "staff", name: "Staff Center", icon: "🛡️", active: true }] : []),
+                      ...(isCreator ? [{ id: "creators", name: "Creators Lounge", icon: "🎥", active: true }] : []),
+                      { id: "codm", name: "CODM", icon: "🎯", active: true },
+                      { id: "freefire", name: "Free Fire", icon: "🔥", active: false },
+                      { id: "bgmi", name: "BGMI", icon: "🪖", active: false },
+                      { id: "valorant", name: "Valorant", icon: "⚔️", active: false },
+                      { id: "pubgm", name: "PUBG Mobile", icon: "🎖️", active: false },
+                      { id: "apexm", name: "Apex Mobile", icon: "🦅", active: false }
+                    ].map(slot => {
+                      const isActive = activeGlobalSlot === slot.id;
+                      return (
+                        <motion.div
+                          key={slot.id}
+                          whileHover={{ background: slot.active ? "rgba(255,255,255,0.05)" : "transparent" }}
+                          onClick={() => {
+                            if (!slot.active) return;
+                            setActiveGlobalSlot(slot.id);
+                          }}
+                          style={{
+                            padding: "12px 14px", display: "flex", gap: 10, alignItems: "center",
+                            cursor: slot.active ? "pointer" : "default",
+                            opacity: slot.active ? 1 : 0.4,
+                            background: isActive ? "rgba(255,255,255,0.08)" : "transparent",
+                            borderLeft: isActive ? "2px solid #3b82f6" : "2px solid transparent",
+                          }}
+                        >
+                          <span style={{ fontSize: "1.2rem" }}>{slot.icon}</span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: "0.85rem", color: "#e2e2e2" }}>
+                              {slot.name}
+                            </div>
+                            {!slot.active && (
+                              <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
+                                Coming Soon
+                              </span>
+                            )}
                           </div>
-                          {!slot.active && (
-                            <span style={{ fontSize: "0.6rem", color: "var(--outline)", fontFamily: "var(--font-data)" }}>
-                              Coming Soon
-                            </span>
-                          )}
-                        </div>
-                      </motion.div>
-                    );
-                  })}
+                        </motion.div>
+                      );
+                    })
+                  })()}
                 </div>
               )}
             </div>
@@ -1658,7 +1666,7 @@ export default function MessagesPage() {
                       >
                         <MoreVertical size={18} color="var(--outline)" />
                       </button>
-                      
+
                       {optionsOpen && (
                         <>
                           <div
@@ -2146,17 +2154,17 @@ export default function MessagesPage() {
         <AnimatePresence>
           {safetyWarning?.show && (
             <>
-              <motion.div 
-                initial={{ opacity: 0 }} 
-                animate={{ opacity: 1 }} 
-                exit={{ opacity: 0 }} 
-                onClick={() => setSafetyWarning(null)} 
-                style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 300, backdropFilter: "blur(4px)" }} 
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setSafetyWarning(null)}
+                style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 300, backdropFilter: "blur(4px)" }}
               />
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-                animate={{ opacity: 1, scale: 1, y: 0 }} 
-                exit={{ opacity: 0, scale: 0.9, y: 20 }} 
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
                 style={{
                   position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
                   width: 420, background: "#1c0a1a", border: "2px solid #ef4444",
@@ -2171,7 +2179,7 @@ export default function MessagesPage() {
                   {safetyWarning.isBanned ? "ACCOUNT BANNED" : "SAFETY VIOLATION WARNING"}
                 </h3>
                 <p style={{ color: "#ef4444", fontSize: "0.85rem", fontWeight: 700, margin: "0 0 16px" }}>
-                  {safetyWarning.isBanned 
+                  {safetyWarning.isBanned
                     ? `3 strikes reached. Your account has been suspended.`
                     : `STRIKE ${safetyWarning.warningNumber} OF 3`
                   }
@@ -2181,15 +2189,15 @@ export default function MessagesPage() {
                     {safetyWarning.message}
                   </p>
                 </div>
-                <button 
+                <button
                   onClick={() => {
                     setSafetyWarning(null);
                     if (safetyWarning.isBanned) {
                       localStorage.clear();
                       window.location.href = "/auth/login";
                     }
-                  }} 
-                  className="btn-primary btn-sm" 
+                  }}
+                  className="btn-primary btn-sm"
                   style={{ background: "#ef4444", color: "#fff", border: "none", width: "100%" }}
                 >
                   {safetyWarning.isBanned ? "Exit to Login" : "I Understand"}
@@ -2225,10 +2233,10 @@ export default function MessagesPage() {
                   y: callState === "incoming" ? 0 : "-50%",
                   boxShadow: callState === "incoming" || callState === "calling"
                     ? [
-                        "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)",
-                        "0 15px 40px rgba(0,0,0,0.6), 0 0 25px rgba(188, 19, 254, 0.5)",
-                        "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)"
-                      ]
+                      "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)",
+                      "0 15px 40px rgba(0,0,0,0.6), 0 0 25px rgba(188, 19, 254, 0.5)",
+                      "0 15px 40px rgba(0,0,0,0.6), 0 0 10px rgba(188, 19, 254, 0.2)"
+                    ]
                     : "0 25px 60px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.1)"
                 }}
                 exit={{ opacity: 0, scale: 0.9, y: callState === "incoming" ? -100 : "-35%" }}

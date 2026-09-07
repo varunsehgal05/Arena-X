@@ -25,7 +25,9 @@ import {
   AlertTriangle,
   FileText,
   Tv,
-  Upload
+  Upload,
+  Settings,
+  Key
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
@@ -163,7 +165,7 @@ export default function AdminPage() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<"overview" | "requests" | "users" | "content" | "audit">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "settings" | "requests" | "users" | "content" | "audit">("overview");
   const [contentSubTab, setContentSubTab] = useState<"posts" | "clips">("posts");
 
   const [userQuery, setUserQuery] = useState("");
@@ -530,7 +532,8 @@ export default function AdminPage() {
               { id: "requests", label: "Requests & Payments", icon: CreditCard },
               { id: "users", label: "Users & Violations", icon: Users },
               { id: "content", label: "Content Moderation", icon: FileText },
-              { id: "audit", label: "Audit Logs", icon: FileText }
+              { id: "audit", label: "Audit Logs", icon: FileText },
+              ...(currentUser?.role === "owner" ? [{ id: "settings", label: "Owner Settings", icon: Settings }] : [])
             ] as const;
             const filtered = currentUser?.role === "sub_admin"
               ? items.filter(item => item.id !== "requests")

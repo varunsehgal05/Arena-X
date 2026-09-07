@@ -109,6 +109,7 @@ async function run() {
         for (const [key, val] of Object.entries(generated)) {
             console.log(`  ${key}: ${val}`);
         }
+        require('fs').writeFileSync('creds.json', JSON.stringify(generated, null, 2));
         console.log('');
     }
 
