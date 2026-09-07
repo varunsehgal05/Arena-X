@@ -140,217 +140,217 @@ export default function WalletPage() {
     const reader = new FileReader();
     reader.onload = () => setScreenshot(reader.result as string);
     reader.readAsDataURL(file);
-    // DEPOSIT FLOW DISABLED - Economy is withdrawal only
+  };
 
-    // WITHDRAW FLOW
-    const handleWithdrawStep1 = () => {
-      const val = Number(amount);
-      if (!val || val < 50) { setActionError("Minimum withdrawal is ₹50"); return; }
-      if (val > balance) { setActionError("Insufficient balance"); return; }
-      setActionError(""); setStep(2);
-    };
+  // WITHDRAW FLOW
+  const handleWithdrawStep1 = () => {
+    const val = Number(amount);
+    if (!val || val < 50) { setActionError("Minimum withdrawal is ₹50"); return; }
+    if (val > balance) { setActionError("Insufficient balance"); return; }
+    setActionError(""); setStep(2);
+  };
 
-    const handleWithdrawStep2 = async () => {
-      if (!withdrawUpi && (!bankName || !accountNumber || !ifscCode || !accountHolder)) {
-        setActionError("Enter bank details or UPI ID"); return;
+  const handleWithdrawStep2 = async () => {
+    if (!withdrawUpi && (!bankName || !accountNumber || !ifscCode || !accountHolder)) {
+      setActionError("Enter bank details or UPI ID"); return;
+    }
+    // Validate UPI ID format
+    if (withdrawUpi) {
+      const upiRegex = /^[a-zA-Z0-9.\-_]+@[a-zA-Z]{2,}$/;
+      if (!upiRegex.test(withdrawUpi)) {
+        setActionError("Invalid UPI ID format. Use format like: yourname@upi, yourname@paytm"); return;
       }
-      // Validate UPI ID format
-      if (withdrawUpi) {
-        const upiRegex = /^[a-zA-Z0-9.\-_]+@[a-zA-Z]{2,}$/;
-        if (!upiRegex.test(withdrawUpi)) {
-          setActionError("Invalid UPI ID format. Use format like: yourname@upi, yourname@paytm"); return;
-        }
-      }
-      setSubmitting(true); setActionError("");
-      try {
-        await api.wallet.withdraw({ amount: Number(amount), bankName, accountNumber, ifscCode, accountHolder, upiId: withdrawUpi });
-        setStep(3);
-        refresh();
-        const profile = await api.auth.getProfile();
-        localStorage.setItem("user", JSON.stringify(profile));
-      } catch (e: any) { setActionError(e.message || "Failed"); }
-      finally { setSubmitting(false); }
-    };
+    }
+    setSubmitting(true); setActionError("");
+    try {
+      await api.wallet.withdraw({ amount: Number(amount), bankName, accountNumber, ifscCode, accountHolder, upiId: withdrawUpi });
+      setStep(3);
+      refresh();
+      const profile = await api.auth.getProfile();
+      localStorage.setItem("user", JSON.stringify(profile));
+    } catch (e: any) { setActionError(e.message || "Failed"); }
+    finally { setSubmitting(false); }
+  };
 
-    const inputStyle: React.CSSProperties = { width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "11px 14px", color: "#e2e2e2", fontSize: "0.875rem", fontFamily: "var(--font-data)" };
-    const labelStyle: React.CSSProperties = { display: "block", color: "var(--outline)", marginBottom: 6, fontFamily: "var(--font-data)", fontSize: "0.65rem", letterSpacing: "0.08em" };
+  const inputStyle: React.CSSProperties = { width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "11px 14px", color: "#e2e2e2", fontSize: "0.875rem", fontFamily: "var(--font-data)" };
+  const labelStyle: React.CSSProperties = { display: "block", color: "var(--outline)", marginBottom: 6, fontFamily: "var(--font-data)", fontSize: "0.65rem", letterSpacing: "0.08em" };
 
-    return (
-      <AppLayout>
-        <div style={{ maxWidth: 820 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-              <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Wallet</h1>
-            </motion.div>
+  return (
+    <AppLayout>
+      <div style={{ maxWidth: 820 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+            <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.8rem" }}>Wallet</h1>
+          </motion.div>
 
-            <div style={{ display: "flex", gap: 8, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 10, border: "1px solid rgba(255,255,255,0.05)" }}>
-              <button
-                onClick={() => setActiveView("overview")}
-                style={{
-                  padding: "8px 16px", background: activeView === "overview" ? "rgba(255,255,255,0.1)" : "transparent",
-                  border: "none", borderRadius: 6, color: activeView === "overview" ? "#fff" : "var(--outline)",
-                  fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
-                }}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setActiveView("offers")}
-                style={{
-                  padding: "8px 16px", background: activeView === "offers" ? "rgba(0,238,252,0.1)" : "transparent",
-                  border: "none", borderRadius: 6, color: activeView === "offers" ? "var(--cyan-glow)" : "var(--outline)",
-                  fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
-                }}
-              >
-                Paid Offers
-              </button>
-            </div>
+          <div style={{ display: "flex", gap: 8, background: "rgba(255,255,255,0.02)", padding: 4, borderRadius: 10, border: "1px solid rgba(255,255,255,0.05)" }}>
+            <button
+              onClick={() => setActiveView("overview")}
+              style={{
+                padding: "8px 16px", background: activeView === "overview" ? "rgba(255,255,255,0.1)" : "transparent",
+                border: "none", borderRadius: 6, color: activeView === "overview" ? "#fff" : "var(--outline)",
+                fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
+              }}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveView("offers")}
+              style={{
+                padding: "8px 16px", background: activeView === "offers" ? "rgba(0,238,252,0.1)" : "transparent",
+                border: "none", borderRadius: 6, color: activeView === "offers" ? "var(--cyan-glow)" : "var(--outline)",
+                fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.2s"
+              }}
+            >
+              Paid Offers
+            </button>
           </div>
-
-          {activeView === "overview" ? (
-            <>
-              <WalletCard
-                balance={balance}
-                balanceHistory={balanceHistory}
-                onDepositClick={() => {
-                  alert("Deposits are permanently disabled. You can only withdraw your tournament winnings.");
-                }}
-                onWithdrawClick={() => {
-                  if (balance <= 0) {
-                    alert("You must have money in your wallet to request a withdrawal.");
-                    return;
-                  }
-                  resetModal();
-                  setModal("withdraw");
-                }}
-              />
-
-              {/* Stats */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 28 }}>
-                {[
-                  { label: "Total Earned", value: formatINR(totalEarned), icon: ArrowDown, color: "#4ade80" },
-                  { label: "Total Spent", value: formatINR(totalSpent), icon: ArrowUp, color: "#f87171" },
-                  { label: "Pending Requests", value: String(pendingCount), icon: Clock, color: "#fbbf24" },
-                ].map((s, i) => (
-                  <motion.div key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 + 0.2 }} whileHover={{ y: -3 }} className="glass" style={{ padding: 18 }}>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-                      <s.icon size={14} color={s.color} />
-                      <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em" }}>{s.label.toUpperCase()}</span>
-                    </div>
-                    <div style={{ fontFamily: "var(--font-data)", fontSize: "1.2rem", fontWeight: 700, color: s.color }}>{s.value}</div>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Info banner */}
-              <div className="glass" style={{ padding: "14px 18px", marginBottom: 24, borderColor: "rgba(251,191,36,0.2)", display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <AlertTriangle size={16} color="#fbbf24" />
-                  <span style={{ fontWeight: 700, fontSize: "0.85rem", color: "#fbbf24" }}>Withdrawal Processing Guidelines</span>
-                </div>
-                <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5 }}>
-                  All withdrawals are processed within 24 hours. Please ensure your UPI ID is correct and active. Once submitted, payouts will be credited to your verified UPI ID or bank account.
-                </p>
-              </div>
-
-              {/* Payment Requests */}
-              {paymentRequests.length > 0 && (
-                <div style={{ marginBottom: 28 }}>
-                  <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 16 }}>Payment Requests</h2>
-                  <div className="glass" style={{ overflow: "hidden" }}>
-                    {paymentRequests.map((r: any, i: number) => (
-                      <motion.div key={r._id || r.id || i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i * 0.05, 0.4) }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 20px", borderBottom: i < paymentRequests.length - 1 ? "1px solid rgba(80,66,84,0.2)" : "none" }}>
-                        <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: r.type === "deposit" ? "rgba(74,222,128,0.1)" : "rgba(248,113,113,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          {r.type === "deposit" ? <ArrowDown size={16} color="#4ade80" /> : <ArrowUp size={16} color="#f87171" />}
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 500, fontSize: "0.875rem", marginBottom: 2 }}>{r.type === "deposit" ? "Deposit" : "Withdrawal"} — {formatINR(r.amount)}</div>
-                          <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : "—"}</div>
-                          {r.type === "withdraw" && (r.status === "pending" || r.status === "in_review") && (
-                            <div style={{ fontSize: "0.65rem", color: "#fbbf24", marginTop: 4, fontFamily: "var(--font-data)", display: "flex", alignItems: "center", gap: 4 }}>
-                              <Clock size={10} /> Under Review — funds will be transferred to your account soon
-                            </div>
-                          )}
-                        </div>
-                        {statusBadge(r.status)}
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <TransactionList
-                transactions={transactions}
-                loading={loading}
-                error={error || undefined}
-                onDownloadReceipt={downloadReceipt}
-              />
-            </>
-          ) : (
-            <CreatorOffersList />
-          )}
         </div>
 
+        {activeView === "overview" ? (
+          <>
+            <WalletCard
+              balance={balance}
+              balanceHistory={balanceHistory}
+              onDepositClick={() => {
+                alert("Deposits are permanently disabled. You can only withdraw your tournament winnings.");
+              }}
+              onWithdrawClick={() => {
+                if (balance <= 0) {
+                  alert("You must have money in your wallet to request a withdrawal.");
+                  return;
+                }
+                resetModal();
+                setModal("withdraw");
+              }}
+            />
 
-
-        {/* ===== WITHDRAW MODAL ===== */}
-        <AnimatePresence>
-          {modal === "withdraw" && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
-            >
-              <motion.div initial={{ opacity: 0, scale: 0.9, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
-                <button onClick={resetModal} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
-
-                {step === 1 && (<>
-                  <h3 className="headline-md" style={{ marginBottom: 6, color: "var(--purple-glow)" }}><ArrowUp size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Redeem Gems</h3>
-                  <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 6 }}>Available Balance: <strong style={{ color: "var(--cyan-glow)" }}>{formatINR(balance)}</strong></p>
-                  <p style={{ color: "var(--outline)", fontSize: "0.75rem", marginBottom: 16 }}>Minimum withdrawal: 50 Gems (₹50)</p>
-                  <input type="number" min="50" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount of gems to withdraw" style={{ ...inputStyle, marginBottom: 12 }} />
-                  {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
-                  <button className="btn-primary" style={{ width: "100%", background: "var(--purple)", color: "#fff" }} onClick={handleWithdrawStep1}>Continue to Payout</button>
-                </>)}
-
-                {step === 2 && (<>
-                  <h3 className="headline-md" style={{ marginBottom: 6 }}><Building2 size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Bank Details</h3>
-                  <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 12 }}>Withdrawing <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong></p>
-                  <div style={{ padding: "10px 12px", background: "rgba(74,222,128,0.05)", border: "1px solid rgba(74,222,128,0.2)", borderRadius: 8, marginBottom: 16 }}>
-                    <p style={{ margin: 0, fontSize: "0.75rem", color: "#4ade80", lineHeight: 1.4 }}>
-                      ✅ <strong style={{ color: "#fff" }}>UPI Verification:</strong> We will verify your UPI ID is correct and active before processing the withdrawal. Please double-check your UPI ID to avoid delays.
-                    </p>
+            {/* Stats */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 28 }}>
+              {[
+                { label: "Total Earned", value: formatINR(totalEarned), icon: ArrowDown, color: "#4ade80" },
+                { label: "Total Spent", value: formatINR(totalSpent), icon: ArrowUp, color: "#f87171" },
+                { label: "Pending Requests", value: String(pendingCount), icon: Clock, color: "#fbbf24" },
+              ].map((s, i) => (
+                <motion.div key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 + 0.2 }} whileHover={{ y: -3 }} className="glass" style={{ padding: 18 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                    <s.icon size={14} color={s.color} />
+                    <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", letterSpacing: "0.08em" }}>{s.label.toUpperCase()}</span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
-                    <div><label style={labelStyle}>UPI ID (for instant transfer)</label><input value={withdrawUpi} onChange={e => setWithdrawUpi(e.target.value)} placeholder="yourname@upi" style={inputStyle} /></div>
-                    <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.75rem", padding: "4px 0" }}>— OR enter bank details —</div>
-                    <div><label style={labelStyle}>BANK NAME</label><input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="State Bank of India" style={inputStyle} /></div>
-                    <div><label style={labelStyle}>ACCOUNT NUMBER</label><input value={accountNumber} onChange={e => setAccountNumber(e.target.value)} placeholder="1234567890" style={inputStyle} /></div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                      <div><label style={labelStyle}>IFSC CODE</label><input value={ifscCode} onChange={e => setIfscCode(e.target.value)} placeholder="SBIN0001234" style={inputStyle} /></div>
-                      <div><label style={labelStyle}>ACCOUNT HOLDER</label><input value={accountHolder} onChange={e => setAccountHolder(e.target.value)} placeholder="Full Name" style={inputStyle} /></div>
-                    </div>
-                  </div>
-                  {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
-                  <button className="btn-primary" style={{ width: "100%" }} onClick={handleWithdrawStep2} disabled={submitting}>
-                    {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} Submit Withdrawal
-                  </button>
-                </>)}
+                  <div style={{ fontFamily: "var(--font-data)", fontSize: "1.2rem", fontWeight: 700, color: s.color }}>{s.value}</div>
+                </motion.div>
+              ))}
+            </div>
 
-                {step === 3 && (<>
-                  <div style={{ textAlign: "center", padding: "20px 0" }}>
-                    <div style={{ fontSize: "3rem", marginBottom: 16 }}>🏦</div>
-                    <h3 className="headline-md" style={{ marginBottom: 8 }}>Withdrawal Submitted!</h3>
-                    <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 8 }}>Your withdrawal of <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong> is being processed.</p>
-                    <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 24 }}>Funds will be transferred within <strong style={{ color: "#fbbf24" }}>24 hours</strong>.</p>
-                    <button className="btn-primary" onClick={resetModal}>Done</button>
+            {/* Info banner */}
+            <div className="glass" style={{ padding: "14px 18px", marginBottom: 24, borderColor: "rgba(251,191,36,0.2)", display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <AlertTriangle size={16} color="#fbbf24" />
+                <span style={{ fontWeight: 700, fontSize: "0.85rem", color: "#fbbf24" }}>Withdrawal Processing Guidelines</span>
+              </div>
+              <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5 }}>
+                All withdrawals are processed within 24 hours. Please ensure your UPI ID is correct and active. Once submitted, payouts will be credited to your verified UPI ID or bank account.
+              </p>
+            </div>
+
+            {/* Payment Requests */}
+            {paymentRequests.length > 0 && (
+              <div style={{ marginBottom: 28 }}>
+                <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 16 }}>Payment Requests</h2>
+                <div className="glass" style={{ overflow: "hidden" }}>
+                  {paymentRequests.map((r: any, i: number) => (
+                    <motion.div key={r._id || r.id || i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i * 0.05, 0.4) }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 20px", borderBottom: i < paymentRequests.length - 1 ? "1px solid rgba(80,66,84,0.2)" : "none" }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: r.type === "deposit" ? "rgba(74,222,128,0.1)" : "rgba(248,113,113,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {r.type === "deposit" ? <ArrowDown size={16} color="#4ade80" /> : <ArrowUp size={16} color="#f87171" />}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 500, fontSize: "0.875rem", marginBottom: 2 }}>{r.type === "deposit" ? "Deposit" : "Withdrawal"} — {formatINR(r.amount)}</div>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>{r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : "—"}</div>
+                        {r.type === "withdraw" && (r.status === "pending" || r.status === "in_review") && (
+                          <div style={{ fontSize: "0.65rem", color: "#fbbf24", marginTop: 4, fontFamily: "var(--font-data)", display: "flex", alignItems: "center", gap: 4 }}>
+                            <Clock size={10} /> Under Review — funds will be transferred to your account soon
+                          </div>
+                        )}
+                      </div>
+                      {statusBadge(r.status)}
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <TransactionList
+              transactions={transactions}
+              loading={loading}
+              error={error || undefined}
+              onDownloadReceipt={downloadReceipt}
+            />
+          </>
+        ) : (
+          <CreatorOffersList />
+        )}
+      </div>
+
+
+
+      {/* ===== WITHDRAW MODAL ===== */}
+      <AnimatePresence>
+        {modal === "withdraw" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          >
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
+              <button onClick={resetModal} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
+
+              {step === 1 && (<>
+                <h3 className="headline-md" style={{ marginBottom: 6, color: "var(--purple-glow)" }}><ArrowUp size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Redeem Gems</h3>
+                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 6 }}>Available Balance: <strong style={{ color: "var(--cyan-glow)" }}>{formatINR(balance)}</strong></p>
+                <p style={{ color: "var(--outline)", fontSize: "0.75rem", marginBottom: 16 }}>Minimum withdrawal: 50 Gems (₹50)</p>
+                <input type="number" min="50" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount of gems to withdraw" style={{ ...inputStyle, marginBottom: 12 }} />
+                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
+                <button className="btn-primary" style={{ width: "100%", background: "var(--purple)", color: "#fff" }} onClick={handleWithdrawStep1}>Continue to Payout</button>
+              </>)}
+
+              {step === 2 && (<>
+                <h3 className="headline-md" style={{ marginBottom: 6 }}><Building2 size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Bank Details</h3>
+                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 12 }}>Withdrawing <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong></p>
+                <div style={{ padding: "10px 12px", background: "rgba(74,222,128,0.05)", border: "1px solid rgba(74,222,128,0.2)", borderRadius: 8, marginBottom: 16 }}>
+                  <p style={{ margin: 0, fontSize: "0.75rem", color: "#4ade80", lineHeight: 1.4 }}>
+                    ✅ <strong style={{ color: "#fff" }}>UPI Verification:</strong> We will verify your UPI ID is correct and active before processing the withdrawal. Please double-check your UPI ID to avoid delays.
+                  </p>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+                  <div><label style={labelStyle}>UPI ID (for instant transfer)</label><input value={withdrawUpi} onChange={e => setWithdrawUpi(e.target.value)} placeholder="yourname@upi" style={inputStyle} /></div>
+                  <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.75rem", padding: "4px 0" }}>— OR enter bank details —</div>
+                  <div><label style={labelStyle}>BANK NAME</label><input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="State Bank of India" style={inputStyle} /></div>
+                  <div><label style={labelStyle}>ACCOUNT NUMBER</label><input value={accountNumber} onChange={e => setAccountNumber(e.target.value)} placeholder="1234567890" style={inputStyle} /></div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div><label style={labelStyle}>IFSC CODE</label><input value={ifscCode} onChange={e => setIfscCode(e.target.value)} placeholder="SBIN0001234" style={inputStyle} /></div>
+                    <div><label style={labelStyle}>ACCOUNT HOLDER</label><input value={accountHolder} onChange={e => setAccountHolder(e.target.value)} placeholder="Full Name" style={inputStyle} /></div>
                   </div>
-                </>)}
-              </motion.div>
+                </div>
+                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
+                <button className="btn-primary" style={{ width: "100%" }} onClick={handleWithdrawStep2} disabled={submitting}>
+                  {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} Submit Withdrawal
+                </button>
+              </>)}
+
+              {step === 3 && (<>
+                <div style={{ textAlign: "center", padding: "20px 0" }}>
+                  <div style={{ fontSize: "3rem", marginBottom: 16 }}>🏦</div>
+                  <h3 className="headline-md" style={{ marginBottom: 8 }}>Withdrawal Submitted!</h3>
+                  <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 8 }}>Your withdrawal of <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong> is being processed.</p>
+                  <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 24 }}>Funds will be transferred within <strong style={{ color: "#fbbf24" }}>24 hours</strong>.</p>
+                  <button className="btn-primary" onClick={resetModal}>Done</button>
+                </div>
+              </>)}
             </motion.div>
-          )}
-        </AnimatePresence>
-      </AppLayout>
-    );
-  }
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AppLayout>
+  );
+}
