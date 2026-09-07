@@ -39,8 +39,12 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'sub-admin', 'admin', 'owner'],
+      enum: ['user', 'sub-admin', 'sub_admin', 'admin', 'owner'],
       default: 'user',
+    },
+    isInternalAccount: {
+      type: Boolean,
+      default: false,
     },
     avatar: { type: String, default: '' },
     verified: { type: Boolean, default: false },

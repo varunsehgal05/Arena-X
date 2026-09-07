@@ -11,21 +11,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         height: 64, display: "flex", alignItems: "center",
         padding: "0 var(--margin-desktop)", gap: 24,
       }}>
-        <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 38, height: 38, borderRadius: 8,
-              background: "linear-gradient(135deg,#bc13fe,#00eefc)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.2rem", color: "#fff",
-              boxShadow: "0 0 20px rgba(188,19,254,0.6)",
-            }}
-          >
-            X
-          </div>
-          <span style={{ fontFamily: "var(--font-headline)", fontWeight: 900, fontSize: "1.1rem", color: "#e2e2e2" }}>
-            ARENA<span style={{ color: "var(--purple-glow)" }}>X</span>
-          </span>
+        <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 12 }}>
+          <img src="/logo.png" alt="ARENAX" width={120} height={32} style={{ objectFit: "contain", mixBlendMode: "screen", filter: "brightness(1.2)" }} />
         </Link>
         <div style={{ flex: 1 }} />
         <Link href="/" className="btn-ghost btn-sm" style={{ display: "flex", gap: 8, alignItems: "center" }}>

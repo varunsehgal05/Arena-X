@@ -28,8 +28,8 @@ async function logAdminAction(adminId, action, targetType, targetId, details, se
 
 
 // Middleware to restrict access to Admins and Sub Admins
-const adminOnly = [protect, authorize('admin', 'sub_admin')];
-const ownerOnly = [protect, authorize('admin', 'owner')];
+const adminOnly = [protect, authorize('owner', 'admin', 'sub_admin', 'sub-admin')];
+const ownerOnly = [protect, authorize('owner')];
 
 // @desc    Get platform statistics
 // @route   GET /api/admin/stats

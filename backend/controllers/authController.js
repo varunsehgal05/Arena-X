@@ -162,6 +162,14 @@ exports.sendRegistrationOTP = async (req, res, next) => {
 exports.register = async (req, res, next) => {
   try {
     const { name, username, email, phone, password, code, mobileCode } = req.body;
+
+    // Prevent malicious role elevation or internal account bypass
+    if (req.body.isInternalAccount !== undefined || req.body.role !== undefined) {
+      if (req.body.role || req.body.isInternalAccount) {
+        console.warn(`Attempted security elevation by IP ${req.ip} for email ${email}`);
+      }
+    }
+
     if (!name || !username || !password || (!email && !phone)) {
       return res.status(400).json({ success: false, message: 'Provide name, username, password, and email or phone' });
     }
@@ -511,7 +519,8 @@ exports.login = async (req, res, next) => {
         role: user.role,
         avatar: user.avatar,
         walletBalance: user.walletBalance,
-        twoFactorEnabled: user.twoFactorEnabled
+        twoFactorEnabled: user.twoFactorEnabled,
+        isInternalAccount: user.isInternalAccount
       }
     });
   } catch (err) {

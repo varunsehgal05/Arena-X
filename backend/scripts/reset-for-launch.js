@@ -19,7 +19,7 @@ const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const Team = require('../models/Team');
 const Clan = require('../models/Clan');
-const Transaction = require('../models/Transaction');
+const { WalletTransaction } = require('../models/index');
 const Payment = require('../models/Payment');
 
 if (!process.env.MONGO_URI) {
@@ -39,7 +39,7 @@ async function run() {
         Tournament.deleteMany({}),
         Team.deleteMany({}),
         Clan.deleteMany({}),
-        Transaction.deleteMany({}),
+        WalletTransaction.deleteMany({}),
         Payment.deleteMany({}),
         User.deleteMany({}),
     ]);
@@ -49,31 +49,39 @@ async function run() {
 
     const accounts = [
         {
+            name: 'ArenaX Owner',
             username: 'arenax_owner',
             email: 'arenaxgamingworld@gmail.com',
             phone: '9399361193',
             password: passwordFor('OWNER_PASSWORD'),
             role: 'owner',
             verified: true,
+            isInternalAccount: true,
         },
         {
+            name: 'ArenaX Admin',
             username: 'arenax_admin',
             password: passwordFor('ADMIN_PASSWORD'),
             role: 'admin',
             verified: true,
+            isInternalAccount: true,
         },
         {
+            name: 'ArenaX Subadmin',
             username: 'arenax_subadmin',
             password: passwordFor('SUBADMIN_PASSWORD'),
-            role: 'sub-admin',
+            role: 'sub_admin',
             verified: true,
+            isInternalAccount: true,
         },
         {
+            name: 'ArenaX Test',
             username: 'arenax_test',
             email: 'test@arenax.gg',
             password: passwordFor('TEST_PASSWORD'),
             role: 'user',
             verified: true,
+            isInternalAccount: true,
         },
     ];
 

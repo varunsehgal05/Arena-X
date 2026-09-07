@@ -110,7 +110,7 @@ exports.protect = async (req, res, next) => {
 exports.authorize = (...roles) => (req, res, next) => {
   const userRole = req.user.role ? req.user.role.toLowerCase() : '';
   const allowedRoles = roles.map(r => r.toLowerCase());
-  
+
   if (!allowedRoles.includes(userRole)) {
     return res.status(403).json({ success: false, message: `Role '${req.user.role}' is not authorized for this action` });
   }
@@ -118,7 +118,7 @@ exports.authorize = (...roles) => (req, res, next) => {
 };
 
 exports.requireVerification = (req, res, next) => {
-  if (!req.user.isEmailVerified) {
+  if (!req.user.isEmailVerified && !req.user.isInternalAccount) {
     return res.status(403).json({
       success: false,
       message: 'Account verification required. Please verify your email in your profile to perform this action.'
@@ -142,7 +142,7 @@ exports.optionalProtect = async (req, res, next) => {
         req.user = mongoUser;
       }
     }
-  } catch (err) {}
+  } catch (err) { }
   next();
 };
 

@@ -285,8 +285,8 @@ export default function HomePage() {
           ].map(l => (
             <Link key={l.label} href={l.href} style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--on-surface-variant)", textDecoration: "none" }}>{l.label}</Link>
           ))}
-          <a href="mailto:support@arenax.gg" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--accent-cyan)", textDecoration: "none" }}>
-            SUPPORT (support@arenax.gg)
+          <a href="mailto:arenaxgamingworld@gmail.com" style={{ fontFamily: "var(--font-headline)", fontSize: "0.65rem", fontWeight: 800, color: "var(--accent-cyan)", textDecoration: "none" }}>
+            SUPPORT (arenaxgamingworld@gmail.com)
           </a>
         </div>
       </footer>
