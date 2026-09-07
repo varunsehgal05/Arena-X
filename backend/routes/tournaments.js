@@ -17,15 +17,6 @@ const {
 } = require('../controllers/tournamentController');
 
 router.get('/', optionalProtect, getTournaments);
-router.delete('/nuke-tournaments-bypass', async (req, res, next) => {
-  try {
-    const Tournament = require('../models/Tournament');
-    await Tournament.deleteMany({});
-    res.json({ success: true, message: 'All tournaments wiped entirely.' });
-  } catch (e) {
-    next(e);
-  }
-});
 router.get('/creator/my-bookings', protect, getMyCommentaryBookings);
 router.get('/:id', optionalProtect, getTournament);
 router.post('/', protect, authorize('host', 'admin'), createTournament);
