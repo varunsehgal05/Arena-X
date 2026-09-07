@@ -1082,8 +1082,6 @@ router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
   }
 });
 
-module.exports = router;
-
 // @desc    Change user role
 // @route   PATCH /api/admin/users/:id/role
 // @access  Private/Owner
@@ -1093,10 +1091,13 @@ router.patch('/users/:id/role', ownerOnly, async (req, res, next) => {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-    // Validate target role
-    const validRoles = ['user', 'player', 'admin', 'sub_admin', 'owner'];
+    const validRoles = ['user', 'admin', 'sub_admin', 'sub-admin', 'owner'];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ success: false, message: 'Invalid role provided' });
+    }
+
+    if (req.user._id.toString() === user._id.toString() && role !== 'owner') {
+      return res.status(403).json({ success: false, message: 'Owners cannot demote themselves safely.' });
     }
 
     user.role = role;
@@ -1109,3 +1110,5 @@ router.patch('/users/:id/role', ownerOnly, async (req, res, next) => {
     next(err);
   }
 });
+
+module.exports = router;

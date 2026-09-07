@@ -18,7 +18,7 @@ function sanitizeInput(input) {
 }
 
 /**
- * Sanitize object recursively
+ * Sanitize object recursively for both XSS and NoSQL injection
  */
 function sanitizeObject(obj) {
   if (typeof obj !== 'object' || obj === null) {
@@ -30,7 +30,11 @@ function sanitizeObject(obj) {
   }
 
   const sanitized = {};
-  for (const [key, value] of Object.entries(obj)) {
+  for (let [key, value] of Object.entries(obj)) {
+    // NoSQL Injection Prevention: Strip operators like $ne, $gt, or dotted keys
+    if (key.startsWith('$') || key.includes('.')) {
+      continue;
+    }
     sanitized[key] = sanitizeObject(value);
   }
 
