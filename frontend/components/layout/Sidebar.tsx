@@ -101,13 +101,23 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
   };
 
   const user = currentUser;
-  const isAdmin = user?.role === "admin" || user?.role === "sub_admin";
+  const isAdmin = user?.role === "admin" || user?.role === "sub_admin" || user?.role === "owner";
+  const isOwner = user?.role === "owner";
   const displayName = user?.name || user?.username || "Guest";
   const displayTag = user?.tag || "";
   const displayBalance = user?.walletBalance ?? 0;
   const displayAvatar = user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&background=6366F1&color=fff`;
 
-  const allSections = isAdmin ? [...NAV_SECTIONS, ADMIN_SECTION] : NAV_SECTIONS;
+  let allSections = [...NAV_SECTIONS];
+  if (isAdmin) allSections.push(ADMIN_SECTION);
+  if (isOwner) {
+    allSections.push({
+      label: "Owner Control",
+      items: [
+        { href: "/owner", icon: ShieldAlert, label: "Owner Dashboard" },
+      ],
+    });
+  }
 
   return (
     <>

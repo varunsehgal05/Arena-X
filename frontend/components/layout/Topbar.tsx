@@ -221,35 +221,38 @@ export default function Topbar({
 
       {/* Updates & Navigation */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Link href="/rules" style={{
-          textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
-          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          padding: "8px 12px", borderRadius: 8,
-          transition: "all 0.2s"
-        }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
-          <BookOpen size={14} />
-          <span className="desktop-only">Rules</span>
-        </Link>
-        <Link href="/about" style={{
-          textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
-          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          padding: "8px 12px", borderRadius: 8,
-          transition: "all 0.2s"
-        }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
-          <Info size={14} />
-          <span className="desktop-only">About Us</span>
-        </Link>
-        <Link href="/updates" style={{
-          textDecoration: "none", color: "var(--accent-cyan)", opacity: 0.8, fontSize: "0.8rem",
-          fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-          padding: "8px 12px", borderRadius: 8,
-          transition: "all 0.2s"
-        }} onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(0,240,255,0.1)"; }} onMouseLeave={e => { e.currentTarget.style.opacity = "0.8"; e.currentTarget.style.background = "transparent"; }}>
-          <Zap size={14} />
-          <span className="desktop-only">Updates</span>
-        </Link>
-
-        <div style={{ width: 1, height: 20, background: "rgba(255,255,255,0.1)", margin: "0 8px" }}></div>
+        {(user?.role === 'admin' || user?.role === 'sub_admin' || user?.role === 'owner') && (
+          <>
+            <Link href="/rules" style={{
+              textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
+              fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 12px", borderRadius: 8,
+              transition: "all 0.2s"
+            }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
+              <BookOpen size={14} />
+              <span className="desktop-only">Rules</span>
+            </Link>
+            <Link href="/about" style={{
+              textDecoration: "none", color: "var(--on-surface-variant)", fontSize: "0.8rem",
+              fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 12px", borderRadius: 8,
+              transition: "all 0.2s"
+            }} onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }} onMouseLeave={e => { e.currentTarget.style.color = "var(--on-surface-variant)"; e.currentTarget.style.background = "transparent"; }}>
+              <Info size={14} />
+              <span className="desktop-only">About Us</span>
+            </Link>
+            <Link href="/updates" style={{
+              textDecoration: "none", color: "var(--accent-cyan)", opacity: 0.8, fontSize: "0.8rem",
+              fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 12px", borderRadius: 8,
+              transition: "all 0.2s"
+            }} onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(0,240,255,0.1)"; }} onMouseLeave={e => { e.currentTarget.style.opacity = "0.8"; e.currentTarget.style.background = "transparent"; }}>
+              <Zap size={14} />
+              <span className="desktop-only">Updates</span>
+            </Link>
+            <div style={{ width: 1, height: 20, background: "rgba(255,255,255,0.1)", margin: "0 8px" }}></div>
+          </>
+        )}
 
         <div style={{ position: "relative" }}>
           <button

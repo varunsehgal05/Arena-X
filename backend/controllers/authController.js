@@ -520,7 +520,8 @@ exports.login = async (req, res, next) => {
         avatar: user.avatar,
         walletBalance: user.walletBalance,
         twoFactorEnabled: user.twoFactorEnabled,
-        isInternalAccount: user.isInternalAccount
+        isInternalAccount: user.isInternalAccount,
+        isEmailVerified: user.verified || user.isInternalAccount
       }
     });
   } catch (err) {
@@ -612,11 +613,15 @@ exports.verify2FA = async (req, res) => {
 // GET /api/auth/me
 exports.getMe = async (req, res) => {
   const user = await User.findById(req.user._id).populate('clan', 'name tag logo members stats maxMembers leader viceLeaders').select('-password');
-  res.json({ success: true, user });
+  const userObj = user.toObject();
+  userObj.isEmailVerified = user.verified || user.isInternalAccount;
+  res.json({ success: true, user: userObj });
 };
 
 exports.checkSession = async (req, res) => {
-  res.json({ success: true, user: req.user });
+  const userObj = req.user.toObject ? req.user.toObject() : req.user;
+  userObj.isEmailVerified = req.user.verified || req.user.isInternalAccount;
+  res.json({ success: true, user: userObj });
 };
 
 // POST /api/auth/forgot-password

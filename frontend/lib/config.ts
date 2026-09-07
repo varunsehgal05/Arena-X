@@ -1,11 +1,10 @@
 // Static UI configuration — not live data
 export const SUPPORTED_GAMES = [
-  { id: "codm", name: "Call of Duty: Mobile", shortName: "CODM", icon: "🎯", color: "#bc13fe", bg: "rgba(188,19,254,0.12)" },
-  { id: "freefire", name: "Free Fire", shortName: "Free Fire", icon: "🔥", color: "#ff6f00", bg: "rgba(255,111,0,0.12)" },
-  { id: "bgmi", name: "Battlegrounds Mobile India", shortName: "BGMI", icon: "🪖", color: "#f5c518", bg: "rgba(245,197,24,0.12)" },
-  { id: "valorant", name: "Valorant Mobile", shortName: "Valorant", icon: "⚔️", color: "#ff4655", bg: "rgba(255,70,85,0.12)" },
-  { id: "pubgm", name: "PUBG Mobile", shortName: "PUBG Mobile", icon: "🎖️", color: "#f2a900", bg: "rgba(242,169,0,0.12)" },
-  { id: "apexm", name: "Apex Legends Mobile", shortName: "Apex Mobile", icon: "🦅", color: "#da292a", bg: "rgba(218,41,42,0.12)" },
+  { id: "codm", name: "Call of Duty: Mobile", shortName: "CODM", icon: "🎯", color: "#bc13fe", bg: "rgba(188,19,254,0.12)", status: "active" },
+  { id: "freefire", name: "Free Fire", shortName: "Free Fire", icon: "🔥", color: "#ff6f00", bg: "rgba(255,111,0,0.12)", status: "coming_soon" },
+  { id: "bgmi", name: "Battlegrounds Mobile India", shortName: "BGMI", icon: "🪖", color: "#f5c518", bg: "rgba(245,197,24,0.12)", status: "coming_soon" },
+  { id: "valorant", name: "Valorant Mobile", shortName: "Valorant", icon: "⚔️", color: "#ff4655", bg: "rgba(255,70,85,0.12)", status: "coming_soon" },
+  { id: "pubgm", name: "PUBG Mobile", shortName: "PUBG Mobile", icon: "🎖️", color: "#f2a900", bg: "rgba(242,169,0,0.12)", status: "coming_soon" },
 ];
 
 export const LEADERBOARD_POINTS_SYSTEM = [

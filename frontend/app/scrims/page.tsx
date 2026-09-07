@@ -231,7 +231,7 @@ export default function ScrimsPage() {
           }}>
             {SUPPORTED_GAMES.map((game, i) => {
               const count = gameCounts[game.id] || 0;
-              const isCodm = game.id === "codm";
+              const isCodm = (game as any).status === "active";
               const isHovered = hoveredGame === game.id;
               return (
                 <motion.div
@@ -249,7 +249,7 @@ export default function ScrimsPage() {
                     y: isCodm ? -6 : 0
                   }}
                   whileTap={{ scale: isCodm ? 0.98 : 1.0 }}
-                  style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px" }}
+                  style={{ cursor: isCodm ? "pointer" : "not-allowed", flex: "0 0 280px", opacity: isCodm ? 1 : 0.6 }}
                 >
                   <div className="glass-card group" style={{
                     padding: "36px 24px",

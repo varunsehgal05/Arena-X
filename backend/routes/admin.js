@@ -219,6 +219,13 @@ router.post('/users/:id/ban', adminOnly, async (req, res, next) => {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
+    if (user.role === 'owner' && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, message: 'You cannot ban an owner' });
+    }
+    if (user.role === 'admin' && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, message: 'You cannot ban a fellow admin' });
+    }
+
     user.banned = banned;
     if (banned) {
       user.bannedReason = reason || 'Banned by administrator';
@@ -1076,3 +1083,29 @@ router.patch('/appeals/:id', adminOnly, async (req, res, next) => {
 });
 
 module.exports = router;
+
+// @desc    Change user role
+// @route   PATCH /api/admin/users/:id/role
+// @access  Private/Owner
+router.patch('/users/:id/role', ownerOnly, async (req, res, next) => {
+  try {
+    const { role } = req.body;
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    // Validate target role
+    const validRoles = ['user', 'player', 'admin', 'sub_admin', 'owner'];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid role provided' });
+    }
+
+    user.role = role;
+    await user.save();
+
+    await logAdminAction(req.user._id, 'CHANGE_ROLE', 'User', user._id, `Changed role to: ${role}`);
+
+    res.json({ success: true, data: user });
+  } catch (err) {
+    next(err);
+  }
+});
