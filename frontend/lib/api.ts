@@ -249,6 +249,15 @@ export const api = {
       }),
     leave: (id: string) =>
       apiFetch<any>(`/tournaments/${id}/leave`, { method: "POST" }),
+    kickTeam: (id: string, teamId: string) =>
+      apiFetch<any>(`/tournaments/${id}/kick/${teamId}`, { method: "POST" }),
+    banPlayer: (id: string, userId: string) =>
+      apiFetch<any>(`/tournaments/${id}/ban/${userId}`, { method: "POST" }),
+    swapTeams: (id: string, index1: number, index2: number) =>
+      apiFetch<any>(`/tournaments/${id}/teams/swap`, {
+        method: "PATCH",
+        body: JSON.stringify({ index1, index2 }),
+      }),
     bookCommentary: (id: string, creatorId: string, bookingFee: number, notes: string) =>
       apiFetch<any>(`/tournaments/${id}/book-commentary`, {
         method: "POST",

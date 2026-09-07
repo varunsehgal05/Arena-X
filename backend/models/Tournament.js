@@ -30,17 +30,20 @@ const tournamentSchema = new mongoose.Schema(
     hostShare: { type: Number, default: 0 },
     paymentUtr: { type: String },
     paymentScreenshot: { type: String },
-    paymentStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
+    paymentStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
+    bannedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    teams: [{
+      team: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan' },
+      lineupId: { type: mongoose.Schema.Types.ObjectId },
+      players: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      paid: { type: Boolean, default: false }
+    }]
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
-// Lets you read tournament.registeredTeamsCount without loading every team document
-tournamentSchema.virtual('registeredTeamsCount', {
-  ref: 'Team',
-  localField: '_id',
-  foreignField: 'tournament',
-  count: true,
+tournamentSchema.virtual('registeredTeamsCount').get(function () {
+  return this.teams ? this.teams.length : 0;
 });
 
 // Powers "live tournaments starting soon" and "filter by game/region" without a full scan

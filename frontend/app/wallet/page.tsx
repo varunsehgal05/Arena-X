@@ -142,6 +142,33 @@ export default function WalletPage() {
     reader.readAsDataURL(file);
   };
 
+  // DEPOSIT FLOW
+  const handleDepositStep1 = async () => {
+    const val = Number(amount);
+    if (!val || val < 10) { setActionError("Minimum deposit is ₹10"); return; }
+    if (val > 50000) { setActionError("Maximum deposit is ₹50,000"); return; }
+    setSubmitting(true); setActionError("");
+    try {
+      const res = await api.wallet.deposit(val);
+      setDepositData(res);
+      setStep(2);
+    } catch (e: any) { setActionError(e.message || "Failed to create deposit request"); }
+    finally { setSubmitting(false); }
+  };
+
+  const handleDepositStep2 = async () => {
+    if (!upiId) {
+      setActionError("Please enter your 12-digit UTR or UPI Reference Number"); return;
+    }
+    setSubmitting(true); setActionError("");
+    try {
+      await api.wallet.confirmDeposit(depositData.payment._id, { upiId, screenshot: screenshot || "NO_IMAGE" });
+      setStep(3);
+      refresh();
+    } catch (e: any) { setActionError(e.message || "Failed to submit deposit"); }
+    finally { setSubmitting(false); }
+  };
+
   // WITHDRAW FLOW
   const handleWithdrawStep1 = () => {
     const val = Number(amount);
@@ -213,7 +240,8 @@ export default function WalletPage() {
               balance={balance}
               balanceHistory={balanceHistory}
               onDepositClick={() => {
-                alert("Deposits are permanently disabled. You can only withdraw your tournament winnings.");
+                resetModal();
+                setModal("deposit");
               }}
               onWithdrawClick={() => {
                 if (balance <= 0) {
@@ -344,6 +372,71 @@ export default function WalletPage() {
                   <h3 className="headline-md" style={{ marginBottom: 8 }}>Withdrawal Submitted!</h3>
                   <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 8 }}>Your withdrawal of <strong style={{ color: "#f87171" }}>{formatINR(Number(amount))}</strong> is being processed.</p>
                   <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 24 }}>Funds will be transferred within <strong style={{ color: "#fbbf24" }}>24 hours</strong>.</p>
+                  <button className="btn-primary" onClick={resetModal}>Done</button>
+                </div>
+              </>)}
+            </motion.div>
+          </motion.div>
+        )}
+
+        {modal === "deposit" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          >
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="glass gradient-border" style={{ width: "100%", maxWidth: 440, padding: 28, position: "relative", maxHeight: "90vh", overflowY: "auto" }}>
+              <button onClick={resetModal} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", cursor: "pointer", color: "var(--outline)" }}><X size={18} /></button>
+
+              {step === 1 && (<>
+                <h3 className="headline-md" style={{ marginBottom: 6, color: "var(--cyan-glow)" }}><ArrowDown size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Deposit Gems</h3>
+                <p style={{ color: "var(--outline)", fontSize: "0.75rem", marginBottom: 16 }}>Minimum deposit: 10 Gems (₹10)</p>
+                <input type="number" min="10" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount of gems to deposit" style={{ ...inputStyle, marginBottom: 12 }} />
+                <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+                  {PRESET_AMOUNTS.map(p => (
+                    <button key={p} onClick={() => setAmount(p.toString())} style={{ flex: 1, padding: "8px 0", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#fff", fontSize: "0.8rem" }}>₹{p}</button>
+                  ))}
+                </div>
+                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
+                <button className="btn-primary" style={{ width: "100%", background: "var(--cyan-glow)", color: "#000" }} onClick={handleDepositStep1} disabled={submitting}>
+                  {submitting ? <Loader2 size={14} className="animate-spin" /> : 'Continue to Payment'}
+                </button>
+              </>)}
+
+              {step === 2 && depositData && (<>
+                <h3 className="headline-md" style={{ marginBottom: 6 }}><ArrowDown size={18} style={{ verticalAlign: "middle", marginRight: 6 }} />Complete Payment</h3>
+                <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 12 }}>Scan this QR code using any UPI app to deposit <strong style={{ color: "var(--cyan-glow)" }}>{formatINR(Number(amount))}</strong></p>
+
+                <div style={{ background: "#fff", padding: 16, borderRadius: 12, marginBottom: 16, display: "flex", justifyContent: "center" }}>
+                  <img src={depositData.qrUrl} alt="UPI QR Code" style={{ width: 220, height: 220 }} />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+                  <div><label style={labelStyle}>12-DIGIT UTR / REFERENCE NUM</label><input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="e.g. 312345678901" style={inputStyle} /></div>
+
+                  <div>
+                    <label style={labelStyle}>PAYMENT SCREENSHOT (Optional)</label>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <button onClick={() => fileRef.current?.click()} style={{ padding: "10px 14px", background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(255,255,255,0.2)", borderRadius: 8, color: "var(--outline)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: 6, flex: 1, cursor: "pointer" }}>
+                        <Upload size={14} /> {screenshotName || "Upload Screenshot"}
+                      </button>
+                      <input type="file" ref={fileRef} onChange={handleFileUpload} accept="image/*" style={{ display: "none" }} />
+                    </div>
+                  </div>
+                </div>
+                {actionError && <p style={{ color: "#f87171", fontSize: "0.8rem", marginBottom: 12 }}>{actionError}</p>}
+                <button className="btn-primary" style={{ width: "100%", background: "var(--cyan-glow)", color: "#000" }} onClick={handleDepositStep2} disabled={submitting}>
+                  {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} I have Paid
+                </button>
+              </>)}
+
+              {step === 3 && (<>
+                <div style={{ textAlign: "center", padding: "20px 0" }}>
+                  <div style={{ fontSize: "3rem", marginBottom: 16 }}>🕒</div>
+                  <h3 className="headline-md" style={{ marginBottom: 8 }}>Verification Pending</h3>
+                  <p style={{ color: "var(--on-surface-variant)", fontSize: "0.875rem", marginBottom: 8 }}>Your deposit of <strong style={{ color: "var(--cyan-glow)" }}>{formatINR(Number(amount))}</strong> is under review.</p>
+                  <p style={{ color: "var(--outline)", fontSize: "0.8rem", marginBottom: 24 }}>Administrators will verify the UTR and credit your account within a few minutes.</p>
                   <button className="btn-primary" onClick={resetModal}>Done</button>
                 </div>
               </>)}

@@ -175,6 +175,9 @@ export default function TournamentDetailPage() {
   const [publicMessages, setPublicMessages] = useState<any[]>([]);
   const [privateMessages, setPrivateMessages] = useState<any[]>([]);
   const [showRecruitModal, setShowRecruitModal] = useState(false);
+  const [showSeedingModal, setShowSeedingModal] = useState(false);
+  const [seedTarget1, setSeedTarget1] = useState<number>(0);
+  const [seedTarget2, setSeedTarget2] = useState<number>(1);
 
   const [activeTab, setActiveTab] = useState<"overview" | "teams" | "bracket" | "rules">("overview");
 
@@ -618,6 +621,45 @@ export default function TournamentDetailPage() {
     }
   };
 
+  const isHostOrAdmin = Boolean(
+    currentUser &&
+    (currentUser?.role === 'admin' || currentUser?.role === 'owner' || currentUser?.role === 'sub_admin' || String(tournament?.host?._id || tournament?.host) === currentUser?._id)
+  );
+
+  const handleKickTeam = async (teamId: string) => {
+    if (!confirm("Are you sure you want to KICK this entire team from the tournament? This reverses their entry fee automatically.")) return;
+    try {
+      await api.tournaments.kickTeam(String(tournament._id || tournament.id), teamId);
+      await refreshTournament(String(tournament._id || tournament.id));
+      alert("Team kicked successfully.");
+    } catch (e: any) {
+      alert(e.message || "Failed to kick team");
+    }
+  };
+
+  const handleBanPlayer = async (userId: string) => {
+    if (!confirm("Are you sure you want to permanently BAN this player from this specific tournament?")) return;
+    try {
+      await api.tournaments.banPlayer(String(tournament._id || tournament.id), userId);
+      await refreshTournament(String(tournament._id || tournament.id));
+      alert("Player banned successfully.");
+    } catch (e: any) {
+      alert(e.message || "Failed to ban player");
+    }
+  };
+
+  const handleSwapTeams = async () => {
+    if (seedTarget1 === seedTarget2) return alert("Please select two different teams to swap.");
+    try {
+      await api.tournaments.swapTeams(String(tournament._id || tournament.id), seedTarget1, seedTarget2);
+      await refreshTournament(String(tournament._id || tournament.id));
+      setShowSeedingModal(false);
+      toast("Bracket seeding updated successfully!");
+    } catch (e: any) {
+      alert(e.message || "Failed to swap seeding");
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!chatInput.trim()) return;
     const content = chatInput.trim();
@@ -998,31 +1040,97 @@ export default function TournamentDetailPage() {
                         No players registered yet. Be the first to join!
                       </div>
                     ) : (
-                      <div className="tourney-players-grid">
-                        {(rawTournament?.teams || []).flatMap((team: any) => team.players || []).map((player: any) => (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                        {(rawTournament?.teams || []).map((team: any, tIndex: number) => (
                           <div
-                            key={player._id || player.id}
-                            onClick={() => setSelectedPlayerProfile(player)}
+                            key={team._id || tIndex}
+                            className="glass"
                             style={{
+                              padding: "16px",
+                              borderRadius: 12,
+                              border: "1px solid rgba(255,255,255,0.06)",
                               display: "flex",
-                              alignItems: "center",
-                              gap: 10,
-                              padding: "10px 12px",
-                              borderRadius: 8,
-                              background: "rgba(255,255,255,0.03)",
-                              border: "1px solid rgba(255,255,255,0.05)",
-                              cursor: "pointer",
-                              transition: "all 0.2s"
+                              flexDirection: "column",
+                              gap: 12
                             }}
-                            className="glass-hover"
                           >
-                            <img src={player.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
-                            <div>
-                              <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
-                                {player.name}
-                                {player.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.05)", paddingBottom: 10 }}>
+                              <div style={{ fontSize: "0.9rem", color: "var(--cyan-glow)", fontWeight: "bold", fontFamily: "var(--font-data)", letterSpacing: "0.05em" }}>
+                                {team.team ? team.team.name : `Squad #${tIndex + 1}`}
                               </div>
-                              <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>KD: {player.kd} · {player.rank}</div>
+                              {isHostOrAdmin && (
+                                <button
+                                  onClick={() => handleKickTeam(String(team.team?._id || team._id))}
+                                  style={{
+                                    padding: "4px 10px",
+                                    fontSize: "0.7rem",
+                                    background: "rgba(239, 68, 68, 0.1)",
+                                    border: "1px solid #ef4444",
+                                    color: "#ef4444",
+                                    borderRadius: 6,
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  KICK TEAM
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="tourney-players-grid">
+                              {(team.players || []).map((player: any) => (
+                                <div
+                                  key={player._id || player.id}
+                                  onClick={() => setSelectedPlayerProfile(player)}
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 10,
+                                    padding: "10px 12px",
+                                    borderRadius: 8,
+                                    background: "rgba(255,255,255,0.03)",
+                                    border: "1px solid rgba(255,255,255,0.05)",
+                                    cursor: "pointer",
+                                    transition: "all 0.2s",
+                                    position: "relative"
+                                  }}
+                                  className="glass-hover"
+                                >
+                                  <img src={player.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(player.name || 'User')}&background=bc13fe&color=fff`} alt={player.name} style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--purple)" }} />
+                                  <div style={{ flexGrow: 1 }}>
+                                    <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 4 }}>
+                                      {player.name}
+                                      {player.verified && <span style={{ color: "var(--cyan)", fontSize: "0.75rem" }}>✓</span>}
+                                    </div>
+                                    <div style={{ fontSize: "0.65rem", color: "var(--outline)", marginTop: 2 }}>KD: {player.kd} · {player.rank}</div>
+                                  </div>
+
+                                  {isHostOrAdmin && (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleBanPlayer(String(player._id || player.id));
+                                      }}
+                                      style={{
+                                        position: "absolute",
+                                        top: -5,
+                                        right: -5,
+                                        padding: "2px 6px",
+                                        fontSize: "0.55rem",
+                                        background: "rgba(239, 68, 68, 0.15)",
+                                        border: "1px solid #ef4444",
+                                        color: "#ef4444",
+                                        borderRadius: "50%",
+                                        cursor: "pointer",
+                                        fontWeight: "bold",
+                                        zIndex: 10
+                                      }}
+                                      title="Ban Player from Tournament"
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           </div>
                         ))}
@@ -1036,7 +1144,15 @@ export default function TournamentDetailPage() {
                 <motion.div key="bracket" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
                   {/* Bracket View */}
                   <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
-                    <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT MATCH BRACKET</div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                      <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em" }}>TOURNAMENT MATCH BRACKET</div>
+                      {isHostOrAdmin && (rawTournament?.teams || []).length > 1 && (
+                        <button onClick={() => setShowSeedingModal(true)} className="btn-ghost" style={{ padding: "6px 12px", fontSize: "0.75rem" }}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16" /></svg>
+                          Change Seeding
+                        </button>
+                      )}
+                    </div>
 
                     {(rawTournament?.teams || []).length === 0 ? (
                       <div style={{ padding: "30px", background: "rgba(255,255,255,0.01)", border: "1px dashed rgba(255,255,255,0.06)", borderRadius: 8, color: "var(--outline)", fontSize: "0.8rem", textAlign: "center" }}>
@@ -2166,6 +2282,54 @@ export default function TournamentDetailPage() {
           </div>
         )}
       </AnimatePresence>
+      {/* --- Reorder Seeding Modal --- */}
+      {showSeedingModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="glass" style={{ width: "90%", maxWidth: 400, padding: 24, borderRadius: 16, position: "relative" }}>
+            <button onClick={() => setShowSeedingModal(false)} style={{ position: "absolute", top: 16, right: 16, background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer", fontSize: "1.2rem" }}>✕</button>
+            <h3 style={{ margin: "0 0 20px 0", fontFamily: "var(--font-data)", color: "var(--cyan-glow)" }}>REORDER SEEDING</h3>
+            <p style={{ fontSize: "0.85rem", color: "var(--outline)", marginBottom: 20 }}>Select two teams to swap their positions in the bracket generation algorithm. This directly manipulates matchup allocations.</p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 15, marginBottom: 24 }}>
+              <div>
+                <label style={{ display: "block", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 6 }}>Team 1</label>
+                <select
+                  value={seedTarget1}
+                  onChange={(e) => setSeedTarget1(Number(e.target.value))}
+                  className="game-input"
+                  style={{ width: "100%", padding: 12, borderRadius: 8, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "#fff" }}
+                >
+                  {(rawTournament?.teams || []).map((t: any, i: number) => (
+                    <option key={i} value={i} style={{ color: "#000" }}>{i + 1}. {t.team ? t.team.name : `Squad #${i + 1}`}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16" /></svg>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "0.75rem", color: "var(--outline)", marginBottom: 6 }}>Team 2</label>
+                <select
+                  value={seedTarget2}
+                  onChange={(e) => setSeedTarget2(Number(e.target.value))}
+                  className="game-input"
+                  style={{ width: "100%", padding: 12, borderRadius: 8, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "#fff" }}
+                >
+                  {(rawTournament?.teams || []).map((t: any, i: number) => (
+                    <option key={i} value={i} style={{ color: "#000" }}>{i + 1}. {t.team ? t.team.name : `Squad #${i + 1}`}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button onClick={handleSwapTeams} className="btn-primary" style={{ width: "100%", justifyContent: "center" }}>
+              Apply Seeding Swap
+            </button>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

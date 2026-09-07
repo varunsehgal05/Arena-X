@@ -13,7 +13,10 @@ const {
   getCommentaryBookings,
   getMyCommentaryBookings,
   acceptCommentaryBooking,
-  rejectCommentaryBooking
+  rejectCommentaryBooking,
+  kickTeam,
+  banPlayer,
+  swapTeams
 } = require('../controllers/tournamentController');
 
 router.get('/', optionalProtect, getTournaments);
@@ -25,6 +28,9 @@ router.post('/:id/leave', protect, leaveTournament);
 router.post('/:id/room-code', protect, sendRoomCode);
 router.patch('/:id', protect, authorize('host', 'admin', 'sub_admin'), updateTournament);
 
+router.post('/:id/kick/:teamId', protect, kickTeam);
+router.post('/:id/ban/:userId', protect, banPlayer);
+router.patch('/:id/teams/swap', protect, swapTeams);
 router.post('/:id/book-commentary', protect, bookCommentary);
 router.get('/:id/commentary-bookings', protect, getCommentaryBookings);
 router.post('/commentary-bookings/:bookingId/accept', protect, acceptCommentaryBooking);

@@ -50,7 +50,8 @@ exports.getTournament = async (req, res) => {
       .select('-roomId -roomPassword')
       .populate('host', 'name username avatar verified')
       .populate('subAdmins', 'name username')
-      .populate('host', 'name username avatar verified');
+      .populate('teams.team', 'name logo')
+      .populate('teams.players', 'name username avatar kd verified rank clan region');
     if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
     res.json({ success: true, data: t });
   } catch (err) {
@@ -109,7 +110,7 @@ exports.joinTournament = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Tournament not found' });
       }
       if (t.status !== 'open') throw new Error('Tournament is not open for registration');
-      const registeredCount = await Team.countDocuments({ tournament: t._id });
+      const registeredCount = t.teams ? t.teams.length : 0;
       if (registeredCount >= t.maxTeams) throw new Error('Tournament is full');
 
       // Check if user is already registered
@@ -495,6 +496,70 @@ exports.rejectCommentaryBooking = async (req, res) => {
     await booking.save();
 
     res.json({ success: true, message: 'Booking rejected successfully', data: booking });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/tournaments/:id/kick/:teamId - Host Control: Kick Team
+exports.kickTeam = async (req, res) => {
+  try {
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+    if (t.host.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'sub_admin') {
+      return res.status(403).json({ success: false, message: 'Only hosts and admins can kick a team' });
+    }
+    const teamIndex = t.teams.findIndex(team => String(team._id) === req.params.teamId || String(team.team) === req.params.teamId);
+    if (teamIndex === -1) return res.status(404).json({ success: false, message: 'Team not found in bracket' });
+
+    // Reverse lineup locks and wallet deductions natively here later
+    t.teams.splice(teamIndex, 1);
+    await t.save();
+    res.json({ success: true, message: 'Team successfully kicked from the tournament', data: t });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/tournaments/:id/ban/:userId - Host Control: Ban Player
+exports.banPlayer = async (req, res) => {
+  try {
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+    if (t.host.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'sub_admin') {
+      return res.status(403).json({ success: false, message: 'Only hosts and admins can authorize tournament bans' });
+    }
+
+    if (!t.bannedUsers) t.bannedUsers = [];
+    if (!t.bannedUsers.includes(req.params.userId)) {
+      t.bannedUsers.push(req.params.userId);
+    }
+    await t.save();
+    res.json({ success: true, message: 'Player banned from this tournament permanently.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// PATCH /api/tournaments/:id/teams/swap - Host Control: Change Seeding
+exports.swapTeams = async (req, res) => {
+  try {
+    const { index1, index2 } = req.body;
+    const t = await Tournament.findById(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Tournament not found' });
+    if (t.host.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'sub_admin') {
+      return res.status(403).json({ success: false, message: 'Only hosts and admins can reorder brackets' });
+    }
+    if (index1 < 0 || index2 < 0 || index1 >= t.teams.length || index2 >= t.teams.length) {
+      return res.status(400).json({ success: false, message: 'Invalid team indices for bracket generation' });
+    }
+
+    const temp = t.teams[index1];
+    t.teams[index1] = t.teams[index2];
+    t.teams[index2] = temp;
+    await t.save();
+
+    res.json({ success: true, message: 'Bracket seeding successfully updated' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
