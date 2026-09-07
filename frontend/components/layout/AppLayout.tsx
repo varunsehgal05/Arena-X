@@ -100,7 +100,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (checkingAuth) {
     return (
       <div style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         background: "var(--surface-base)",
         display: "flex",
         alignItems: "center",
@@ -145,7 +145,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           setHasNewNotification={setHasNewNotification}
           onMenuClick={() => setIsMobileMenuOpen(true)}
         />
-        <main style={{ padding: "32px max(24px, 4vw)", minHeight: "calc(100vh - 60px)" }}>
+        <main style={{ padding: "32px max(24px, 4vw)", minHeight: "calc(100dvh - 60px)" }}>
           {children}
         </main>
       </div>

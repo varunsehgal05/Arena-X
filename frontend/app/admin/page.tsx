@@ -586,7 +586,7 @@ export default function AdminPage() {
                 ))}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24 }}>
+              <div className="admin-grid-layout">
                 {/* Disputes & Reports */}
                 <div>
                   <div style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
