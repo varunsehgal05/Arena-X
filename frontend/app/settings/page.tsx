@@ -48,7 +48,7 @@ export default function SettingsPage() {
       setTwoFactor(data.twoFactorEnabled || false);
       setYoutube(data.socials?.youtube || "");
       setInstagram(data.socials?.instagram || "");
-    } catch {}
+    } catch { }
     setLoading(false);
   };
 
@@ -212,9 +212,11 @@ export default function SettingsPage() {
                   <div style={{ flex: 1, fontSize: "0.875rem", color: "#e2e2e2", background: "rgba(255,255,255,0.02)", padding: "10px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.04)" }}>
                     {user?.email || "No email linked"}
                   </div>
-                  <button onClick={() => setShowEmailModal(true)} className="btn-ghost btn-sm" style={{ padding: "8px 12px", borderColor: "rgba(188,19,254,0.3)", color: "var(--purple-glow)" }}>
-                    Change Email
-                  </button>
+                  {!user?.email && (
+                    <button onClick={() => setShowEmailModal(true)} className="btn-ghost btn-sm" style={{ padding: "8px 12px", borderColor: "rgba(188,19,254,0.3)", color: "var(--purple-glow)" }}>
+                      Link Email
+                    </button>
+                  )}
                 </div>
               </div>
 

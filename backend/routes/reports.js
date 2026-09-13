@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { Report } = require('../models/index');
+const User = require('../models/User');
+const mongoose = require('mongoose');
 
 // @desc    Submit a new dispute / toxicity report
 // @route   POST /api/reports
@@ -9,13 +11,33 @@ const { Report } = require('../models/index');
 router.post('/', protect, async (req, res, next) => {
   try {
     const { reportedId, type, description, tournamentId } = req.body;
-    
+
+    let finalReportedId = null;
+
+    if (reportedId) {
+      if (mongoose.Types.ObjectId.isValid(reportedId)) {
+        finalReportedId = reportedId;
+      } else {
+        // Try searching by tag or username
+        const targetUser = await User.findOne({
+          $or: [{ tag: reportedId }, { username: reportedId }]
+        });
+        if (targetUser) finalReportedId = targetUser._id;
+        else return res.status(404).json({ success: false, message: 'Player tag or username not found in database.' });
+      }
+    }
+
+    let finalTournamentId = null;
+    if (tournamentId && mongoose.Types.ObjectId.isValid(tournamentId)) {
+      finalTournamentId = tournamentId;
+    }
+
     const report = await Report.create({
       reporter: req.user._id,
-      reported: reportedId || null,
+      reported: finalReportedId,
       type,
       description,
-      tournamentRef: tournamentId || null,
+      tournamentRef: finalTournamentId,
       status: 'pending',
     });
 
