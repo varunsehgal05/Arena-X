@@ -727,10 +727,10 @@ export default function ProfilePage() {
               {/* Profile Image & Status Ring */}
               <div style={{ position: "relative" }}>
                 <img
-                  src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
-                  alt={user.name}
+                  src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'User')}&background=bc13fe&color=fff`}
+                  alt={user.name || user.username}
                   onClick={isOtherUser ? undefined : handleOpenEditModal}
-                  onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || 'User')}&background=bc13fe&color=fff`; }}
+                  onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'User')}&background=bc13fe&color=fff`; }}
                   style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: isOtherUser ? "default" : "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
                   className="avatar-ring-purple"
                 />
@@ -786,7 +786,7 @@ export default function ProfilePage() {
 
               <div style={{ flex: 1 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
-                  <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.6rem" }}>{user.name}</h1>
+                  <h1 className="headline-lg" style={{ margin: 0, fontSize: "1.6rem" }}>{user.name || user.username}</h1>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.8rem", color: "var(--outline)" }}>{user.tag || ""}</span>
                   {user.isCreator && (
                     <span style={{ background: "rgba(145,70,255,0.12)", border: "1px solid rgba(145,70,255,0.3)", color: "#9146ff", padding: "2px 8px", borderRadius: 4, fontSize: "0.6rem", fontWeight: 700 }}>
@@ -832,8 +832,8 @@ export default function ProfilePage() {
                 </div>
                 <p style={{ color: "var(--on-surface-variant)", marginBottom: 12, fontSize: "0.875rem" }}>{user.bio}</p>
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>📍 {user.region}</span>
-                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>🎮 {user.playstyle}</span>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>📍 {user.region || "No Region"}</span>
+                  <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>🎮 {user.playstyle || "No Playstyle"}</span>
                   {user.clan && <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{user.clan.tag} {user.clan.name}</span>}
                   {user.clanLeaveCooldown && new Date(user.clanLeaveCooldown) > new Date() && (
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#ef4444" }}>🔒 Clan Join Locked</span>
