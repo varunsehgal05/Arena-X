@@ -1,6 +1,7 @@
 require('dotenv').config();
 const path = require('path');
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const User = require('./models/User');
 const Clan = require('./models/Clan');
 const Tournament = require('./models/Tournament');
@@ -55,79 +56,62 @@ const seedData = async (options = {}) => {
       }
     }
 
-    // ── Create 10 accounts ──
-    console.log('🌱 Seeding Users (10 accounts)...');
-    const bcrypt = require('bcryptjs');
-    const hashedPassword = await bcrypt.hash('password123', 10);
+    // ── Generate secure random passwords ──
+    const generatePassword = () => crypto.randomBytes(16).toString('base64url');
 
-    const generateUserData = (name, username, email, role, tag, wallet = 0) => ({
-      name, username, tag, email, password: hashedPassword,
-      role,
-      level: role === 'owner' ? 99 : role === 'admin' ? 50 : role === 'sub_admin' ? 25 : 1,
-      xp: role === 'owner' ? 50000 : 0,
-      reputation: 100, walletBalance: wallet, region: 'IN', playstyle: 'Strategic',
-      verified: true, isEmailVerified: true, isPhoneVerified: true,
-    });
+    const ownerPass = generatePassword();
+    const adminPass = generatePassword();
+    const subadminPass = generatePassword();
+    const testPass = generatePassword();
 
-    const definitions = [
-      generateUserData('Arena X Owner', 'arenax_owner', 'arenaxgamingworld@gmail.com', 'owner', '#OWN3RX', 5000),
-      generateUserData('Admin One', 'admin_1', 'admin1@arenax.gg', 'admin', '#ADM1NX', 0),
-      generateUserData('Admin Two', 'admin_2', 'admin2@arenax.gg', 'admin', '#ADM2NX', 0),
-      generateUserData('Admin Three', 'admin_3', 'admin3@arenax.gg', 'admin', '#ADM3NX', 0),
-      generateUserData('Sub Admin 1', 'sub_admin1', 'subadmin1@arenax.gg', 'sub_admin', '#SUB001', 0),
-      generateUserData('Sub Admin 2', 'sub_admin2', 'subadmin2@arenax.gg', 'sub_admin', '#SUB002', 0),
-      generateUserData('Test Account', 'test_act', 'test@arenax.gg', 'player', '#TST001', 0),
-      generateUserData('User Player 1', 'user_1', 'user1@arenax.gg', 'player', '#USR001', 0),
-      generateUserData('User Player 2', 'user_2', 'user2@arenax.gg', 'player', '#USR002', 0),
-      generateUserData('User Player 3', 'user_3', 'user3@arenax.gg', 'player', '#USR003', 0),
+    // ── Create 4 required internal accounts ──
+    console.log('🌱 Seeding Internal Accounts (4 accounts)...');
+
+    const internalAccounts = [
+      {
+        name: 'Arena X Owner', username: 'arenax_owner', email: 'arenaxgamingworld@gmail.com',
+        password: ownerPass, role: 'owner', tag: '#OWN3RX',
+        isInternalAccount: true, verified: true,
+      },
+      {
+        name: 'Arena X Admin', username: 'arenax_admin', email: 'admin@arenax.gg',
+        password: adminPass, role: 'admin', tag: '#ADM1NX',
+        isInternalAccount: true, verified: true,
+      },
+      {
+        name: 'Arena X Sub-Admin', username: 'arenax_subadmin', email: 'subadmin@arenax.gg',
+        password: subadminPass, role: 'sub-admin', tag: '#SUB01X',
+        isInternalAccount: true, verified: true,
+      },
+      {
+        name: 'Arena X Test User', username: 'arenax_test', email: 'test@arenax.gg',
+        password: testPass, role: 'user', tag: '#TST01X',
+        isInternalAccount: true, verified: true,
+      },
     ];
 
-    const users = await User.insertMany(definitions);
-
-    users.forEach(u => {
-      console.log(`   ✓ ${u.name.padEnd(15)}: ${u.email.padEnd(30)} (role: ${u.role}, wallet: ₹${u.walletBalance})`);
-    });
-
-    // ── Update PrismaMockDb for frontend Prisma compatibility ──
-    console.log('\n🔄 Syncing PrismaMockDb for frontend...');
-    const prismaMockData = {
-      users: users.map(u => ({
-        id: u._id.toString(), name: u.name, username: u.username, tag: u.tag, email: u.email,
-        password: u.password, role: u.role.toUpperCase(), registrationStatus: 'COMPLETE',
-        avatar: u.avatar || '', region: u.region, playstyle: u.playstyle || '', status: 'ONLINE',
-        level: u.level, xp: u.xp, reputation: u.reputation, wins: 0, losses: 0, tournaments: 0, earnings: 0,
-        teamsLeft: 0, bansReceived: 0, reportsAgainst: 0, tournamentsForfeited: 0, warnings: 0,
-        isEmailVerified: true, isPhoneVerified: true, verified: true, twoFactorEnabled: false,
-        loginAttempts: 0, banned: false, creatorStatus: 'NONE', isCreator: false, pfpApprovalStatus: 'approved',
-        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-      })),
-      wallets: users.map(u => ({
-        id: 'wallet_' + u._id.toString(), userId: u._id.toString(), balance: u.walletBalance.toFixed(2),
-        version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
-      })),
-      tournaments: [], tournamentTeams: [], matchs: [], transactions: [], deposits: [], withdrawals: [],
-      otps: [], refreshTokens: [], devices: [], notifications: [], gameProfiles: [], achievements: [],
-      messages: [], chats: [], clans: [], clanMembers: [], communitys: [], communityMembers: [], posts: [],
-      likes: [], comments: [], clips: [], clipReactions: [], clipReports: [], scrims: [], reports: [],
-      leaderboards: [], recruitmentPosts: [], auditLogs: [], chatViolations: [], blockedUsers: [],
-      prizeDistributions: [], banAppeals: [], commentaryBookings: [],
-    };
-
-    const dbObj = mongoose.connection.db;
-    if (dbObj && typeof dbObj.collection === 'function') {
-      await dbObj.collection('prismamockdbs').updateOne(
-        { key: 'arena_x_mock_db' },
-        { $set: { key: 'arena_x_mock_db', data: prismaMockData, updatedAt: new Date() } },
-        { upsert: true }
-      );
-      console.log('   ✓ PrismaMockDb synced with 10 users + wallets.');
+    // Use create() one-by-one so pre-save password hashing runs
+    const createdUsers = [];
+    for (const acct of internalAccounts) {
+      const user = await User.create(acct);
+      createdUsers.push(user);
+      console.log(`   ✓ ${user.username.padEnd(20)} role: ${user.role.padEnd(10)} email: ${user.email}`);
     }
 
+    // ── Print credentials to stdout for the operator ──
     console.log('\n' + '═'.repeat(60));
     console.log('🎉 DATABASE SEEDED SUCCESSFULLY!');
     console.log('═'.repeat(60));
-    console.log('   Password: password123 (all accounts)');
-    console.log('   All previous tournaments, clans, messages removed.\n');
+    console.log('\n🔑 INTERNAL ACCOUNT CREDENTIALS:');
+    console.log('─'.repeat(60));
+    console.log(`${'USERNAME'.padEnd(22)} ${'ROLE'.padEnd(12)} PASSWORD`);
+    console.log('─'.repeat(60));
+    console.log(`${'arenax_owner'.padEnd(22)} ${'owner'.padEnd(12)} ${ownerPass}`);
+    console.log(`${'arenax_admin'.padEnd(22)} ${'admin'.padEnd(12)} ${adminPass}`);
+    console.log(`${'arenax_subadmin'.padEnd(22)} ${'sub-admin'.padEnd(12)} ${subadminPass}`);
+    console.log(`${'arenax_test'.padEnd(22)} ${'user'.padEnd(12)} ${testPass}`);
+    console.log('─'.repeat(60));
+    console.log('⚠️  Save these credentials securely. They cannot be recovered.\n');
 
     if (require.main === module) process.exit(0);
   } catch (err) {

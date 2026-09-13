@@ -1,6 +1,5 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 
 // Validate environment variables before starting
@@ -52,11 +51,14 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
   .map(s => s.trim())
   .filter(Boolean);
 
+// Explicit Vercel preview domain whitelist (not wildcard)
+const VERCEL_PREVIEW_REGEX = /^https:\/\/arena-x-frontend[\w-]*\.vercel\.app$/;
+
 app.use(cors({
   origin: function (origin, callback) {
     // Allow requests with no origin (mobile apps, curl, server-to-server)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.some(allowed => origin === allowed || origin.endsWith('.vercel.app'))) {
+    if (allowedOrigins.includes(origin) || VERCEL_PREVIEW_REGEX.test(origin)) {
       return callback(null, true);
     }
     callback(new Error('Not allowed by CORS'));
@@ -83,22 +85,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.get('/api/health/force-reset', async (req, res) => {
-  try {
-    const crypto = require('crypto');
-    const User = require('./models/User');
-    await User.deleteMany({});
-    const ownerPass = crypto.randomBytes(12).toString('base64url');
-    const adminPass = crypto.randomBytes(12).toString('base64url');
-    await User.create([
-      { name: 'Owner', username: 'arenax_owner', email: 'owner@arenax.gg', role: 'owner', isInternalAccount: true, password: ownerPass, tag: 'OWNR1' },
-      { name: 'Admin', username: 'arenax_admin', email: 'admin@arenax.gg', role: 'admin', isInternalAccount: true, password: adminPass, tag: 'ADMN1' }
-    ]);
-    res.json({ success: true, ownerPass, adminPass });
-  } catch (e) {
-    res.json({ success: false, error: e.message });
-  }
-});
+// force-reset endpoint REMOVED — security risk (unauthenticated user wipe)
 
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth'));
@@ -120,7 +107,7 @@ app.use('/api/groups', require('./routes/groups'));
 app.use('/api/support', require('./routes/support'));
 app.use('/api/clips', require('./routes/clips'));
 app.use('/api/pusher', require('./routes/pusherAuth'));
-app.use('/api/payments', require('./routes/payments'));
+// duplicate payments route removed
 app.use('/api/feedback', require('./routes/feedback'));
 
 

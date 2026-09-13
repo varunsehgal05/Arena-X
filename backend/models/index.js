@@ -115,7 +115,7 @@ const RecruitmentPostSchema = new mongoose.Schema({
 
 const PaymentRequestSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  type: { type: String, enum: ['deposit', 'withdraw'], required: true },
+  type: { type: String, enum: ['withdraw'], required: true },
   amount: { type: Number, required: true, min: 1 },
   status: { type: String, enum: ['pending', 'in_review', 'approved', 'rejected'], default: 'pending' },
   // Deposit fields
