@@ -521,7 +521,7 @@ exports.login = async (req, res, next) => {
         walletBalance: user.walletBalance,
         twoFactorEnabled: user.twoFactorEnabled,
         isInternalAccount: user.isInternalAccount,
-        isEmailVerified: user.verified || user.isInternalAccount
+        isEmailVerified: true
       }
     });
   } catch (err) {
@@ -620,7 +620,7 @@ exports.getMe = async (req, res) => {
 
 exports.checkSession = async (req, res) => {
   const userObj = req.user.toObject ? req.user.toObject() : req.user;
-  userObj.isEmailVerified = req.user.verified || req.user.isInternalAccount;
+  userObj.isEmailVerified = true;
   res.json({ success: true, user: userObj });
 };
 
@@ -1035,7 +1035,7 @@ exports.googleLogin = async (req, res, next) => {
         avatar: user.avatar,
         walletBalance: user.walletBalance,
         twoFactorEnabled: user.twoFactorEnabled,
-        isEmailVerified: user.isEmailVerified,
+        isEmailVerified: true,
         isPhoneVerified: user.isPhoneVerified
       }
     });

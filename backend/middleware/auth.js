@@ -50,12 +50,6 @@ exports.authorize = (...roles) => (req, res, next) => {
 };
 
 exports.requireVerification = (req, res, next) => {
-  if (!req.user.isEmailVerified && !req.user.isInternalAccount) {
-    return res.status(403).json({
-      success: false,
-      message: 'Account verification required. Please verify your email in your profile to perform this action.'
-    });
-  }
   next();
 };
 

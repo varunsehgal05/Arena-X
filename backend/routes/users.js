@@ -143,7 +143,7 @@ router.patch('/me', protect, async (req, res) => {
     }
 
     if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
-      updates.isEmailVerified = false;
+      // email updates no longer trigger verification lockouts
     }
     if (updates.phone !== undefined && updates.phone !== currentUser.phone) {
       updates.isPhoneVerified = false;
@@ -217,7 +217,7 @@ router.patch('/:id', protect, async (req, res) => {
     }
 
     if (updates.email !== undefined && updates.email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
-      updates.isEmailVerified = false;
+      // verification lockouts disabled
     }
     if (updates.phone !== undefined && updates.phone !== currentUser.phone) {
       updates.isPhoneVerified = false;
