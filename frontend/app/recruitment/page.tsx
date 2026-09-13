@@ -29,27 +29,29 @@ export default function RecruitmentPage() {
     { interval: 30000 }
   );
 
-  const players: PlayerCard[] = useMemo(() => (apiPlayers ?? []).map((p: any) => ({
-    id: p.id || p._id,
-    name: p.name,
-    avatar: p.avatar,
-    role: p.role,
-    kd: p.kd || 0,
-    wins: p.wins || 0,
-    activeHours: p.availability || "Flexible",
-    bio: p.bio || "",
-    discord: p.discord || "",
-    playstyle: p.playstyle || "Aggressive",
-    game: p.game,
-    hasClan: p.hasClan || (p.user?.clanMemberships && p.user?.clanMemberships?.length > 0) || false,
-  })), [apiPlayers]);
-  
+  const players: PlayerCard[] = useMemo(() => (apiPlayers ?? [])
+    .filter((p: any) => p.name && p.name.toLowerCase() !== "unknown")
+    .map((p: any) => ({
+      id: p.id || p._id,
+      name: p.name,
+      avatar: p.avatar,
+      role: p.role,
+      kd: p.kd || 0,
+      wins: p.wins || 0,
+      activeHours: p.availability || "Flexible",
+      bio: p.bio || "",
+      discord: p.discord || "",
+      playstyle: p.playstyle || "Aggressive",
+      game: p.game,
+      hasClan: p.hasClan || (p.user?.clanMemberships && p.user?.clanMemberships?.length > 0) || false,
+    })), [apiPlayers]);
+
   // Search & filters
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState("All");
   const [minKD, setMinKD] = useState("0");
   const [selectedGame, setSelectedGame] = useState("All");
-  
+
   // User input profile form
   const [formName, setFormName] = useState("");
   const [formRole, setFormRole] = useState("Sniper");
@@ -60,7 +62,7 @@ export default function RecruitmentPage() {
   const [formBio, setFormBio] = useState("");
   const [formDiscord, setFormDiscord] = useState("");
   const [formGame, setFormGame] = useState("CODM");
-  
+
   // Track sent invites
   const [sentInvites, setSentInvites] = useState<Record<string, boolean>>({});
 
@@ -120,9 +122,9 @@ export default function RecruitmentPage() {
 
   // Filter players
   const filteredPlayers = players.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          (p.bio || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          (p.discord || "").toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.bio || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.discord || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRole = selectedRole === "All" || p.role.toLowerCase().includes(selectedRole.toLowerCase());
     const matchesKD = p.kd >= parseFloat(minKD);
     const matchesGame = selectedGame === "All" || (p.game || "CODM") === selectedGame;
@@ -145,7 +147,7 @@ export default function RecruitmentPage() {
         {/* Action toast */}
         <AnimatePresence>
           {toastMessage && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
@@ -357,14 +359,14 @@ export default function RecruitmentPage() {
                               fontFamily: "var(--font-data)",
                               fontSize: "0.6rem",
                               fontWeight: 750,
-                              background: (player.game || "CODM") === "CODM" ? "rgba(188,19,254,0.15)" : 
-                                          (player.game || "CODM") === "Valorant" ? "rgba(255,70,85,0.15)" :
-                                          (player.game || "CODM") === "BGMI" ? "rgba(245,197,24,0.15)" :
-                                          "rgba(255,111,0,0.15)",
+                              background: (player.game || "CODM") === "CODM" ? "rgba(188,19,254,0.15)" :
+                                (player.game || "CODM") === "Valorant" ? "rgba(255,70,85,0.15)" :
+                                  (player.game || "CODM") === "BGMI" ? "rgba(245,197,24,0.15)" :
+                                    "rgba(255,111,0,0.15)",
                               color: (player.game || "CODM") === "CODM" ? "#bc13fe" :
-                                     (player.game || "CODM") === "Valorant" ? "#ff4655" :
-                                     (player.game || "CODM") === "BGMI" ? "#f5c518" :
-                                     "#ff6f00",
+                                (player.game || "CODM") === "Valorant" ? "#ff4655" :
+                                  (player.game || "CODM") === "BGMI" ? "#f5c518" :
+                                    "#ff6f00",
                               padding: "1px 6px",
                               borderRadius: 4,
                               textTransform: "uppercase"

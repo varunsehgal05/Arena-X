@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 import { API_BASE } from "@/lib/config";
-import { 
-  Edit2, Link2, Video, Globe, Plus, Trash2, X, Gamepad2, 
+import {
+  Edit2, Link2, Video, Globe, Plus, Trash2, X, Gamepad2,
   ShieldCheck, Upload, AlertCircle, RefreshCw, MessageSquare, Camera, Crop, Star
 } from "lucide-react";
 import Cropper from "cropperjs";
@@ -77,7 +77,7 @@ export default function ProfilePage() {
               setGames([]);
             }
           }
-        }).catch(() => {});
+        }).catch(() => { });
       } else {
         setIsOtherUser(false);
         if (profile) {
@@ -98,7 +98,7 @@ export default function ProfilePage() {
           localStorage.setItem("user", JSON.stringify(profile));
         }
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const winRate = Math.round(((user.stats?.wins || 0) / (((user.stats?.wins || 0) + (user.stats?.losses || 0)) || 1)) * 100);
@@ -244,12 +244,12 @@ export default function ProfilePage() {
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL("image/jpeg");
-        
+
         if (streamRef.current) {
           streamRef.current.getTracks().forEach(track => track.stop());
           streamRef.current = null;
         }
-        
+
         setRawImageBase64(dataUrl);
         setCropZoom(1.0);
         setCropOffsetX(0);
@@ -334,7 +334,7 @@ export default function ProfilePage() {
       img.src = src;
     };
     reader.readAsDataURL(file);
-    
+
     // Clear value on the event target and all file inputs on the page
     e.target.value = "";
     const fileInputs = document.querySelectorAll('input[type="file"]');
@@ -624,9 +624,9 @@ export default function ProfilePage() {
     try {
       const token = localStorage.getItem("token");
       let url = "/users/game-profile/verify-api";
-      let body: any = { 
-        game: form.game, 
-        ign: form.ign, 
+      let body: any = {
+        game: form.game,
+        ign: form.ign,
         uid: form.uid,
         method: verificationMethod,
         rank: form.rank,
@@ -723,13 +723,14 @@ export default function ProfilePage() {
           <div className="glass gradient-border" style={{ padding: "36px 36px 28px", marginBottom: 24, position: "relative", overflow: "hidden" }}>
             <div className="bg-radial-purple" style={{ position: "absolute", inset: 0, opacity: 0.5 }} />
             <div style={{ position: "relative", zIndex: 1, display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-              
+
               {/* Profile Image & Status Ring */}
               <div style={{ position: "relative" }}>
                 <img
                   src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}&background=bc13fe&color=fff`}
                   alt={user.name}
                   onClick={isOtherUser ? undefined : handleOpenEditModal}
+                  onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || 'User')}&background=bc13fe&color=fff`; }}
                   style={{ width: 96, height: 96, borderRadius: "50%", display: "block", objectFit: "cover", cursor: isOtherUser ? "default" : "pointer", opacity: avatarUploading ? 0.5 : 1, transition: "opacity 0.3s" }}
                   className="avatar-ring-purple"
                 />
@@ -749,7 +750,7 @@ export default function ProfilePage() {
                     </span>
                   </div>
                 )}
-                
+
                 {/* Status Dot Badge */}
                 <span
                   style={{
@@ -792,7 +793,7 @@ export default function ProfilePage() {
                       CREATOR
                     </span>
                   )}
-                  
+
                   {/* Status Indicator text badge */}
                   <span
                     style={{
@@ -813,13 +814,13 @@ export default function ProfilePage() {
 
                   <span className="badge-cyan">{user.rankIcon} {user.rank}</span>
                   {user.isCreator && (
-                    <span style={{ 
-                      background: "rgba(145,70,255,0.12)", 
-                      border: "1px solid rgba(145,70,255,0.3)", 
-                      color: "#9146ff", 
-                      padding: "2px 8px", 
-                      borderRadius: 12, 
-                      fontSize: "0.7rem", 
+                    <span style={{
+                      background: "rgba(145,70,255,0.12)",
+                      border: "1px solid rgba(145,70,255,0.3)",
+                      color: "#9146ff",
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      fontSize: "0.7rem",
                       fontWeight: 700,
                       display: "inline-flex",
                       alignItems: "center",
@@ -867,7 +868,7 @@ export default function ProfilePage() {
 
                 </div>
               </div>
-              
+
               {!isOtherUser && (
                 <button
                   className="btn-ghost btn-sm"
@@ -941,8 +942,8 @@ export default function ProfilePage() {
                 { label: "FORFEITED", value: (user as any).conductRecord?.tournamentsForfeited ?? 0, icon: "🏳️", bad: true, sub: "(Tournament only)", clickAction: () => router.push("/profile/conduct-history?tab=forfeited") },
                 { label: "WARNINGS", value: (user as any).conductRecord?.warnings ?? 0, icon: "⛔", bad: true, sub: "(Tournament only)", clickAction: () => router.push("/profile/conduct-history?tab=warnings") },
               ].map(item => (
-                <div 
-                  key={item.label} 
+                <div
+                  key={item.label}
                   onClick={item.clickAction}
                   style={{
                     background: item.value > 0 ? "rgba(245,158,11,0.05)" : "rgba(255,255,255,0.03)",
@@ -1085,7 +1086,7 @@ export default function ProfilePage() {
             )}
 
             {!isOtherUser && (
-              <button 
+              <button
                 onClick={() => { setSocialHandle(""); setSocialModalOpen(true); }}
                 style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, cursor: "pointer", color: "var(--outline)", fontSize: "0.85rem" }}
               >
@@ -1127,11 +1128,12 @@ export default function ProfilePage() {
               )}
 
               <form onSubmit={handleSaveProfile} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                
+
                 {/* Avatar upload option */}
                 <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
                   <img
                     src={editForm.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
+                    onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || 'User')}&background=bc13fe&color=fff`; }}
                     alt="Avatar preview"
                     style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
                   />
@@ -1250,7 +1252,7 @@ export default function ProfilePage() {
                   <X size={18} />
                 </button>
               </div>
-              
+
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {editForm.avatar && (
                   <button
@@ -1331,7 +1333,7 @@ export default function ProfilePage() {
 
               {/* Video container */}
               <div style={{
-                width: "100%", aspectRatio: "1/1", borderRadius: 12, overflow: "hidden", 
+                width: "100%", aspectRatio: "1/1", borderRadius: 12, overflow: "hidden",
                 border: "1px solid var(--outline-variant)", background: "#000", marginBottom: 20,
                 position: "relative"
               }}>
@@ -1403,24 +1405,24 @@ export default function ProfilePage() {
                 <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(NaN)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>Free</button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(1)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>1:1</button>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(4/3)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>4:3</button>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(16/9)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>16:9</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(4 / 3)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>4:3</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleSetRatio(16 / 9)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>16:9</button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(-45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↺ -45°</button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => handleRotate(45)} style={{ fontSize: "0.7rem", padding: "4px 8px" }}>↻ 45°</button>
                 </div>
 
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button 
-                    type="button" 
-                    onClick={handleFlipH} 
+                  <button
+                    type="button"
+                    onClick={handleFlipH}
                     className="btn-ghost btn-sm"
                     style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
                   >
                     Flip Horiz.
                   </button>
-                  <button 
-                    type="button" 
-                    onClick={handleFlipV} 
+                  <button
+                    type="button"
+                    onClick={handleFlipV}
                     className="btn-ghost btn-sm"
                     style={{ padding: "4px 10px", fontSize: "0.65rem", fontFamily: "var(--font-data)", height: "auto" }}
                   >
@@ -1492,12 +1494,12 @@ export default function ProfilePage() {
 
                 <div>
                   <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>HANDLE / LINK ID</label>
-                  <input 
-                    required 
-                    value={socialHandle} 
-                    onChange={e => setSocialHandle(e.target.value)} 
-                    placeholder={socialPlatform === "youtube" ? "@THEYCALLMENOOB" : "e.g. theycallmenoob05"} 
-                    className="input-arena" 
+                  <input
+                    required
+                    value={socialHandle}
+                    onChange={e => setSocialHandle(e.target.value)}
+                    placeholder={socialPlatform === "youtube" ? "@THEYCALLMENOOB" : "e.g. theycallmenoob05"}
+                    className="input-arena"
                   />
                 </div>
 
@@ -1607,16 +1609,16 @@ export default function ProfilePage() {
 
                 {/* Show stats inputs only for manual input of Valorant */}
                 {form.game === "Valorant" && verificationMethod === "manual" && (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                      <div>
-                        <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>RANK</label>
-                        <input value={form.rank} onChange={e => setForm(p => ({ ...p, rank: e.target.value }))} placeholder="Ascendant" className="input-arena" />
-                      </div>
-                      <div>
-                        <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>K/D RATIO</label>
-                        <input type="number" step="0.01" value={form.kd} onChange={e => setForm(p => ({ ...p, kd: e.target.value }))} placeholder="3.2" className="input-arena" />
-                      </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>RANK</label>
+                      <input value={form.rank} onChange={e => setForm(p => ({ ...p, rank: e.target.value }))} placeholder="Ascendant" className="input-arena" />
                     </div>
+                    <div>
+                      <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>K/D RATIO</label>
+                      <input type="number" step="0.01" value={form.kd} onChange={e => setForm(p => ({ ...p, kd: e.target.value }))} placeholder="3.2" className="input-arena" />
+                    </div>
+                  </div>
                 )}
 
                 {form.game === "Valorant" && verificationMethod === "api" && (
@@ -1670,7 +1672,7 @@ export default function ProfilePage() {
                   <X size={18} />
                 </button>
               </div>
-              
+
               <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 300, overflowY: "auto", paddingRight: 4 }}>
                 {((user as any).conductRecord?.teamsLeftHistory || []).length === 0 ? (
                   <p style={{ color: "var(--outline)", fontSize: "0.85rem", textAlign: "center", margin: "20px 0" }}>No record of left teams.</p>
@@ -1787,48 +1789,48 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
 
-        {/* Offer Modal */}
-        <AnimatePresence>
-          {offerModalOpen && (
-            <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)" }}>
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass gradient-border" style={{ width: "90%", maxWidth: 450, padding: 24 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                  <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}>Invite to Tournament</h3>
-                  <button onClick={() => setOfferModalOpen(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
+      {/* Offer Modal */}
+      <AnimatePresence>
+        {offerModalOpen && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)" }}>
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass gradient-border" style={{ width: "90%", maxWidth: 450, padding: 24 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}>Invite to Tournament</h3>
+                <button onClick={() => setOfferModalOpen(false)} style={{ background: "transparent", border: "none", color: "var(--outline)", cursor: "pointer" }}><X size={20} /></button>
+              </div>
+              {offerError && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, padding: 12, color: "#ef4444", fontSize: "0.85rem", marginBottom: 16 }}>{offerError}</div>}
+              {offerSuccess ? (
+                <div style={{ textAlign: "center", padding: "20px 0" }}>
+                  <div style={{ color: "#10b981", fontSize: "3rem", marginBottom: 10 }}>✓</div>
+                  <p style={{ margin: 0, color: "#fff", fontWeight: 700 }}>Offer Sent Successfully!</p>
                 </div>
-                {offerError && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, padding: 12, color: "#ef4444", fontSize: "0.85rem", marginBottom: 16 }}>{offerError}</div>}
-                {offerSuccess ? (
-                  <div style={{ textAlign: "center", padding: "20px 0" }}>
-                    <div style={{ color: "#10b981", fontSize: "3rem", marginBottom: 10 }}>✓</div>
-                    <p style={{ margin: 0, color: "#fff", fontWeight: 700 }}>Offer Sent Successfully!</p>
+              ) : (
+                <form onSubmit={handleSendOffer} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div className="form-group">
+                    <label className="form-label">Tournament ID</label>
+                    <input type="text" className="form-input" required value={offerForm.tournamentId} onChange={e => setOfferForm({ ...offerForm, tournamentId: e.target.value })} placeholder="Enter Tournament ID" />
                   </div>
-                ) : (
-                  <form onSubmit={handleSendOffer} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label">Tournament ID</label>
-                      <input type="text" className="form-input" required value={offerForm.tournamentId} onChange={e => setOfferForm({ ...offerForm, tournamentId: e.target.value })} placeholder="Enter Tournament ID" />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Lineup ID</label>
-                      <input type="text" className="form-input" required value={offerForm.lineupId} onChange={e => setOfferForm({ ...offerForm, lineupId: e.target.value })} placeholder="Enter Clan Lineup ID" />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Offer Amount (₹)</label>
-                      <input type="number" min="1" className="form-input" required value={offerForm.amount} onChange={e => setOfferForm({ ...offerForm, amount: e.target.value })} placeholder="e.g. 500" />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Message (Optional)</label>
-                      <textarea className="form-input" value={offerForm.message} onChange={e => setOfferForm({ ...offerForm, message: e.target.value })} placeholder="Hey, would love to have you on our team!" />
-                    </div>
-                    <button type="submit" className="btn-primary" disabled={offerLoading} style={{ width: "100%", padding: 12, marginTop: 8 }}>
-                      {offerLoading ? <div className="animate-spin" style={{ width: 16, height: 16, border: "2px solid #fff", borderTopColor: "transparent", borderRadius: "50%", margin: "0 auto" }} /> : "Send Paid Offer"}
-                    </button>
-                  </form>
-                )}
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+                  <div className="form-group">
+                    <label className="form-label">Lineup ID</label>
+                    <input type="text" className="form-input" required value={offerForm.lineupId} onChange={e => setOfferForm({ ...offerForm, lineupId: e.target.value })} placeholder="Enter Clan Lineup ID" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Offer Amount (₹)</label>
+                    <input type="number" min="1" className="form-input" required value={offerForm.amount} onChange={e => setOfferForm({ ...offerForm, amount: e.target.value })} placeholder="e.g. 500" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Message (Optional)</label>
+                    <textarea className="form-input" value={offerForm.message} onChange={e => setOfferForm({ ...offerForm, message: e.target.value })} placeholder="Hey, would love to have you on our team!" />
+                  </div>
+                  <button type="submit" className="btn-primary" disabled={offerLoading} style={{ width: "100%", padding: 12, marginTop: 8 }}>
+                    {offerLoading ? <div className="animate-spin" style={{ width: 16, height: 16, border: "2px solid #fff", borderTopColor: "transparent", borderRadius: "50%", margin: "0 auto" }} /> : "Send Paid Offer"}
+                  </button>
+                </form>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
 }

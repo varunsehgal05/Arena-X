@@ -15,17 +15,20 @@ router.get('/', async (req, res) => {
       .sort('-createdAt')
       .limit(100);
 
-    const data = posts.map(p => ({
+    const validPosts = posts.filter(p => p.user != null);
+
+    const data = validPosts.map(p => ({
       id: p._id,
-      name: p.user?.name || 'Unknown',
-      tag: p.user?.tag || '',
+      name: p.user.name,
+      tag: p.user.tag || '',
       game: p.game,
       role: p.role,
-      rank: p.rank || p.user?.codm?.rank || 'Unranked',
-      kd: p.kd ?? p.user?.codm?.kd ?? 0,
+      rank: p.rank || p.user.codm?.rank || 'Unranked',
+      kd: p.kd ?? p.user.codm?.kd ?? 0,
       availability: p.availability || 'Flexible',
       bio: p.bio || '',
-      avatar: p.user?.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.user?.name || 'Player')}`}));
+      avatar: p.user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(p.user.name || 'Player')}`
+    }));
 
     res.json({ success: true, data });
   } catch (err) {
@@ -81,14 +84,14 @@ router.post('/:id/invite', protect, async (req, res) => {
   try {
     const post = await RecruitmentPost.findById(req.params.id).populate('user');
     if (!post || !post.active) return res.status(404).json({ success: false, message: 'Listing not found or inactive' });
-    
+
     if (post.user._id.toString() === req.user.id.toString()) {
       return res.status(400).json({ success: false, message: 'You cannot invite yourself' });
     }
 
     const { Message } = require('../models/index');
     const Clan = require('../models/Clan');
-    
+
     const clan = await Clan.findOne({
       $or: [
         { leader: req.user.id },
@@ -96,7 +99,7 @@ router.post('/:id/invite', protect, async (req, res) => {
         { viceLeaders: req.user.id }
       ]
     });
-    
+
     if (!clan) {
       return res.status(403).json({ success: false, message: 'Only clan leaders or vice leaders can invite players' });
     }

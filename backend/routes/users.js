@@ -230,7 +230,8 @@ router.patch('/:id', protect, async (req, res) => {
           }
           updates.avatar = uploadResult.secure_url;
         } catch (uploadErr) {
-          console.warn('Cloudinary avatar upload failed, retaining data URL avatar:', uploadErr.message);
+          console.error('Cloudinary avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a different smaller image or try again later.' });
         }
       }
 
