@@ -8,7 +8,7 @@ const { checkIdempotency } = require('../utils/transactions');
 const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
 const db = require('../utils/db');
 const mongoose = require('mongoose');
-const cloudinary = require('../utils/cloudinary');
+const { uploadBase64ToR2 } = require('../utils/r2');
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -127,24 +127,11 @@ router.patch('/me', protect, async (req, res) => {
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {
         try {
-          // Attempt upload with AWS Rekognition moderation for 18+ filtering
-          let uploadResult;
-          try {
-            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
-              folder: 'arenax_avatars',
-              moderation: 'aws_rek',
-            });
-          } catch (modErr) {
-            // Fallback if AWS Rekognition add-on is not enabled on this Cloudinary account
-            console.warn('Cloudinary moderation failed or not enabled, uploading without moderation:', modErr.message);
-            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
-              folder: 'arenax_avatars',
-            });
-          }
-          updates.avatar = uploadResult.secure_url;
+          const r2Url = await uploadBase64ToR2(updates.avatar, 'arenax_avatars');
+          updates.avatar = r2Url;
         } catch (uploadErr) {
-          console.error('Cloudinary avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a different smaller image or try again later.' });
+          console.error('R2 avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload to R2 failed. Please try a different smaller image or try again later.' });
         }
       }
 
@@ -214,24 +201,11 @@ router.patch('/:id', protect, async (req, res) => {
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {
         try {
-          // Attempt upload with AWS Rekognition moderation for 18+ filtering
-          let uploadResult;
-          try {
-            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
-              folder: 'arenax_avatars',
-              moderation: 'aws_rek',
-            });
-          } catch (modErr) {
-            // Fallback if AWS Rekognition add-on is not enabled
-            console.warn('Cloudinary moderation failed or not enabled, uploading without moderation:', modErr.message);
-            uploadResult = await cloudinary.uploader.upload(updates.avatar, {
-              folder: 'arenax_avatars',
-            });
-          }
-          updates.avatar = uploadResult.secure_url;
+          const r2Url = await uploadBase64ToR2(updates.avatar, 'arenax_avatars');
+          updates.avatar = r2Url;
         } catch (uploadErr) {
-          console.error('Cloudinary avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload failed. Please try a different smaller image or try again later.' });
+          console.error('R2 avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload to R2 failed. Please try a different smaller image or try again later.' });
         }
       }
 
