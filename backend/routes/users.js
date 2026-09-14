@@ -145,7 +145,7 @@ router.patch('/me', protect, async (req, res) => {
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {
         try {
-          const ikUrl = await uploadBase64ToImageKit(updates.avatar, `avatar_.jpeg${Date.now()}`);
+          const ikUrl = await uploadBase64ToImageKit(updates.avatar, `avatar_${Date.now()}.jpeg`);
           updates.avatar = ikUrl;
         } catch (uploadErr) {
           console.error('ImageKit avatar upload failed:', uploadErr.message);
