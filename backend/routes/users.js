@@ -117,9 +117,14 @@ router.get('/me/matches', protect, async (req, res) => {
 // PATCH /api/users/me — update own profile
 router.patch('/me', protect, async (req, res) => {
   try {
-    const allowed = ['name', 'bio', 'avatar', 'region', 'playstyle', 'socials', 'status', 'email', 'phone', 'twoFactorEnabled', 'pushToken'];
+    const allowed = ['bio', 'avatar', 'region', 'playstyle', 'socials', 'status', 'email', 'phone', 'twoFactorEnabled', 'pushToken'];
     const updates = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+
+    // Explicitly remap `name` to `username` since the frontend UI labels IGN as `name`, but the database stores it strictly as `username`.
+    if (req.body.name !== undefined) {
+      if (req.body.name.trim() !== "") updates.username = req.body.name.trim();
+    }
 
     const currentUser = await User.findById(req.user.id);
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });

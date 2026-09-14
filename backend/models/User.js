@@ -47,6 +47,13 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
     avatar: { type: String, default: '' },
+    bio: { type: String, default: '' },
+    region: { type: String, default: '' },
+    playstyle: { type: String, default: '' },
+    status: { type: String, default: 'online' },
+    socials: { type: mongoose.Schema.Types.Mixed, default: {} },
+    twoFactorEnabled: { type: Boolean, default: false },
+    pushToken: { type: String, default: '' },
     verified: { type: Boolean, default: false },
     clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
     stats: {
