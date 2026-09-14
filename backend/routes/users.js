@@ -8,7 +8,7 @@ const { checkIdempotency } = require('../utils/transactions');
 const { getBufferFromDataUri, validateMagicBytes } = require('../utils/fileValidator');
 const db = require('../utils/db');
 const mongoose = require('mongoose');
-const { uploadBase64ToR2 } = require('../utils/r2');
+const { uploadBase64ToImageKit } = require('../utils/imagekit');
 
 // GET /api/users — Search / list users (protected)
 router.get('/', protect, async (req, res) => {
@@ -127,11 +127,11 @@ router.patch('/me', protect, async (req, res) => {
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {
         try {
-          const r2Url = await uploadBase64ToR2(updates.avatar, 'arenax_avatars');
-          updates.avatar = r2Url;
+          const ikUrl = await uploadBase64ToImageKit(updates.avatar, `avatar_${Date.now()}`);
+          updates.avatar = ikUrl;
         } catch (uploadErr) {
-          console.error('R2 avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload to R2 failed. Please try a different smaller image or try again later.' });
+          console.error('ImageKit avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload to ImageKit failed. Please try a different smaller image or try again later.' });
         }
       }
 
@@ -201,11 +201,11 @@ router.patch('/:id', protect, async (req, res) => {
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {
         try {
-          const r2Url = await uploadBase64ToR2(updates.avatar, 'arenax_avatars');
-          updates.avatar = r2Url;
+          const ikUrl = await uploadBase64ToImageKit(updates.avatar, `avatar_${Date.now()}`);
+          updates.avatar = ikUrl;
         } catch (uploadErr) {
-          console.error('R2 avatar upload failed:', uploadErr.message);
-          return res.status(500).json({ success: false, message: 'Image upload to R2 failed. Please try a different smaller image or try again later.' });
+          console.error('ImageKit avatar upload failed:', uploadErr.message);
+          return res.status(500).json({ success: false, message: 'Image upload to ImageKit failed. Please try a different smaller image or try again later.' });
         }
       }
 
