@@ -425,12 +425,14 @@ export default function ProfilePage() {
         clearInterval(progressInterval);
         setUploadProgress(100);
         setTimeout(() => {
+          const finalAvatar = hasNewAvatar ? editForm.avatar : updated.avatar;
           setUser((prev: any) => ({
             ...prev,
             ...updated,
+            avatar: finalAvatar,
             socials: { ...prev.socials, ...(updated.socials || {}) },
           }));
-          localStorage.setItem("user", JSON.stringify(updated));
+          localStorage.setItem("user", JSON.stringify({ ...updated, avatar: finalAvatar }));
           setAvatarUploading(false);
           setUploadProgress(0);
           setEditModalOpen(false);
