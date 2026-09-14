@@ -844,25 +844,7 @@ export default function ProfilePage() {
                     <span style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", display: "block" }}>EMAIL ADDRESS</span>
                     <span style={{ fontSize: "0.85rem", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 8 }}>
                       {isOtherUser ? maskEmail(user.email) : user.email}
-                      {!isOtherUser && (user.isEmailVerified ? (
-                        <span style={{ color: "#4ade80", fontSize: "0.65rem", fontWeight: 600 }}>[Verified]</span>
-                      ) : !isOtherUser && (
-                        <button
-                          onClick={handleTriggerEmailVerification}
-                          style={{
-                            background: "rgba(239, 68, 68, 0.15)",
-                            border: "1px solid rgba(239, 68, 68, 0.3)",
-                            borderRadius: 4,
-                            padding: "2px 6px",
-                            color: "#ef4444",
-                            fontSize: "0.65rem",
-                            cursor: "pointer",
-                            fontFamily: "var(--font-data)",
-                          }}
-                        >
-                          Verify Email
-                        </button>
-                      ))}
+                      {/* Verification button fully removed */}
                     </span>
                   </div>
 
