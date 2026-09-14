@@ -727,7 +727,7 @@ export default function ProfilePage() {
               {/* Profile Image & Status Ring */}
               <div style={{ position: "relative" }}>
                 <img
-                  src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'User')}&background=bc13fe&color=fff`}
+                  src={(user.avatar ? user.avatar.replace('https://ik.imagekit.io/ae0eobb57/avatars', '/api/avatar') : '') || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'User')}&background=bc13fe&color=fff`}
                   alt={user.name || user.username}
                   onClick={isOtherUser ? undefined : handleOpenEditModal}
                   onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'User')}&background=bc13fe&color=fff`; }}
@@ -1816,4 +1816,5 @@ export default function ProfilePage() {
     </AppLayout>
   );
 }
+
 

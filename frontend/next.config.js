@@ -47,6 +47,7 @@ const nextConfig = {
 
   async rewrites() {
     return [
+      { source: '/api/avatar/:path*', destination: 'https://ik.imagekit.io/ae0eobb57/avatars/:path*' },
       {
         source: "/api/v1/users/wallet/:path*",
         destination: "/api/v1/wallet/:path*",
