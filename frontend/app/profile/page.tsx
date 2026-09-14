@@ -1114,8 +1114,8 @@ export default function ProfilePage() {
                 {/* Avatar upload option */}
                 <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
                   <img
-                    src={editForm.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name)}&background=bc13fe&color=fff`}
-                    onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || 'User')}&background=bc13fe&color=fff`; }}
+                    src={editForm.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || editForm.username || user.username || 'User')}&background=bc13fe&color=fff`}
+                    onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || editForm.username || user.username || 'User')}&background=bc13fe&color=fff`; }}
                     alt="Avatar preview"
                     style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
                   />
