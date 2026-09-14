@@ -55,6 +55,7 @@ const userSchema = new mongoose.Schema(
     twoFactorEnabled: { type: Boolean, default: false },
     pushToken: { type: String, default: '' },
     verified: { type: Boolean, default: false },
+    lastUsernameChange: { type: Date, default: null },
     clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
     stats: {
       wins: { type: Number, default: 0 },
@@ -75,3 +76,4 @@ userSchema.methods.comparePassword = function (candidatePassword) {
 };
 
 module.exports = mongoose.model('User', userSchema);
+

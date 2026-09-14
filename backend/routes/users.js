@@ -121,13 +121,26 @@ router.patch('/me', protect, async (req, res) => {
     const updates = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
 
-    // Explicitly remap `name` to `username` since the frontend UI labels IGN as `name`, but the database stores it strictly as `username`.
-    if (req.body.name !== undefined) {
-      if (req.body.name.trim() !== "") updates.username = req.body.name.trim();
-    }
-
     const currentUser = await User.findById(req.user.id);
     if (!currentUser) return res.status(404).json({ success: false, message: 'User not found' });
+
+    // Explicitly remap `name` to `username` since the frontend UI labels IGN as `name`, but the database stores it strictly as `username`.
+    if (req.body.name !== undefined) {
+      if (req.body.name.trim() !== "") {
+        const newName = req.body.name.trim();
+        if (newName !== currentUser.username) {
+          const privileged = ['admin', 'sub_admin', 'owner'].includes(currentUser.role);
+          if (!privileged && currentUser.lastUsernameChange) {
+            const daysSince = (Date.now() - new Date(currentUser.lastUsernameChange).getTime()) / (1000 * 3600 * 24);
+            if (daysSince < 7) {
+              return res.status(403).json({ success: false, message: 'You can only change your username once every 7 days.' });
+            }
+          }
+          updates.username = newName;
+          updates.lastUsernameChange = new Date();
+        }
+      }
+    }
 
     if (updates.avatar) {
       if (updates.avatar.startsWith('data:image')) {

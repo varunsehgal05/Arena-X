@@ -118,7 +118,7 @@ export default function ProfilePage() {
   // Edit Profile modal states
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({
-    name: user.name,
+    name: user.username || user.name || "",
     bio: user.bio,
     region: user.region,
     playstyle: user.playstyle,
@@ -267,7 +267,7 @@ export default function ProfilePage() {
   const handleOpenEditModal = () => {
     if (isOtherUser) return;
     setEditForm({
-      name: user.name,
+      name: user.username || user.name || "",
       bio: user.bio,
       region: user.region,
       playstyle: user.playstyle,
@@ -856,7 +856,7 @@ export default function ProfilePage() {
                   className="btn-ghost btn-sm"
                   onClick={() => {
                     setEditForm({
-                      name: user.name,
+                      name: user.username || user.name || "",
                       bio: user.bio,
                       region: user.region,
                       playstyle: user.playstyle,
@@ -1816,3 +1816,4 @@ export default function ProfilePage() {
     </AppLayout>
   );
 }
+
