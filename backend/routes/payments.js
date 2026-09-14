@@ -8,9 +8,7 @@ router.get('/', protect, paymentController.getUserPayments);
 router.post('/withdraw', protect, paymentController.submitWithdrawal);
 
 // ========== ADMIN ROUTES ==========
-router.get('/queue', protect, authorize('admin', 'sub_admin'), paymentController.getAdminQueue);
-router.post('/admin/withdraw/approve', protect, authorize('admin', 'sub_admin'), paymentController.adminApproveWithdrawal);
-router.post('/admin/withdraw/reject', protect, authorize('admin', 'sub_admin'), paymentController.adminRejectWithdrawal);
-router.post('/admin/withdraw/reject', protect, authorize('admin', 'sub_admin'), paymentController.adminRejectWithdrawal);
+router.get('/queue', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.getAdminQueue);
+router.post('/admin/withdraw/approve', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminApproveWithdrawal);
+router.post('/admin/withdraw/reject', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminRejectWithdrawal);
 
-module.exports = router;
