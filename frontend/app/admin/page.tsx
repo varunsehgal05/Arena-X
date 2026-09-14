@@ -623,7 +623,7 @@ export default function AdminPage() {
                             <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--purple-glow)" }}>{r._id?.toString().slice(-6) || r.id}</span>
                             <span className={`badge-${r.status === "pending" ? "amber" : "green"}`}>{r.status}</span>
                           </div>
-                          <div style={{ fontWeight: 600, marginBottom: 4 }}>{r.type} — {r.reported?.name || "Unknown"}</div>
+                          <div style={{ fontWeight: 600, marginBottom: 4 }}>{r.type} — {r.reported?.name || r.reported?.username || "Unknown"}</div>
                           <div style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>{r.description}</div>
                           {r.status === "pending" && (
                             <div style={{ display: "flex", gap: 8 }}>
@@ -786,7 +786,7 @@ export default function AdminPage() {
                       <div key={t._id || t.id} style={{ padding: "16px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
                         <div style={{ fontWeight: 700, marginBottom: 4 }}>{t.title}</div>
                         <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>
-                          Host: {t.host?.name || "Unknown"} · Mode: {t.mode}
+                          Host: {t.host?.name || t.host?.username || "Unknown"} · Mode: {t.mode}
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
                           <button className="btn-primary btn-sm" onClick={() => handleActionTournament(t._id || t.id, "approve")}><CheckCircle size={12} /> Approve</button>
@@ -810,7 +810,7 @@ export default function AdminPage() {
                       <div key={c._id || c.id} style={{ padding: "16px 18px", borderBottom: "1px solid rgba(80,66,84,0.2)" }}>
                         <div style={{ fontWeight: 700, marginBottom: 4 }}>{c.name} {c.tag}</div>
                         <div style={{ fontSize: "0.75rem", color: "var(--on-surface-variant)", marginBottom: 12 }}>
-                          Leader: {c.leader?.name || "Unknown"} · {c.members?.length || 0} members
+                          Leader: {c.leader?.name || c.leader?.username || "Unknown"} · {c.members?.length || 0} members
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
                           <button className="btn-primary btn-sm" onClick={() => verifyClan(c._id || c.id, "approve")}><CheckCircle size={12} /> Approve</button>
@@ -929,7 +929,7 @@ export default function AdminPage() {
                       {violations.map((v: any) => (
                         <tr key={v._id || v.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: v.warningsCount >= 3 ? "rgba(239,68,68,0.02)" : "transparent" }}>
                           <td style={{ padding: "14px 16px" }}>
-                            <div style={{ fontWeight: 600 }}>{v.user?.name || "Unknown"}</div>
+                            <div style={{ fontWeight: 600 }}>{v.user?.name || v.user?.username || "Unknown"}</div>
                             <div style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{v.user?.username || "deleted"}</div>
                           </td>
                           <td style={{ padding: "14px 16px" }}>
@@ -1096,7 +1096,7 @@ export default function AdminPage() {
                       <div key={post._id || post.id} style={{ padding: "16px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                            <span style={{ fontWeight: 700 }}>{post.author?.name || "Unknown User"}</span>
+                            <span style={{ fontWeight: 700 }}>{post.author?.name || post.author?.username || "Unknown User"}</span>
                             <span style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{post.author?.username}</span>
                             <span style={{ fontSize: "0.7rem", padding: "2px 6px", background: "rgba(0,238,252,0.1)", color: "var(--cyan-glow)", borderRadius: 4 }}>
                               {post.community?.name || "Community"}
@@ -1306,3 +1306,4 @@ export default function AdminPage() {
     </AppLayout>
   );
 }
+
