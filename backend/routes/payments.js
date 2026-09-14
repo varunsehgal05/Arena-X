@@ -12,3 +12,4 @@ router.get('/queue', protect, authorize('owner', 'admin', 'sub_admin'), paymentC
 router.post('/admin/withdraw/approve', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminApproveWithdrawal);
 router.post('/admin/withdraw/reject', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminRejectWithdrawal);
 
+module.exports = router;
