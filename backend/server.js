@@ -86,6 +86,23 @@ app.get('/api/health', (req, res) => {
 });
 
 // force-reset endpoint REMOVED — security risk (unauthenticated user wipe)
+// ── Security & Rate Limiting ──
+const rateLimit = require('express-rate-limit');
+
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  message: { success: false, message: 'Too many requests from this IP, please try again in 15 minutes.' }
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many authentication attempts, please try again later.' }
+});
+
+app.use('/api', globalLimiter);
+app.use('/api/auth', authLimiter);
 
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth'));

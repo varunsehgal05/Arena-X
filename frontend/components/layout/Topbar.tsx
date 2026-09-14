@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, Search, Zap, User, LogOut, Menu, BookOpen, Info, ShieldAlert } from "lucide-react";
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
+import { useUserStore } from "@/store/useUserStore";
 
 export default function Topbar({
   hasNewNotification,
@@ -22,7 +23,7 @@ export default function Topbar({
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const { user: currentUser, fetchUser } = useUserStore();
 
   useEffect(() => {
     if (notifOpen && setHasNewNotification) {
@@ -63,26 +64,8 @@ export default function Topbar({
   };
 
   useEffect(() => {
-    // Get from localStorage first
-    const stored = localStorage.getItem("user");
-    if (stored) {
-      try { setCurrentUser(JSON.parse(stored)); } catch { }
-    }
-    // Then fetch fresh
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    fetch(`${API_BASE}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(r => r.json())
-      .then(data => {
-        if (data.success && data.user) {
-          setCurrentUser(data.user);
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
-      })
-      .catch(() => { });
-  }, []);
+    fetchUser();
+  }, [fetchUser]);
 
   const user = currentUser;
   const displayName = user?.name || user?.username || "Guest";

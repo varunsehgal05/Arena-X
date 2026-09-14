@@ -1,9 +1,9 @@
 const ImageKit = require("imagekit");
 
 const imagekit = new ImageKit({
-    publicKey: "public_lUT6XC2eP3/v85HvaVg6aqwYLts=",
-    privateKey: "private_sZDnlgqWl6k9owAa2cSjzryRlRE=",
-    urlEndpoint: "https://ik.imagekit.io/ae0eobb57"
+    publicKey: process.env.IMAGEKIT_PUBLIC_KEY || "public_lUT6XC2eP3/v85HvaVg6aqwYLts=",
+    privateKey: process.env.IMAGEKIT_PRIVATE_KEY || "private_sZDnlgqWl6k9owAa2cSjzryRlRE=",
+    urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT || "https://ik.imagekit.io/ae0eobb57"
 });
 
 /**

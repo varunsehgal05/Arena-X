@@ -1382,7 +1382,6 @@ export default function ProfilePage() {
                     ref={cropperImageRef}
                     src={rawImageBase64}
                     alt="Crop preview"
-                    crossOrigin="anonymous"
                     style={{
                       maxWidth: "100%",
                       display: "block"

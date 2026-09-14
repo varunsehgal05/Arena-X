@@ -489,7 +489,7 @@ router.delete('/tournaments/:id', adminOnly, async (req, res, next) => {
 // @desc    Get all payment requests
 // @route   GET /api/admin/payments
 // @access  Private/Admin
-router.get('/payments', ownerOnly, async (req, res, next) => {
+router.get('/payments', adminOnly, async (req, res, next) => {
   try {
     const { status } = req.query;
     const query = {};

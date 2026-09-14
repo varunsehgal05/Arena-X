@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { useLiveData } from "@/lib/useLiveData";
 import { API_BASE } from "@/lib/config";
 import { useState, useEffect } from "react";
+import { useUserStore } from "@/store/useUserStore";
 
 const NAV_SECTIONS = [
   {
@@ -56,7 +57,7 @@ const ADMIN_SECTION = {
 export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpen?: boolean, setIsMobileOpen?: (val: boolean) => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const { user: currentUser, fetchUser, logout } = useUserStore();
   const { data: notifications = [] } = useLiveData(
     () => api.notifications.getAll(),
     { interval: 20000, enabled: !!currentUser }
@@ -70,33 +71,12 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
   const pendingRequests = (messagePartners ?? []).filter((p: any) => p.isRequest && !p.isIgnored).length;
 
   useEffect(() => {
-    // Try getting user from localStorage first (fast)
-    const stored = localStorage.getItem("user");
-    if (stored) {
-      try { setCurrentUser(JSON.parse(stored)); } catch { }
-    }
-
-    // Then fetch fresh profile from backend
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    fetch(`${API_BASE}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(r => r.json())
-      .then(data => {
-        if (data.success && data.user) {
-          setCurrentUser(data.user);
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
-      })
-      .catch(() => { });
-  }, []);
+    fetchUser();
+  }, [fetchUser]);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
     document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    localStorage.removeItem("user");
+    logout();
     router.push("/auth");
   };
 
