@@ -81,11 +81,17 @@ export default function ProfilePage() {
       } else {
         setIsOtherUser(false);
         if (profile) {
-          setUser((prev: any) => ({
-            ...prev,
-            ...profile,
-            socials: { ...prev.socials, ...(profile.socials || {}) },
-          }));
+          const recentUpload = localStorage.getItem("avatar_upload_timestamp");
+          setUser((prev: any) => {
+            const isVulnerable = recentUpload && (Date.now() - parseInt(recentUpload) < 20000);
+            const lockedAvatar = (isVulnerable && prev.avatar?.startsWith("data:")) ? prev.avatar : profile.avatar;
+            return {
+              ...prev,
+              ...profile,
+              avatar: lockedAvatar,
+              socials: { ...prev.socials, ...(profile.socials || {}) },
+            };
+          });
           if (profile.games && profile.games.length > 0) {
             setGames(profile.games);
           } else if (profile?.codm?.linked) {
@@ -433,6 +439,7 @@ export default function ProfilePage() {
             socials: { ...prev.socials, ...(updated.socials || {}) },
           }));
           localStorage.setItem("user", JSON.stringify({ ...updated, avatar: finalAvatar }));
+          if (hasNewAvatar) localStorage.setItem("avatar_upload_timestamp", Date.now().toString());
           setAvatarUploading(false);
           setUploadProgress(0);
           setEditModalOpen(false);
