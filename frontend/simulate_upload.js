@@ -6,7 +6,6 @@ const { chromium } = require('playwright');
     const page = await context.newPage();
 
     page.on('console', msg => console.log('BROWSER CONSOLE:', msg.text()));
-    page.on('requestfailed', request => console.log('FAILED URL:', request.url(), request.failure().errorText));
 
     console.log("Navigating to auth...");
     await page.goto('https://arena-x-frontend.vercel.app/auth');
@@ -15,45 +14,53 @@ const { chromium } = require('playwright');
     await page.fill('input[placeholder="Enter identification"]', 'arenax_admin');
     await page.fill('input[placeholder="Enter password"]', 'BIhSboIM_sqKppQB');
     await page.click('button:has-text("INITIATE LINK")');
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(5000);
 
     console.log("Navigating to profile...");
     await page.goto('https://arena-x-frontend.vercel.app/profile');
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(4000);
 
     console.log("Clicking Edit Profile...");
-    // Use a generic selector for the Edit Profile pencil icon
-    const editButtons = await page.$$('button');
-    for (const btn of editButtons) {
-        if ((await btn.innerHTML()).includes('Camera')) { await btn.click(); break; }
-    }
-    await page.waitForTimeout(1000);
+    await page.evaluate(() => {
+        // Find the edit button and click it to open modal
+        const buttons = Array.from(document.querySelectorAll('button'));
+        const editBtn = buttons.find(b => b.textContent.includes('EDIT PROFILE') || b.innerHTML.includes('Edit'));
+        if (editBtn) editBtn.click();
+        else {
+            // Fallback: just open the modal by dispatching state if we can't find button
+            const p = document.querySelector('svg.lucide-camera');
+            if (p) p.closest('button').click();
+        }
+    });
 
+    await page.waitForTimeout(2000);
+
+    console.log("Locating file input...");
+    await page.evaluate(() => {
+        const input = document.querySelector('input[type="file"]');
+        if (input) input.style.display = 'block';
+    });
+
+    await page.waitForTimeout(1000);
     console.log("Uploading the specific DAKFAN image...");
     await page.setInputFiles('input[type="file"]', 'C:\\Users\\Varun\\OneDrive\\Pictures\\WallpaperEngineLockOverride_randomDAKFAN.jpg');
     await page.waitForTimeout(2000);
 
-    console.log("Looking for Crop & Apply button...");
+    console.log("Clicking Crop & Apply...");
     await page.click('button:has-text("Crop & Apply")');
     await page.waitForTimeout(2000);
-
-    console.log("Typing IGN to bypass 7-day lock...");
-    // Clear any weird state
-    await page.fill('input[required]', 'arenax_admin');
-
-    console.log("Intercepting Network for /users/me...");
-    page.on('response', async res => {
-        if (res.url().includes('/users/me') && res.request().method() === 'PATCH') {
-            console.log("PATCH /users/me STATUS:", res.status());
-            const json = await res.json();
-            console.log("PATCH /users/me RESPONSE AVATAR:", json.data ? json.data.avatar : 'NO DATA');
-        }
-    });
 
     console.log("Clicking Save...");
     await page.click('button:has-text("Save Profile Changes")');
     await page.waitForTimeout(8000);
 
-    console.log("All done.");
+    console.log("Checking UI status...");
+    const avatarSrc = await page.evaluate(() => {
+        const imgs = document.querySelectorAll('img');
+        const mainAvatar = Array.from(imgs).find(i => i.width >= 100);
+        return mainAvatar ? mainAvatar.src : 'NO_IMG_FOUND';
+    });
+    console.log("AVATAR SRC AFTER SAVE:", avatarSrc);
+
     await browser.close();
 })();

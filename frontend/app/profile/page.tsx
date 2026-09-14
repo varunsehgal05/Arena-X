@@ -409,7 +409,7 @@ export default function ProfilePage() {
     setEditLoading(true);
 
     // Show upload progress if avatar changed
-    const hasNewAvatar = editForm.avatar !== user.avatar && editForm.avatar?.startsWith("data:");
+    const hasNewAvatar = editForm.avatar?.startsWith("data:");
     if (hasNewAvatar) {
       setAvatarUploading(true);
       setUploadProgress(0);
