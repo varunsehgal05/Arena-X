@@ -20,6 +20,9 @@ const { sanitizeBodyMiddleware } = require('./utils/sanitizer');
 const { createErrorResponse, logError } = require('./utils/errorHandler');
 
 const app = express();
+
+// Explicitly trust the Render reverse proxy to prevent rate limiter asphyxiation
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 
 // Start autonomous chron jobs on boot
@@ -91,7 +94,7 @@ const rateLimit = require('express-rate-limit');
 
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 5000,
   message: { success: false, message: 'Too many requests from this IP, please try again in 15 minutes.' }
 });
 

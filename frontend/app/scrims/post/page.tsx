@@ -46,7 +46,7 @@ export default function PostScrimPage() {
             tag: u.clan.tag || p.tag
           }));
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }, []);
 
@@ -159,11 +159,6 @@ export default function PostScrimPage() {
               <label className="label-caps" style={labelStyle}>Select Game *</label>
               <select value={form.game} onChange={e => up("game", e.target.value)} style={selectStyle}>
                 <option value="codm">Call of Duty: Mobile (CODM)</option>
-                <option value="freefire">Free Fire</option>
-                <option value="bgmi">Battlegrounds Mobile India (BGMI)</option>
-                <option value="valorant">Valorant Mobile</option>
-                <option value="pubgm">PUBG Mobile</option>
-                <option value="apexm">Apex Legends Mobile</option>
               </select>
             </div>
 
@@ -216,11 +211,11 @@ export default function PostScrimPage() {
             {/* Scheduled Date & Time */}
             <div>
               <label className="label-caps" style={labelStyle}>Scheduled Date & Time *</label>
-              <input 
-                type="datetime-local" 
-                value={form.scheduledAt} 
-                onChange={e => up("scheduledAt", e.target.value)} 
-                className="input-arena" 
+              <input
+                type="datetime-local"
+                value={form.scheduledAt}
+                onChange={e => up("scheduledAt", e.target.value)}
+                className="input-arena"
                 style={{ width: "100%", outline: "none" }}
               />
             </div>
