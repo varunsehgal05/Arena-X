@@ -17,7 +17,22 @@ const {
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
-router.post('/register', register);
+
+// SYSTEM LAUNCH PAUSES
+const isRegistrationPaused = true;
+const isGooglePaused = true;
+
+const pauseRegistration = (req, res, next) => {
+  if (isRegistrationPaused) return res.status(403).json({ success: false, message: 'New user registrations are temporarily paused for system launch. Please try again later.' });
+  next();
+};
+
+const pauseGoogle = (req, res, next) => {
+  if (isGooglePaused) return res.status(403).json({ success: false, message: 'Google Authentication is currently paused. Please try again later.' });
+  next();
+};
+
+router.post('/register', pauseRegistration, register);
 router.post('/register/send-otp', sendRegistrationOTP);
 router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);

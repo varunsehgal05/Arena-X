@@ -102,7 +102,10 @@ const authLimiter = rateLimit({
 });
 
 app.use('/api', globalLimiter);
-app.use('/api/auth', authLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/google', authLimiter);
+app.use('/api/auth/firebase-login', authLimiter);
 
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth'));

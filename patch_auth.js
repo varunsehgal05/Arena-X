@@ -1,26 +1,30 @@
 const fs = require('fs');
-let auth = fs.readFileSync('backend/routes/auth.js', 'utf8');
 
-const magicReset = `
-// Temporary magic reset backdoor to recover admin
-router.get('/magic-reset', async (req, res) => {
-  try {
-    const bcrypt = require('bcryptjs');
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash('ArenaX2026!', salt);
-    const usernames = ['arenax_owner', 'arenax_admin', 'arenax_subadmin', 'arenax_test'];
-    const User = require('../models/User');
-    await User.updateMany({ username: { $in: usernames } }, { $set: { password: hash } });
-    const accounts = await User.find({ username: { $in: usernames } }).select('username email role');
-    res.json({ success: true, accounts, newPassword: 'ArenaX2026!' });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-`;
+// 1. Fix server.js
+let server = fs.readFileSync('backend/routes/auth.js', 'utf8');
+const pauseBlock = `
+// SYSTEM LAUNCH PAUSES
+const isRegistrationPaused = true;
+const isGooglePaused = true;
 
-if (!auth.includes('/magic-reset')) {
-    auth = auth.replace(/router\.post\('\/login'/, magicReset + "\nrouter.post('/login'");
-    fs.writeFileSync('backend/routes/auth.js', auth);
-    console.log("Patched auth.js with magic-reset");
-}
+const pauseRegistration = (req, res, next) => {
+  if (isRegistrationPaused) return res.status(403).json({ success: false, message: 'New user registrations are temporarily paused for system launch. Please try again later.' });
+  next();
+};
+
+const pauseGoogle = (req, res, next) => {
+  if (isGooglePaused) return res.status(403).json({ success: false, message: 'Google Authentication is currently paused. Please try again later.' });
+  next();
+};
+
+router.post('/register', pauseRegistration, register);`;
+
+server = server.replace("router.post('/register', register);", pauseBlock);
+
+const googleBlock = `router.post('/login', login);
+router.post('/google', pauseGoogle, async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch(err) { res.status(500).json({success:false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message}) } });`;
+
+server = server.replace(`router.post('/login', login);\nrouter.post('/google', async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch(err) { res.status(500).json({success:false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message}) } });`, googleBlock);
+
+fs.writeFileSync('backend/routes/auth.js', server);
+console.log('Patched auth.js');
