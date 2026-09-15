@@ -626,7 +626,28 @@ export default function TournamentDetailPage() {
     (currentUser?.role === 'admin' || currentUser?.role === 'owner' || currentUser?.role === 'sub_admin' || String(tournament?.host?._id || tournament?.host) === currentUser?._id)
   );
 
-  const handleKickTeam = async (teamId: string) => {
+  const handleGodKickTeam = async (teamId: string) => {
+      if (!confirm("GOD MODE: Force delete this team from the tournament?")) return;
+      try {
+        const res = await api.admin.forceRemoveTeam(tournament._id, teamId);
+        if(res.data.success) {
+           alert("Team obliterated.");
+           refreshTournament(tournament._id);
+        }
+      } catch (err) { alert(err.message); }
+    };
+    
+    const handleGodRemovePlayer = async (teamId: string, pId: string) => {
+      if (!confirm("GOD MODE: Rip this player out of their team?")) return;
+      try {
+        const res = await api.admin.forceRemovePlayer(tournament._id, teamId, pId);
+        if(res.data.success) {
+           alert("Player ripped successfully.");
+           refreshTournament(tournament._id);
+        }
+      } catch(err) { alert(err.message); }
+    };
+    const handleKickTeam = async (teamId: string) => {
     if (!confirm("Are you sure you want to KICK this entire team from the tournament? This reverses their entry fee automatically.")) return;
     try {
       await api.tournaments.kickTeam(String(tournament._id || tournament.id), teamId);

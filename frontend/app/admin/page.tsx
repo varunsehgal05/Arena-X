@@ -282,7 +282,25 @@ export default function AdminPage() {
     }
   };
 
-  const handleBanToggle = async (userId: string, currentBanned: boolean, name: string) => {
+  const handleEditStats = async (userId: string, name: string) => {
+      const eloInput = prompt("GOD MODE: Enter exact ELO to override for " + name);
+      if (eloInput === null) return;
+      const elo = parseInt(eloInput, 10);
+      if (isNaN(elo)) return alert("Invalid ELO number.");
+      if (!confirm("Are you sure you want to forcefully overwrite " + name + "'s ELO to " + elo + "?")) return;
+      
+      try {
+        const res = await api.admin.updateStats(userId, { elo });
+        if (res.data.success) {
+          alert("GOD MODE: " + name + " ELO mutated to " + elo);
+          if (document.getElementById("userSearchForm")) {
+             document.getElementById("userSearchForm").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        } else alert(res.data.message);
+      } catch(err) { alert(err.message); }
+    };
+    
+    const handleBanToggle = async (userId: string, currentBanned: boolean, name: string) => {
     const actionText = currentBanned ? "unban" : "ban";
     if (confirm(`Are you sure you want to ${actionText} ${name}?`)) {
       try {
@@ -890,6 +908,21 @@ export default function AdminPage() {
                           <button onClick={() => handleClearUserStrikes(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(251,191,36,0.15)", color: "#fbbf24", borderColor: "rgba(251,191,36,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Clear Strikes</button>
                           <button onClick={() => handleRevokeSessions(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(188,19,254,0.1)", color: "var(--purple-glow)", borderColor: "rgba(188,19,254,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Revoke Sessions</button>
                           <button onClick={() => handleDeletePlayer(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Delete Account</button>
+                        <button
+                          onClick={() => handleEditStats(u._id, u.name)}
+                          style={{
+                            background: "rgba(255, 69, 0, 0.15)",
+                            color: "#ff4500",
+                            border: "1px solid rgba(255, 69, 0, 0.4)",
+                            padding: "6px 12px",
+                            borderRadius: "4px",
+                            cursor: "pointer",
+                            fontSize: "12px",
+                            fontWeight: "bold"
+                          }}
+                        >
+                          GOD MODE: ELO
+                        </button>
                         </div>
                       </div>
                     ))}
