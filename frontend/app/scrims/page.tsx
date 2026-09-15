@@ -19,7 +19,7 @@ function mapScrimToUI(s: any) {
     mode: s.mode || "5v5 MP",
     region: s.region || "IN",
     avgKD: team?.stats?.avgKD || 2.0,
-    members: team?.members?.length || 5,
+    members: s.members || team?.members?.length || 5, lineup: s.lineup || "Standard Roster",
     status: s.status === "pending" ? "seeking" : s.status,
     requestedAt: s.createdAt ? new Date(s.createdAt).toLocaleString() : "Recently",
     scheduledAt: s.scheduledAt,

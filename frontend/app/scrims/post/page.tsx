@@ -31,6 +31,9 @@ export default function PostScrimPage() {
   });
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [selectedLineup, setSelectedLineup] = useState<string[]>([]);
+  const [clanRoster, setClanRoster] = useState<any[]>([]);
+  const toggleLineup = (username: string) => setSelectedLineup(prev => prev.includes(username) ? prev.filter(x => x !== username) : [...prev, username]);
 
   const up = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
 
@@ -40,6 +43,11 @@ export default function PostScrimPage() {
       try {
         const u = JSON.parse(stored);
         if (u.clan) {
+          api.clans.getOne(getUserId(u.clan)).then(c => {
+             if (c.data && c.data.clan && c.data.clan.members) {
+                 setClanRoster(c.data.clan.members);
+             }
+          }).catch(e => console.log(e));
           setForm(p => ({
             ...p,
             team: u.clan.name || p.team,
@@ -70,8 +78,8 @@ export default function PostScrimPage() {
       setError("Please enter a valid average K/D (must be greater than 0).");
       return;
     }
-    if (!form.members.trim() || isNaN(Number(form.members)) || Number(form.members) < 1) {
-      setError("Please enter a valid number of players (minimum 1).");
+    if (selectedLineup.length < 5 || selectedLineup.length > 7) {
+      setError("Squad Size must be exactly 5, 6, or 7 members. Please select members from the layout.");
       return;
     }
     if (!form.contact.trim()) {
@@ -99,7 +107,7 @@ export default function PostScrimPage() {
         scheduledAt: form.scheduledAt,
         game: form.game,
         avgKD: form.avgKD,
-        members: form.members,
+        members: selectedLineup.length, lineup: selectedLineup.join(", "),
         note: form.note,
         contact: form.contact
       });
