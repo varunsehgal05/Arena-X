@@ -33,7 +33,7 @@ router.post('/', protect, async (req, res) => {
       sender: req.user.id,
       group: group._id,
       channel: 'group',
-      content: `🎉 ${req.user.name} created the group "${name}".`,
+      content: `🎉 ${req.user.username || req.user.name || "System"} created the group "${name}".`,
     });
 
     res.status(201).json({ success: true, group });
@@ -73,7 +73,7 @@ router.post('/join/:inviteCode', protect, async (req, res) => {
       sender: req.user.id,
       group: group._id,
       channel: 'group',
-      content: `👋 ${req.user.name} joined the group.`,
+      content: `👋 ${req.user.username || req.user.name || "System"} joined the group.`,
     });
     await invalidateGroup(group._id);
 
@@ -112,7 +112,7 @@ router.post('/:groupId/add-member', protect, async (req, res) => {
       sender: req.user.id,
       group: groupId,
       channel: 'group',
-      content: `👋 ${req.user.name} added ${addedUser.name} to the group.`,
+      content: `👋 ${req.user.username || req.user.name || "System"} added ${addedUser.username || addedUser.name || "User"} to the group.`,
     });
     await invalidateGroup(groupId);
 
@@ -149,7 +149,7 @@ router.post('/leave/:groupId', protect, async (req, res) => {
       sender: req.user.id,
       group: group._id,
       channel: 'group',
-      content: `🚶 ${req.user.name} left the group.`,
+      content: `🚶 ${req.user.username || req.user.name || "System"} left the group.`,
     });
     await invalidateGroup(groupId);
 
@@ -477,7 +477,7 @@ router.post('/:groupId/call/add-user', protect, async (req, res) => {
       sender: req.user.id,
       group: groupId,
       channel: 'group',
-      content: `📞 ${addedUser.name} was added to the call.`,
+      content: `📞 ${addedUser.username || addedUser.name || "User"} was added to the call.`,
     });
     await invalidateGroup(groupId);
 
@@ -527,7 +527,7 @@ router.post('/:id/invite', protect, async (req, res) => {
   // Disallow duplicate invites
   const existing = await require('../models/Notification').findOne({
     user: targetUserId,
-    type: 'group_invite',
+    type: 'system',
     'meta.groupId': group._id
   });
   if (existing) return res.status(200).json({ success: true, message: 'Already invited' });
@@ -535,7 +535,7 @@ router.post('/:id/invite', protect, async (req, res) => {
   await require('../models/Notification').create({
     user: targetUserId,
     sender: req.user.id,
-    type: 'group_invite',
+    type: 'system',
     message: `You have been invited to join the group "${group.name}"`,
     meta: { groupId: group._id, inviteCode: group.inviteCode }
   });
