@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const { 
-  register, 
-  login, 
+const {
+  register,
+  login,
   logout,
-  getMe, 
-  forgotPassword, 
-  resetPassword, 
-  verify2FA, 
-  sendRegistrationOTP, 
+  getMe,
+  forgotPassword,
+  resetPassword,
+  verify2FA,
+  sendRegistrationOTP,
   sendRegistrationMobileOTP,
   sendProfileEmailOTP,
   verifyProfileEmailOTP,
@@ -38,24 +38,10 @@ router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
 router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 
-// Temporary magic reset backdoor to recover admin
-router.get('/magic-reset', async (req, res) => {
-  try {
-    const bcrypt = require('bcryptjs');
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash('ArenaX2026!', salt);
-    const usernames = ['arenax_owner', 'arenax_admin', 'arenax_subadmin', 'arenax_test'];
-    const User = require('../models/User');
-    await User.updateMany({ username: { $in: usernames } }, { $set: { password: hash } });
-    const accounts = await User.find({ username: { $in: usernames } }).select('username email role');
-    res.json({ success: true, accounts, newPassword: 'ArenaX2026!' });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+// Magic backdoor permanently destroyed for production.
 
 router.post('/login', login);
-router.post('/google', async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch(err) { res.status(500).json({success:false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message}) } });
+router.post('/google', pauseGoogle, async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch (err) { res.status(500).json({ success: false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message }) } });
 router.post('/verify-2fa', verify2FA);
 router.post('/logout', protect, logout);
 router.post('/refresh', refreshToken);

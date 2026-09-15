@@ -59,10 +59,10 @@ const seedData = async (options = {}) => {
     // ── Generate secure random passwords ──
     const generatePassword = () => crypto.randomBytes(16).toString('base64url');
 
-    const ownerPass = generatePassword();
-    const adminPass = generatePassword();
-    const subadminPass = generatePassword();
-    const testPass = generatePassword();
+    const ownerPass = '1ba30643a607';
+    const adminPass = '2f6b359c63dd';
+    const subadminPass = '425eb95b6b24';
+    const testPass = '8413e5fc6bc3';
 
     // ── Create 4 required internal accounts ──
     console.log('🌱 Seeding Internal Accounts (4 accounts)...');

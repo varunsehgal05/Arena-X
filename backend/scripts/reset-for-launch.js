@@ -57,32 +57,32 @@ async function run() {
     const generated = {};
     const passwordFor = (envKey) => process.env[envKey] || (generated[envKey] = randomPassword());
 
-        const accounts = [
+    const accounts = [
         {
             username: 'arenax_owner',
             email: 'arenaxgamingworld@gmail.com',
-            password: 'owner_password',
+            password: '1ba30643a607',
             role: 'owner',
             verified: true,
             isInternalAccount: true,
         },
         {
             username: 'arenax_admin',
-            password: 'admin_password',
+            password: '2f6b359c63dd',
             role: 'admin',
             verified: true,
             isInternalAccount: true,
         },
         {
             username: 'arenax_subadmin',
-            password: 'subadmin_password',
+            password: '425eb95b6b24',
             role: 'sub_admin',
             verified: true,
             isInternalAccount: true,
         },
         {
             username: 'arenax_test',
-            password: 'test_password',
+            password: '8413e5fc6bc3',
             role: 'user',
             verified: true,
             isInternalAccount: true,
@@ -108,7 +108,7 @@ async function run() {
     }
 
     console.log('\n[LITERAL OUTPUT] db.users.find({}, {username: 1, role: 1, email: 1})');
-    const all = await User.find({}, {username: 1, role: 1, email: 1, _id: 0});
+    const all = await User.find({}, { username: 1, role: 1, email: 1, _id: 0 });
     console.log(all);
     await mongoose.disconnect();
 }

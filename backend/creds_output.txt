@@ -1,0 +1,6 @@
+{
+  "arenax_owner": "1ba30643a607",
+  "arenax_admin": "2f6b359c63dd",
+  "arenax_subadmin": "425eb95b6b24",
+  "arenax_test": "8413e5fc6bc3"
+}
