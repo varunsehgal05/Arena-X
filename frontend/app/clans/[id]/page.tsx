@@ -374,7 +374,12 @@ export default function ClanDetailPage() {
                       {clan.verified && <span className="badge-cyan">✓ Verified</span>}
                       {clan.recruiting && <span className="badge-success">Recruiting</span>}
                       <span className="badge-purple">{clan.game || "CODM"}</span>
-                    </div>
+       {(isLeader || isViceLeader) && clan.inviteCode && (
+         <span style={{ fontFamily: "var(--font-data)", fontSize: "0.75rem", background: "rgba(188,19,254,0.1)", border: "1px solid rgba(188,19,254,0.3)", padding: "2px 8px", borderRadius: 4, color: "var(--purple-glow)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+           <Zap size={12} /> Invite Code: <strong style={{color:"#fff", letterSpacing:"1px"}}>{clan.inviteCode}</strong>
+         </span>
+       )}
+    </div>
                     <p style={{ color: "var(--on-surface-variant)", fontSize: "0.9rem", marginBottom: 12 }}>{clan.description}</p>
                     <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                       <span style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)" }}>📍 {clan.region}</span>
