@@ -279,9 +279,10 @@ export default function AuthPage() {
                   style={{ flex: 1, background: "transparent", border: "none", borderBottom: tab === "login" ? "2px solid #FF5500" : "2px solid transparent", color: tab === "login" ? "#FF5500" : "var(--on-surface-variant)", padding: "12px 0", fontSize: "0.75rem", fontWeight: 800, cursor: "pointer", letterSpacing: "0.1em" }}
                 >SIGN IN</button>
                 <button
-                  onClick={() => { setTab("register"); setError(""); setSuccess(""); }}
-                  style={{ flex: 1, background: "transparent", border: "none", borderBottom: tab === "register" ? "2px solid #FF5500" : "2px solid transparent", color: tab === "register" ? "#FF5500" : "var(--on-surface-variant)", padding: "12px 0", fontSize: "0.75rem", fontWeight: 800, cursor: "pointer", letterSpacing: "0.1em" }}
-                >REGISTER</button>
+                  disabled={true}
+                  title="Registration is temporarily paused for system launch"
+                  style={{ flex: 1, background: "transparent", border: "none", borderBottom: tab === "register" ? "2px solid #FF5500" : "2px solid transparent", color: tab === "register" ? "#FF5500" : "var(--on-surface-variant)", padding: "12px 0", fontSize: "0.75rem", fontWeight: 800, cursor: "not-allowed", letterSpacing: "0.1em", opacity: 0.4 }}
+                >🚫 REGISTER (PAUSED)</button>
               </div>
 
               {tab === "login" ? (
@@ -311,21 +312,21 @@ export default function AuthPage() {
                   <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>DISPLAY NAME</div>
-                      <input value={regForm.name} onChange={e=>setRegForm(prev => ({...prev, name: e.target.value}))} type="text" placeholder="e.g. Shadow" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                      <input value={regForm.name} onChange={e => setRegForm(prev => ({ ...prev, name: e.target.value }))} type="text" placeholder="e.g. Shadow" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>GAMER TAG</div>
-                      <input value={regForm.username} onChange={e=>setRegForm(prev => ({...prev, username: e.target.value}))} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                      <input value={regForm.username} onChange={e => setRegForm(prev => ({ ...prev, username: e.target.value }))} type="text" placeholder="e.g. shadow_99" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                     </div>
                   </div>
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>SECURE EMAIL</div>
-                    <input value={regForm.email} onChange={e=>setRegForm(prev => ({...prev, email: e.target.value}))} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
+                    <input value={regForm.email} onChange={e => setRegForm(prev => ({ ...prev, email: e.target.value }))} type="email" placeholder="Enter identification" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} />
                   </div>
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ color: "#FF5500", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.1em", marginBottom: 8 }}>PASSWORD</div>
                     <div style={{ position: "relative" }}>
-                      <input value={regForm.password} onChange={e=>setRegForm(prev => ({...prev, password: e.target.value}))} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
+                      <input value={regForm.password} onChange={e => setRegForm(prev => ({ ...prev, password: e.target.value }))} type={showPass ? "text" : "password"} placeholder="Enter password" style={{ width: "100%", background: "#000", border: "1px solid var(--outline-variant)", color: "var(--accent-white)", padding: "12px 16px", fontSize: "0.8rem", outline: "none", fontFamily: "var(--font-data)" }} onKeyDown={e => e.key === "Enter" && handleRegister()} />
                       <button onClick={() => setShowPass(!showPass)} style={{ position: "absolute", right: 12, top: 12, background: "transparent", border: "none", color: "var(--on-surface-variant)", cursor: "pointer" }}>
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -345,8 +346,8 @@ export default function AuthPage() {
               </div>
 
               {/* Google Login */}
-              <button onClick={handleGoogleLogin} disabled={loading} style={{ width: "100%", background: "transparent", border: "1px solid var(--accent-white)", color: "var(--accent-white)", padding: "14px 0", fontSize: "0.8rem", fontWeight: 800, cursor: loading ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                <span style={{ fontSize: "1rem" }}>→]</span> SIGN IN WITH GOOGLE
+              <button disabled={true} title="Google login is temporarily paused" style={{ width: "100%", background: "transparent", border: "1px solid var(--accent-white)", color: "var(--accent-white)", padding: "14px 0", fontSize: "0.8rem", fontWeight: 800, cursor: "not-allowed", opacity: 0.5, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <span style={{ fontSize: "1rem" }}>🚫</span> SIGN IN WITH GOOGLE (PAUSED)
               </button>
             </>
           </div>

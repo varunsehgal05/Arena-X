@@ -78,10 +78,10 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
         localStorage.removeItem("token");
         document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 
-        // Redirect to /auth, unless it's a whitelisted public endpoint
+        // Redirect to /auth, unless it's a whitelisted public endpoint or already on /auth
         const PUBLIC_ENDPOINTS = ["/tournaments", "/clans", "/users/leaderboard", "/auth/me"];
         const isPublic = PUBLIC_ENDPOINTS.some(pe => endpoint.includes(pe));
-        if (!isPublic) {
+        if (!isPublic && window.location.pathname !== "/auth") {
           window.location.href = "/auth";
         }
       }
