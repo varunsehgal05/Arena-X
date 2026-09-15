@@ -1,0 +1,7 @@
+1211: {inviteGroupSuccess && (
+1213: {inviteGroupSuccess}
+1218: value={inviteSearchQuery}
+1227: {inviteSearchLoading && <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 10 }}>Searching players...</div>}
+1228: {!inviteSearchLoading && inviteSearchResults.map((u: any) => (
+1247: {!inviteSearchLoading && inviteSearchQuery.trim() && inviteSearchResults.length === 0 && (
+1248: <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 10 }}>No players found matching "{inviteSearchQuery}"</div>

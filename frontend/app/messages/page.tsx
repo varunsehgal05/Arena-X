@@ -139,6 +139,25 @@ export default function MessagesPage() {
   // Group Invite Modal
   const [inviteGroupModalOpen, setInviteGroupModalOpen] = useState(false);
   const [addingMemberId, setAddingMemberId] = useState<string | null>(null);
+  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
+  const [inviteSearchResults, setInviteSearchResults] = useState<any[]>([]);
+  const [inviteSearchLoading, setInviteSearchLoading] = useState(false);
+  const [inviteGroupSuccess, setInviteGroupSuccess] = useState("");
+
+  const handleInviteSearch = (val: string) => {
+    setInviteSearchQuery(val);
+    if (!val.trim()) {
+      setInviteSearchResults([]);
+      return;
+    }
+    setInviteSearchLoading(true);
+    api.users.search(val)
+      .then(res => {
+        setInviteSearchResults(Array.isArray(res) ? res : []);
+      })
+      .catch(() => setInviteSearchResults([]))
+      .finally(() => setInviteSearchLoading(false));
+  };
 
   // Helper for deduplicating messages
   const deduplicateMessages = useCallback((arr: any[]) => {

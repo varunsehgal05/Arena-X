@@ -1,0 +1,74 @@
+--- LINE 139 ---
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [mentionQuery]);
+
+  // Group Invite Modal
+  const [inviteGroupModalOpen, setInviteGroupModalOpen] = useState(false);
+  const [addingMemberId, setAddingMemberId] = useState<string | null>(null);
+
+  // Helper for deduplicating messages
+  const deduplicateMessages = useCallback((arr: any[]) => {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const result: any[] = [];
+    for (const m of arr) {
+      if (!m) continue;
+      const id = m._id || m.id || `${m.createdAt}-${m.content}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        result.push(m);
+      }
+    }
+    return result;
+  }, []);
+
+  // Helper for rendering messages with highlighted @mentions
+  const renderMessageText = (text: string) => {
+    if (!text) return null;
+    const tokens = text.split(/(\s+)/);
+    return tokens.map((token, idx) => {
+      if (token.startsWith("@") && token.length > 1) {
+        return <MentionToken key={idx} token={token} />;
+      }
+      return token;
+    });
+  };
+
+--- LINE 1201 ---
+          )}
+        </AnimatePresence>
+
+        {/* Invite / Add Player to Group Modal */}
+        <AnimatePresence>
+          {inviteGroupModalOpen && activeGroup && (
+            <>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setInviteGroupModalOpen(false); setInviteSearchQuery(""); setInviteGroupSuccess(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 200 }} />
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{
+                position: "fixed", top: "25%", left: "50%", transform: "translateX(-50%)",
+                width: 420, background: "#14161a", border: "1px solid rgba(188,19,254,0.3)",
+                borderRadius: 14, padding: 24, zIndex: 201, boxShadow: "0 20px 60px rgba(0,0,0,0.8)"
+              }}>
+                <h3 style={{ margin: "0 0 8px", color: "#e2e2e2", fontFamily: "var(--font-headline)" }}>Invite Friends to {activeGroup.name}</h3>
+                <p style={{ margin: "0 0 16px", fontSize: "0.8rem", color: "var(--outline)" }}>Search for users by username or name to invite them directly to this group.</p>
+                {inviteGroupSuccess && (
+                  <div style={{ padding: "8px 12px", background: "rgba(34, 197, 94, 0.1)", border: "1px solid #22c55e", borderRadius: 8, color: "#22c55e", fontSize: "0.8rem", marginBottom: 14 }}>
+                    {inviteGroupSuccess}
+                  </div>
+                )}
+                <input
+                  autoFocus
+                  value={inviteSearchQuery}
+                  onChange={e => handleInviteSearch(e.target.value)}
+                  placeholder="Search player username or name..."
+                  style={{
+                    width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(188,19,254,0.2)",
+                    borderRadius: 8, padding: "10px 12px", color: "#e2e2e2", fontSize: "0.875rem", outline: "none", boxSizing: "border-box", marginBottom: 16
+                  }}
+                />
+                <div style={{ maxHeight: 200, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                  {inviteSearchLoading && <div style={{ textAlign: "center", color: "var(--outline)", fontSize: "0.8rem", padding: 10 }}>Searching players...</div>}
+                  {!inviteSearchLoading && inviteSearchResults.map((u: any) => (
+                    <div key={u._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", background: "rgba(255,255,255,0.03)", borderRadius: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+
