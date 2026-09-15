@@ -82,10 +82,10 @@ export default function MyRequestsPage() {
     };
 
     return (
-        <div className="dashboard-layout">
+        <div className="app-wrapper">
             <Sidebar isMobileOpen={isMobileSidebarOpen} setIsMobileOpen={setIsMobileSidebarOpen} />
 
-            <main className="dashboard-main">
+            <main className="arena-main">
                 <header className="dashboard-header">
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <button className="mobile-menu-btn" onClick={() => setIsMobileSidebarOpen(true)}>
