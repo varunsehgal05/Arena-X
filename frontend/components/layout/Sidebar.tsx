@@ -16,7 +16,7 @@ import { useUserStore } from "@/store/useUserStore";
 
 const NAV_SECTIONS = [
   {
-    label: "Main",
+    label: "MAIN",
     items: [
       { href: "/dashboard", icon: Home, label: "Dashboard" },
       { href: "/tournaments", icon: Trophy, label: "Tournaments" },
@@ -25,7 +25,7 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    label: "Social",
+    label: "SOCIAL",
     items: [
       { href: "/clans", icon: Shield, label: "Clans" },
       { href: "/communities", icon: Globe, label: "Communities" },
@@ -37,7 +37,7 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    label: "Profile",
+    label: "PROFILE",
     items: [
       { href: "/achievements", icon: Award, label: "Achievements" },
       { href: "/requests", icon: Activity, label: "My Requests" },
@@ -48,7 +48,7 @@ const NAV_SECTIONS = [
 ];
 
 const ADMIN_SECTION = {
-  label: "Admin Panel",
+  label: "ADMIN PANEL",
   items: [
     { href: "/admin", icon: Lock, label: "Admin Console" },
   ],
@@ -92,7 +92,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpe
   if (isAdmin) allSections.push(ADMIN_SECTION);
   if (isOwner) {
     allSections.push({
-      label: "Owner Control",
+      label: "OWNER CONTROL",
       items: [
         { href: "/owner", icon: ShieldAlert, label: "Owner Dashboard" },
       ],

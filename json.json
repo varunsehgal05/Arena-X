@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "accounts": [
+    {
+      "_id": "6aa8a12d48669b97797244f0",
+      "username": "arenax_admin",
+      "role": "admin"
+    },
+    {
+      "_id": "6aa8a12c48669b97797244ef",
+      "username": "arenax_owner",
+      "email": "arenaxgamingworld@gmail.com",
+      "role": "owner"
+    },
+    {
+      "_id": "6aa8a12d48669b97797244f1",
+      "username": "arenax_subadmin",
+      "role": "sub_admin"
+    },
+    {
+      "_id": "6aa8a12d48669b97797244f2",
+      "username": "arenax_test",
+      "role": "user"
+    }
+  ],
+  "newPassword": "ArenaX2026!"
+}

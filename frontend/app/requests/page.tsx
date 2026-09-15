@@ -91,7 +91,7 @@ export default function MyRequestsPage() {
                         <button className="mobile-menu-btn" onClick={() => setIsMobileSidebarOpen(true)}>
                             <Activity size={20} />
                         </button>
-                        <h2>My Requests</h2>
+                        <h2>MY REQUESTS</h2>
                     </div>
                 </header>
 
@@ -99,9 +99,9 @@ export default function MyRequestsPage() {
 
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
                         <div>
-                            <h3 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Hosted Tournaments</h3>
-                            <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: 4 }}>
-                                Track the approval status of your Escrow payments.
+                            <h3 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0, textTransform: "uppercase" }}>HOSTED TOURNAMENTS</h3>
+                            <p style={{ color: "var(--outline)", fontSize: "0.85rem", marginTop: 4, textTransform: "uppercase" }}>
+                                TRACK THE APPROVAL STATUS OF YOUR ESCROW PAYMENTS.
                             </p>
                         </div>
                     </div>
@@ -119,9 +119,9 @@ export default function MyRequestsPage() {
                     ) : requests.length === 0 ? (
                         <div style={{ padding: 64, textAlign: "center", background: "var(--surface-base)", borderRadius: 12, border: "1px solid var(--border)" }}>
                             <Trophy size={48} color="var(--outline)" style={{ margin: "0 auto 16px", opacity: 0.5 }} />
-                            <h3 style={{ fontSize: "1.1rem", marginBottom: 8 }}>No Requests Found</h3>
-                            <p style={{ color: "var(--outline)", fontSize: "0.85rem", maxWidth: 400, margin: "0 auto" }}>
-                                You haven't hosted any tournaments yet.
+                            <h3 style={{ fontSize: "1.1rem", marginBottom: 8, textTransform: "uppercase" }}>NO REQUESTS FOUND</h3>
+                            <p style={{ color: "var(--outline)", fontSize: "0.85rem", maxWidth: 400, margin: "0 auto", textTransform: "uppercase" }}>
+                                YOU HAVEN'T HOSTED ANY TOURNAMENTS YET.
                             </p>
                         </div>
                     ) : (
