@@ -618,48 +618,7 @@ export default function MessagesPage() {
         }
       });
 
-      // 1:1 Calling Events
-      channel.bind("call-initiated", (data: any) => {
-        setCallId(data.callId);
-        setCallType(data.type);
-        setCallPartner(data.initiator);
-        setCallState("incoming");
-      });
-
-      channel.bind("call-accepted", (data: any) => {
-        setCallState("active");
-        fetchPartners();
-      });
-
-      channel.bind("call-declined", (data: any) => {
-        setCallState("idle");
-        setCallId(null);
-        setCallPartner(null);
-        alert("Call declined");
-        fetchPartners();
-      });
-
-      channel.bind("call-ended", (data: any) => {
-        setCallState("idle");
-        setCallId(null);
-        setCallPartner(null);
-        fetchPartners();
-      });
-
-      channel.bind("call-escalated", (data: any) => {
-        const { groupId, activeCall, group } = data;
-        setCallState("idle");
-        setCallId(null);
-        setCallPartner(null);
-        setActiveGroupCall({
-          ...activeCall,
-          groupId
-        });
-        setActiveGroup(group);
-        setSidebarTab("groups");
-        fetchGroups();
-      });
-
+      // 1:1 Calling Disabled
       // Group Calling Events
       channel.bind("group-call-initiated", (data: any) => {
         const { groupId, activeCall } = data;

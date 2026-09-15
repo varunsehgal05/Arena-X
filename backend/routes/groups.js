@@ -515,4 +515,31 @@ router.post('/:groupId/call/add-user', protect, async (req, res) => {
   }
 });
 
+
+// POST /api/groups/:id/invite -> Creates a Notification invite record for the user
+router.post('/:id/invite', protect, async (req, res) => {
+  const { targetUserId } = req.body;
+  if (!targetUserId) return res.status(400).json({ success: false, message: 'targetUserId required' });
+
+  const group = await GroupChat.findById(req.params.id);
+  if (!group) return res.status(404).json({ success: false, message: 'Group not found' });
+
+  // Disallow duplicate invites
+  const existing = await require('../models/Notification').findOne({
+    user: targetUserId,
+    type: 'group_invite',
+    'meta.groupId': group._id
+  });
+  if (existing) return res.status(200).json({ success: true, message: 'Already invited' });
+
+  await require('../models/Notification').create({
+    user: targetUserId,
+    sender: req.user.id,
+    type: 'group_invite',
+    message: `You have been invited to join the group "${group.name}"`,
+    meta: { groupId: group._id, inviteCode: group.inviteCode }
+  });
+  res.json({ success: true, message: 'Invite sent' });
+});
+
 module.exports = router;

@@ -121,6 +121,7 @@ export default function AdminPage() {
   const violations = Array.isArray(violationsData) ? violationsData : [];
   const allUsers = Array.isArray(allUsersData) ? allUsersData : [];
   const communityPosts = Array.isArray(communityPostsData) ? communityPostsData : [];
+  const clips = Array.isArray(clipsData) ? clipsData : [];
   const auditLogs = Array.isArray(auditLogsData) ? auditLogsData : [];
   const reports = Array.isArray(reportsData) ? reportsData : [];
   const clans = Array.isArray(clansData) ? clansData : [];
@@ -165,6 +166,7 @@ export default function AdminPage() {
   };
 
   const [activeTab, setActiveTab] = useState<"overview" | "settings" | "requests" | "users" | "content" | "audit">("overview");
+  const [contentSubTab, setContentSubTab] = useState<"posts" | "clips">("posts");
 
   const [userQuery, setUserQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -458,6 +460,7 @@ export default function AdminPage() {
       try {
         await api.clips.delete(clipId);
         alert("Video clip deleted successfully.");
+        refreshClips();
       } catch (err: any) {
         alert(err.message || "Failed to delete clip");
       }
@@ -475,6 +478,7 @@ export default function AdminPage() {
     refreshViolations();
     refreshAllUsers();
     refreshCommunityPosts();
+    refreshClips();
     refreshAuditLogs();
   };
 
@@ -686,36 +690,6 @@ export default function AdminPage() {
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          
-          {/* ==================== OWNER SETTINGS TAB ==================== */}
-          {activeTab === "settings" && currentUser?.role === "owner" && (
-            <motion.div
-              key="settings"
-              variants={tabContentVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-            >
-              <div className="glass" style={{ padding: 24, maxWidth: 600 }}>
-                <h2 className="headline-md" style={{ fontSize: "1.1rem", marginBottom: 20 }}>System Pauses & Toggles</h2>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                  <div>
-                    <div style={{ fontWeight: 700 }}>Pause Wallet Deposits</div>
-                    <div style={{ fontSize: "0.8rem", color: "var(--outline)" }}>Globally disable all users from adding funds. Withdrawals are unaffected.</div>
-                  </div>
-                  <button className="btn-primary" onClick={async () => {
-                     const res = await fetch('/api/admin/config', { 
-                       method: 'PATCH', 
-                       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') }, 
-                       body: JSON.stringify({ depositsPaused: true }) // Simplified for UI implementation block
-                     });
-                     if (res.ok) alert('Deposits toggled');
-                  }}>Toggle</button>
                 </div>
               </div>
             </motion.div>
@@ -1079,13 +1053,45 @@ export default function AdminPage() {
               animate="visible"
               exit="exit"
             >
-              <div>
+              {/* Sub Tabs */}
+              <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+                {(["posts"] as const).map(subTab => (
+                  <button
+                    key={subTab}
+                    onClick={() => setContentSubTab(subTab)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 16px",
+                      background: contentSubTab === subTab ? "rgba(255,255,255,0.06)" : "transparent",
+                      color: contentSubTab === subTab ? "#fff" : "var(--outline)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      borderRadius: 20,
+                      cursor: "pointer",
+                      fontSize: "0.75rem",
+                      fontWeight: 600,
+                      fontFamily: "var(--font-headline)",
+                      textTransform: "uppercase",
+                      transition: "all 0.2s"
+                    }}
+                  >
+                    {subTab === "posts" ? <MessageSquare size={13} /> : <Video size={13} />}
+                    Community {subTab}
+                  </button>
+                ))}
+              </div>
+
+              {/* Posts Sub-Tab */}
+              {contentSubTab === "posts" && (
+                <div>
                   <div style={{ marginBottom: 16 }}>
                     <h2 className="headline-md" style={{ fontSize: "1.1rem" }}>All Community Posts ({communityPosts.length})</h2>
                   </div>
                   <div className="glass" style={{ overflow: "hidden" }}>
                     {communityPosts.length === 0 && (
                       <div style={{ padding: 24, textAlign: "center", color: "var(--outline)" }}>No community posts found</div>
+                    )}
                     {communityPosts.map((post: any) => (
                       <div key={post._id || post.id} style={{ padding: "16px 20px", borderBottom: "1px solid rgba(80,66,84,0.2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div>
@@ -1113,6 +1119,9 @@ export default function AdminPage() {
                   </div>
                 </div>
               )}
+            </motion.div>
+          )}
+
           {/* ==================== AUDIT LOGS TAB ==================== */}
           {activeTab === "audit" && (
             <motion.div

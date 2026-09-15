@@ -172,13 +172,19 @@ export default function SettingsPage() {
               <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--outline)", marginBottom: 6 }}>AVATAR (SELECT A PRESET)</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10 }}>
                 {[
-                  "https://ik.imagekit.io/ae0eobb57/avatars/male1.png",
-                  "https://ik.imagekit.io/ae0eobb57/avatars/female1.png",
-                  "https://ik.imagekit.io/ae0eobb57/avatars/male2.png",
-                  "https://ik.imagekit.io/ae0eobb57/avatars/female2.png",
-                  "https://ik.imagekit.io/ae0eobb57/avatars/male3.png",
-                  "https://ik.imagekit.io/ae0eobb57/avatars/female3.png",
-                ].map((url) => (
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male1.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female1.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male2.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female2.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male3.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female3.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male4.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female4.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male5.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female5.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male6.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female6.png",
+                    ].map((url) => (
                   <img
                     key={url}
                     src={url}

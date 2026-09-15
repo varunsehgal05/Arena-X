@@ -1132,6 +1132,12 @@ export default function ProfilePage() {
                       "https://ik.imagekit.io/ae0eobb57/avatars/female2.png",
                       "https://ik.imagekit.io/ae0eobb57/avatars/male3.png",
                       "https://ik.imagekit.io/ae0eobb57/avatars/female3.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male4.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female4.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male5.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female5.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male6.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female6.png",
                     ].map((url) => (
                       <img
                         key={url}

@@ -16,6 +16,8 @@ const GroupChatSchema = new mongoose.Schema({
     ref: 'User',
     required: true,
   },
+  isClanChat: { type: Boolean, default: false },
+  clanId: { type: require('mongoose').Schema.Types.ObjectId, ref: 'Clan', required: function() { return this.isClanChat; } },
   members: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
