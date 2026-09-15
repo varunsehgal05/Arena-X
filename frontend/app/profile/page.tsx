@@ -902,6 +902,8 @@ export default function ProfilePage() {
             { label: "WINS", value: user.stats?.wins || 0, color: "var(--purple-glow)" },
             { label: "LOSSES", value: user.stats?.losses || 0, color: "#f87171" },
             { label: "WIN RATE", value: `${winRate}%`, color: "var(--cyan-glow)" },
+            { label: "TOURNAMENTS WON", value: user.stats?.tournamentsWon || 0, color: "#10b981" },
+            { label: "TOP 5 FINISHES", value: user.stats?.top5Finishes || 0, color: "#f59e0b" },
             { label: "TOURNAMENTS", value: user.stats?.tournaments || 0, color: "var(--purple-glow)" },
             { label: "K/D RATIO", value: user.kd || 0, color: "var(--cyan-glow)" },
             { label: "REPUTATION", value: `${user.reputation ?? 100}/100`, color: "#ffd700" },
