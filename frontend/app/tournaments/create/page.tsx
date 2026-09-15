@@ -85,6 +85,7 @@ export default function CreateTournamentPage() {
   const [paymentScreenshot, setPaymentScreenshot] = useState("");
   const [escrowError, setEscrowError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [customMapName, setCustomMapName] = useState("");
 
   const up = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
 
@@ -107,13 +108,19 @@ export default function CreateTournamentPage() {
       }
     });
   });
+  if (!availableMaps.includes("Custom") && availableMaps.length > 0) availableMaps.push("Custom");
 
   const toggleMode = (m: string) => {
     let updated;
     if (selectedModes.includes(m)) {
       updated = selectedModes.filter(x => x !== m);
     } else {
-      updated = [...selectedModes, m];
+      if (m === "TDM" || m === "4v4 TDM") {
+        updated = [m];
+      } else {
+        updated = selectedModes.filter(x => x !== "TDM" && x !== "4v4 TDM");
+        updated.push(m);
+      }
     }
     up("mode", updated.join(", "));
     // Clear any maps that are no longer available under the new modes combination
@@ -158,6 +165,22 @@ export default function CreateTournamentPage() {
       setError("Max Teams limit is required.");
       return;
     }
+    const maxT = Number(form.maxTeams);
+    if (isNaN(maxT) || maxT < 2) {
+      setError("Max teams must be at least 2.");
+      return;
+    }
+    if (selectedModes.includes("TDM") || selectedModes.includes("4v4 TDM")) {
+      if (maxT > 128) {
+        setError("For TDM, maximum allowed teams/players is 128.");
+        return;
+      }
+    } else {
+      if (maxT > 64) {
+        setError("Max teams cannot exceed 64 for team-based modes.");
+        return;
+      }
+    }
     if (!form.startsAt.trim()) {
       setError("Start Date & Time is required.");
       return;
@@ -197,7 +220,7 @@ export default function CreateTournamentPage() {
         title: form.title,
         game: selectedGame,
         mode: form.mode,
-        map: form.map,
+        map: form.map.includes("Custom") && customMapName ? form.map.replace("Custom", customMapName) : form.map,
         entryFee: Number(form.entryFee),
         prizePool: prize,
         maxTeams: Number(form.maxTeams),
@@ -505,7 +528,8 @@ export default function CreateTournamentPage() {
                 <input type="number" value="0" disabled title="Entry fees are temporarily paused." className="input-arena" style={{ opacity: 0.5, cursor: "not-allowed" }} />
               </div>
               <div>
-                <label className="label-caps" style={labelStyle}>Max Teams Limit *</label>
+                <label className="label-caps" style={labelStyle}>Max Teams Limit * 
+    <span style={{textTransform: "none", color: "var(--cyan)", fontSize:"0.7rem", marginLeft: 4}}>(Max: 64 | TDM: 128)</span></label>
                 <input type="number" value={form.maxTeams} onChange={e => up("maxTeams", e.target.value)} placeholder="e.g. 32" className="input-arena" />
               </div>
             </div>
