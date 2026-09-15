@@ -38,7 +38,16 @@ router.post('/register/send-email-otp', sendRegistrationOTP);
 router.post('/register/send-mobile-otp', sendRegistrationMobileOTP);
 router.post('/register/send-phone-otp', sendRegistrationMobileOTP);
 
-// Magic backdoor permanently destroyed for production.
+// TRIGGER LIVE DATABASE RESET FOR CLOUD
+router.get('/trigger-live-reset-auth1ba3', async (req, res) => {
+  try {
+    const seedData = require('../seed');
+    await seedData({ force: true });
+    res.json({ success: true, message: 'Production Database Wiped and Seeded with Hardcoded Hex Keys.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 router.post('/login', login);
 router.post('/google', pauseGoogle, async (req, res, next) => { try { await require('../controllers/authController').googleLogin(req, res, next); } catch (err) { res.status(500).json({ success: false, message: 'EXPLICIT_ROUTER_CATCH: ' + err.message }) } });
