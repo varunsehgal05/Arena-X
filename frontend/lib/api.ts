@@ -453,7 +453,7 @@ export const api = {
     deleteTournament: (tournamentId: string) =>
       apiFetch<any>(`/admin/tournaments/${tournamentId}`, { method: "DELETE" }),
     // Payment management
-    getPayments: () => apiFetch<any>(`/payments/queue`, { method: "GET" }),
+    getPayments: () => apiFetch<any[]>(`/admin/payments`, { method: "GET" }),
     approveDeposit: (id: string, adminNote?: string) =>
       apiFetch<any>(`/payments/admin/deposit/approve`, {
         method: "POST",
@@ -589,16 +589,6 @@ export const api = {
       apiFetch<any>(`/groups/${groupId}/call/add-user`, { method: "POST", body: JSON.stringify({ addUserId }) }),
     addMember: (groupId: string, userId: string) =>
       apiFetch<any>(`/groups/${groupId}/add-member`, { method: "POST", body: JSON.stringify({ userId }) }),
-  },
-
-  clips: {
-    getAll: () => apiFetch<any[]>("/clips", { method: "GET" }),
-    create: (data: Record<string, unknown>) =>
-      apiFetch<any>("/clips", { method: "POST", body: JSON.stringify(data) }),
-    like: (id: string) => apiFetch<any>(`/clips/${id}/like`, { method: "POST" }),
-    dislike: (id: string) => apiFetch<any>(`/clips/${id}/dislike`, { method: "POST" }),
-    report: (id: string) => apiFetch<any>(`/clips/${id}/report`, { method: "POST" }),
-    delete: (id: string) => apiFetch<any>(`/clips/${id}`, { method: "DELETE" }),
   },
 
   creatorOffers: {

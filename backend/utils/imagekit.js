@@ -12,12 +12,12 @@ const imagekit = new ImageKit({
  * @param {string} fileName - Destination file name
  * @returns {Promise<string>} - The public URL of the uploaded image
  */
-const uploadBase64ToImageKit = async (base64String, fileName) => {
+const uploadBase64ToImageKit = async (base64String, fileName, folderName = "/avatars") => {
     try {
         const response = await imagekit.upload({
             file: base64String, // required, base64 string or url
             fileName: fileName,   // required
-            folder: "/avatars",
+            folder: folderName,
             useUniqueFileName: true
         });
         return response.url;

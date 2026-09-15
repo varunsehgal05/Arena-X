@@ -1121,21 +1121,31 @@ export default function ProfilePage() {
               <form onSubmit={handleSaveProfile} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
 
                 {/* Avatar upload option */}
-                <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.02)", border: "1px solid var(--outline-variant)", borderRadius: 8, padding: 12 }}>
-                  <img
-                    src={editForm.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || editForm.username || user.username || 'User')}&background=bc13fe&color=fff`}
-                    onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(editForm.name || editForm.username || user.username || 'User')}&background=bc13fe&color=fff`; }}
-                    alt="Avatar preview"
-                    style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--purple)" }}
-                  />
-                  <div style={{ flex: 1, position: "relative" }}>
-                    <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginBottom: 4 }}>UPLOAD AVATAR IMAGE</label>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <button type="button" style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "var(--surface-dim)", border: "1px solid var(--outline-variant)", borderRadius: 6, cursor: "pointer", color: "#fff", fontSize: "0.75rem" }}>
-                        <Upload size={14} /> Choose Image
-                        <input type="file" accept="image/*" onClick={(e) => { e.currentTarget.value = ''; }} onChange={handleAvatarFileChange} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
-                      </button>
-                    </div>
+                {/* Preset Avatar Selection Grid */}
+                <div>
+                  <label style={{ display: "block", fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)", marginBottom: 6, letterSpacing: "0.08em" }}>AVATAR (SELECT A PRESET)</label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10 }}>
+                    {[
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male1.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female1.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male2.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female2.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/male3.png",
+                      "https://ik.imagekit.io/ae0eobb57/avatars/female3.png",
+                    ].map((url) => (
+                      <img
+                        key={url}
+                        src={url}
+                        alt="Preset"
+                        onClick={() => setEditForm(p => ({ ...p, avatar: url }))}
+                        style={{
+                          width: "100%", aspectRatio: "1/1", objectFit: "cover", borderRadius: 8, cursor: "pointer",
+                          border: editForm.avatar === url ? "2px solid var(--cyan-glow)" : "2px solid transparent",
+                          opacity: editForm.avatar === url ? 1 : 0.6,
+                          transition: "all 0.2s"
+                        }}
+                      />
+                    ))}
                   </div>
                 </div>
 

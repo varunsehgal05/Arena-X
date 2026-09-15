@@ -29,7 +29,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/clans", icon: Shield, label: "Clans" },
       { href: "/communities", icon: Globe, label: "Communities" },
-      { href: "/clips", icon: Play, label: "Clips" },
+
       { href: "/messages", icon: MessageSquare, label: "Messages", badge: 0 },
       { href: "/recruitment", icon: Users, label: "Recruitment" },
       { href: "/notice-board", icon: ClipboardList, label: "Notice Board" },

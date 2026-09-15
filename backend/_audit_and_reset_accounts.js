@@ -100,7 +100,7 @@ async function connect() {
     } catch (err) {
       lastErr = err;
       console.log('FAIL', err.message);
-      try { await mongoose.disconnect(); } catch (_) {}
+      try { await mongoose.disconnect(); } catch (_) { }
     }
   }
   throw lastErr;
@@ -263,9 +263,6 @@ async function reset(db) {
     posts: [],
     likes: [],
     comments: [],
-    clips: [],
-    clipReactions: [],
-    clipReports: [],
     scrims: [],
     reports: [],
     leaderboards: [],

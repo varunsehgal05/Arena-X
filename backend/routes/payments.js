@@ -5,10 +5,11 @@ const { protect, authorize } = require('../middleware/auth');
 
 // ========== USER ROUTES ==========
 router.get('/', protect, paymentController.getUserPayments);
-router.post('/withdraw', protect, paymentController.submitWithdrawal);
 
 // ========== ADMIN ROUTES ==========
 router.get('/queue', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.getAdminQueue);
+router.post('/admin/deposit/approve', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminApproveDeposit);
+router.post('/admin/deposit/reject', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminRejectDeposit);
 router.post('/admin/withdraw/approve', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminApproveWithdrawal);
 router.post('/admin/withdraw/reject', protect, authorize('owner', 'admin', 'sub_admin'), paymentController.adminRejectWithdrawal);
 

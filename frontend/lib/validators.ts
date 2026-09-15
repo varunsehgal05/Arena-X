@@ -123,13 +123,7 @@ export const createPostSchema = z.object({
   text: z.string().min(1, "Post cannot be empty").max(5000),
 });
 
-// ─── CLIPS ────────────────────────────────────────────────────
 
-export const createClipSchema = z.object({
-  title: z.string().min(1).max(100),
-  videoUrl: z.string().url("Invalid video URL"),
-  description: z.string().max(500).optional(),
-});
 
 // ─── RECRUITMENT ──────────────────────────────────────────────
 

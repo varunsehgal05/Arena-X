@@ -14,6 +14,8 @@
 
 require('dotenv').config();
 const crypto = require('crypto');
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
@@ -32,11 +34,10 @@ function randomPassword() {
 }
 
 async function run() {
-    const dns = require('dns');
-    dns.setServers(['8.8.8.8', '8.8.4.4']);
     try {
-        console.log('Connecting to: ', process.env.MONGO_URI.substring(0, 30) + '...');
-        await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+        const mongoUri = process.env.MONGO_URI.replace(/\s+/g, '');
+        console.log('Connecting to: ', mongoUri.substring(0, 30) + '...');
+        await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
         console.log('Connected!');
     } catch (err) {
         console.error('Mongoose connect failed:', err);

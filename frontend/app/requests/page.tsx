@@ -24,18 +24,22 @@ export default function MyRequestsPage() {
                 return;
             }
             const user = JSON.parse(stored);
-            // Fetch tournaments where host = user._id
-            const data = await api.tournaments.getAll({ host: user._id || user.id });
-            if (data.success) {
+            // apiFetch returns the raw array directly, unwrapping { success, data }
+            const data = await api.tournaments.getAll();
+            if (Array.isArray(data)) {
+                const myId = user._id || user.id;
+                const hosted = data.filter((t: any) =>
+                    t.host === myId || (t.host && t.host._id === myId) || (t.host && t.host.id === myId)
+                );
                 // Sort pending first, then by date created
-                const sorted = (data.data || []).sort((a: any, b: any) => {
+                const sorted = hosted.sort((a: any, b: any) => {
                     if (a.status === 'pending' && b.status !== 'pending') return -1;
                     if (b.status === 'pending' && a.status !== 'pending') return 1;
-                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
                 });
                 setRequests(sorted);
             } else {
-                setError(data.message || "Failed to load requests.");
+                setError((data as any)?.message || "Failed to load requests.");
             }
         } catch (err: any) {
             setError(err?.message || "Failed to load requests.");

@@ -169,8 +169,30 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--outline)", marginBottom: 6 }}>AVATAR IMAGE URL</label>
-              <input value={avatar} onChange={e => setAvatar(e.target.value)} style={{ width: "100%", background: "var(--surface-dim)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 10, color: "#fff", outline: "none", boxSizing: "border-box" }} />
+              <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--outline)", marginBottom: 6 }}>AVATAR (SELECT A PRESET)</label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10 }}>
+                {[
+                  "https://ik.imagekit.io/ae0eobb57/avatars/male1.png",
+                  "https://ik.imagekit.io/ae0eobb57/avatars/female1.png",
+                  "https://ik.imagekit.io/ae0eobb57/avatars/male2.png",
+                  "https://ik.imagekit.io/ae0eobb57/avatars/female2.png",
+                  "https://ik.imagekit.io/ae0eobb57/avatars/male3.png",
+                  "https://ik.imagekit.io/ae0eobb57/avatars/female3.png",
+                ].map((url) => (
+                  <img
+                    key={url}
+                    src={url}
+                    alt="Preset"
+                    onClick={() => setAvatar(url)}
+                    style={{
+                      width: "100%", aspectRatio: "1/1", objectFit: "cover", borderRadius: 8, cursor: "pointer",
+                      border: avatar === url ? "2px solid var(--cyan-glow)" : "2px solid transparent",
+                      opacity: avatar === url ? 1 : 0.6,
+                      transition: "all 0.2s"
+                    }}
+                  />
+                ))}
+              </div>
             </div>
 
             <div>

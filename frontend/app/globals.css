@@ -763,4 +763,34 @@ html {
   .desktop-only-block {
     display: none !important;
   }
+}/* -- Wallet Card Responsiveness -- */
+.wallet-card {
+  padding: 36px 40px;
+}
+@media (max-width: 768px) {
+  .wallet-card {
+    padding: 24px 20px;
+  }
+}
+@media (max-width: 639px) {
+  .wallet-card {
+    padding: 20px 16px;
+  }
+  .wallet-card-inner > div:first-child {
+    text-align: center;
+    width: 100%;
+  }
+  .wallet-card-inner > div:last-child {
+    width: 100% !important;
+    height: 80px !important;
+    align-items: center !important;
+    margin-top: 10px;
+  }
+  .wallet-card-inner .btn-primary, .wallet-card-inner .btn-ghost {
+    flex: 1;
+  }
+  .wallet-card-inner > div:first-child > div[style*="display: flex"] {
+    justify-content: center;
+    width: 100%;
+  }
 }

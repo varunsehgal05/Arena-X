@@ -542,18 +542,16 @@ router.post('/payments/:id/approve', ownerOnly, async (req, res, next) => {
     payment.reviewedAt = new Date();
     payment.adminNote = req.body.note || '';
 
-    // Handle optional screenshot proof via Cloudinary
+    // Handle optional screenshot proof via ImageKit
+    const { uploadBase64ToImageKit } = require('../utils/imagekit');
     let adminScreenshotUrl = '';
     if (req.body.screenshot && req.body.screenshot.startsWith('data:image')) {
       try {
-        const cloudinary = require('../config/cloudinary');
-        const uploadRes = await cloudinary.uploader.upload(req.body.screenshot, {
-          folder: 'arenax_payments',
-        });
-        adminScreenshotUrl = uploadRes.secure_url;
+        const uploadRes = await uploadBase64ToImageKit(req.body.screenshot, `admin_payment_${payment._id}_${Date.now()}.png`, "/payments");
+        adminScreenshotUrl = uploadRes;
         payment.screenshot = adminScreenshotUrl; // Admin proof stored
       } catch (err) {
-        console.error("Cloudinary admin payment upload failed:", err);
+        console.error("ImageKit admin payment upload failed:", err);
       }
     }
 
@@ -1109,6 +1107,23 @@ router.patch('/users/:id/role', ownerOnly, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+
+// @desc Get System Config
+router.get('/config', adminOnly, async (req, res) => {
+  const config = await require('../models/SystemConfig').findOne() || await require('../models/SystemConfig').create({});
+  res.json({ success: true, data: config });
+});
+
+// @desc Update System Config
+router.patch('/config', ownerOnly, async (req, res) => {
+  let config = await require('../models/SystemConfig').findOne();
+  if (!config) config = await require('../models/SystemConfig').create({});
+  if (req.body.depositsPaused !== undefined) config.depositsPaused = req.body.depositsPaused;
+  if (req.body.entryFeesPaused !== undefined) config.entryFeesPaused = req.body.entryFeesPaused;
+  await config.save();
+  res.json({ success: true, data: config });
 });
 
 module.exports = router;

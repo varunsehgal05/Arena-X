@@ -501,7 +501,7 @@ export default function CreateTournamentPage() {
                 )}
               </div>
               <div>
-                <label className="label-caps" style={labelStyle}>Entry Fee (₹) * <span style={{ color: "var(--cyan)", fontSize: "0.6rem" }}>(PAUSED)</span></label>
+                <label className="label-caps" style={labelStyle}>Entry Fee (₹) *</label>
                 <input type="number" value="0" disabled title="Entry fees are temporarily paused." className="input-arena" style={{ opacity: 0.5, cursor: "not-allowed" }} />
               </div>
               <div>

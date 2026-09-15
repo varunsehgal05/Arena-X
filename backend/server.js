@@ -122,7 +122,7 @@ app.use('/api/creator-offers', require('./routes/creatorOffers'));
 app.use('/api/recruitment', require('./routes/recruitment'));
 app.use('/api/groups', require('./routes/groups'));
 app.use('/api/support', require('./routes/support'));
-app.use('/api/clips', require('./routes/clips'));
+
 app.use('/api/pusher', require('./routes/pusherAuth'));
 // duplicate payments route removed
 app.use('/api/feedback', require('./routes/feedback'));

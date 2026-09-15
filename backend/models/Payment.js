@@ -11,7 +11,7 @@ const paymentSchema = new mongoose.Schema(
 
         // For Deposits (User pays us)
         utr: { type: String, trim: true }, // UPI transaction ref the user typed in
-        screenshotUrl: { type: String }, // proof of payment, uploaded to Cloudinary
+        screenshotUrl: { type: String }, // proof of payment, uploaded to ImageKit
 
         // For Withdrawals (We pay user)
         upiId: { type: String, default: null }, // user's own UPI ID - required for withdrawals

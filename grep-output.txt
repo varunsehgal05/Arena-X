@@ -1,0 +1,44 @@
+C:\Users\Varun\Downloads\Arena-X\backend\.env:27: CLOUDINARY_CLOUD_NAME=dj2bclxoe
+C:\Users\Varun\Downloads\Arena-X\backend\.env:28: CLOUDINARY_API_KEY=791998392572344
+C:\Users\Varun\Downloads\Arena-X\backend\.env:29: CLOUDINARY_API_SECRET=5WiWrlxtu9R_4uCKHtdoEVoW8x4
+C:\Users\Varun\Downloads\Arena-X\backend\.env:30: CLOUDINARY_URL=cloudinary://791998392572344:5WiWrlxtu9R_4uCKHtdoEVoW8x4@dj2bclxoe
+C:\Users\Varun\Downloads\Arena-X\backend\.env.example:39: # Cloudinary (Image uploads)
+C:\Users\Varun\Downloads\Arena-X\backend\.env.example:40: CLOUDINARY_CLOUD_NAME=your-cloud-name
+C:\Users\Varun\Downloads\Arena-X\backend\.env.example:41: CLOUDINARY_API_KEY=your-api-key
+C:\Users\Varun\Downloads\Arena-X\backend\.env.example:42: CLOUDINARY_API_SECRET=your-api-secret
+C:\Users\Varun\Downloads\Arena-X\backend\.env.example:43: CLOUDINARY_URL=cloudinary://api-key:api-secret@cloud-name
+C:\Users\Varun\Downloads\Arena-X\backend\controllers\paymentController.js:5: const cloudinary = require('../utils/cloudinary');
+C:\Users\Varun\Downloads\Arena-X\backend\models\Payment.js:14: screenshotUrl: { type: String }, // proof of payment, uploaded to Cloudinary
+C:\Users\Varun\Downloads\Arena-X\backend\package.json:24: "cloudinary": "^2.11.0",
+C:\Users\Varun\Downloads\Arena-X\backend\package.json:39: "multer-storage-cloudinary": "^4.0.0",
+C:\Users\Varun\Downloads\Arena-X\backend\routes\admin.js:545: // Handle optional screenshot proof via Cloudinary
+C:\Users\Varun\Downloads\Arena-X\backend\routes\admin.js:549: const cloudinary = require('../config/cloudinary');
+C:\Users\Varun\Downloads\Arena-X\backend\routes\admin.js:550: const uploadRes = await cloudinary.uploader.upload(req.body.screenshot, {
+C:\Users\Varun\Downloads\Arena-X\backend\routes\admin.js:556: console.error("Cloudinary admin payment upload failed:", err);
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:1: const cloudinary = require('cloudinary').v2;
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:3: cloudinary.config({
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:4: cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dj2bclxoe',
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:5: api_key: process.env.CLOUDINARY_API_KEY || '791998392572344',
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:6: api_secret: process.env.CLOUDINARY_API_SECRET || '5WiWrlxtu9R_4uCKHtdoEVoW8x4',
+C:\Users\Varun\Downloads\Arena-X\backend\utils\cloudinary.js:9: module.exports = cloudinary;
+C:\Users\Varun\Downloads\Arena-X\frontend\.env:34: # Cloudinary
+C:\Users\Varun\Downloads\Arena-X\frontend\.env:35: CLOUDINARY_CLOUD_NAME=your-cloud-name
+C:\Users\Varun\Downloads\Arena-X\frontend\.env:36: CLOUDINARY_API_KEY=your-api-key
+C:\Users\Varun\Downloads\Arena-X\frontend\.env:37: CLOUDINARY_API_SECRET=your-api-secret
+C:\Users\Varun\Downloads\Arena-X\frontend\.env:38: CLOUDINARY_URL=cloudinary://api-key:api-secret@cloud-name
+C:\Users\Varun\Downloads\Arena-X\frontend\.env.example:34: # Cloudinary
+C:\Users\Varun\Downloads\Arena-X\frontend\.env.example:35: CLOUDINARY_CLOUD_NAME=your-cloud-name
+C:\Users\Varun\Downloads\Arena-X\frontend\.env.example:36: CLOUDINARY_API_KEY=your-api-key
+C:\Users\Varun\Downloads\Arena-X\frontend\.env.example:37: CLOUDINARY_API_SECRET=your-api-secret
+C:\Users\Varun\Downloads\Arena-X\frontend\.env.example:38: CLOUDINARY_URL=cloudinary://api-key:api-secret@cloud-name
+C:\Users\Varun\Downloads\Arena-X\frontend\components\WalletCard.tsx:79: screenshotUrl: screenshotBase64 // sent as base64, backend uploads to Cloudinary
+C:\Users\Varun\Downloads\Arena-X\frontend\next.config.js:39: hostname: "res.cloudinary.com",
+C:\Users\Varun\Downloads\Arena-X\frontend\next.config.js:43: hostname: "*.cloudinary.com",
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:30: "cloudinary": "^2.11.0",
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:45: "multer-storage-cloudinary": "^4.0.0",
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:10589: "node_modules/cloudinary": {
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:10591: "resolved": "https://registry.npmjs.org/cloudinary/-/cloudinary-2.11.0.tgz",
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:16579: "node_modules/multer-storage-cloudinary": {
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:16581: "resolved": "https://registry.npmjs.org/multer-storage-cloudinary/-/multer-storage-cloudinary-4.0.0.tgz",
+C:\Users\Varun\Downloads\Arena-X\package-lock.json:16585: "cloudinary": "^1.21.0"
+C:\Users\Varun\Downloads\Arena-X\PLAN.md:34: - `backend/scraper.js`, `test-db.js`, `utils/cloudinary.js` - Utilities

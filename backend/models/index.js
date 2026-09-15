@@ -81,25 +81,7 @@ const MessageSchema = new mongoose.Schema({
   group: { type: mongoose.Schema.Types.ObjectId, ref: 'GroupChat' }
 }, { timestamps: true });
 
-const VideoPostSchema = new mongoose.Schema({
-  author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  title: { type: String, required: true },
-  videoUrl: { type: String, required: true }, // Data URL or URL
-  caption: { type: String, default: '' },
-  likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-  dislikes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-  shares: { type: Number, default: 0 },
-  comments: [{
-    author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    text: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now }
-  }],
-  reports: [{
-    reporter: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    reason: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now }
-  }]
-}, { timestamps: true });
+
 
 
 const RecruitmentPostSchema = new mongoose.Schema({
@@ -211,7 +193,6 @@ module.exports = {
   Message: mongoose.model('Message', MessageSchema),
   RecruitmentPost: mongoose.model('RecruitmentPost', RecruitmentPostSchema),
   PaymentRequest: mongoose.model('PaymentRequest', PaymentRequestSchema),
-  VideoPost: mongoose.model('VideoPost', VideoPostSchema),
   CommentaryBooking: mongoose.model('CommentaryBooking', CommentaryBookingSchema),
   ChatViolation: mongoose.model('ChatViolation', ChatViolationSchema),
   BanAppeal: mongoose.model('BanAppeal', BanAppealSchema),
@@ -222,3 +203,5 @@ module.exports = {
   GroupChat: require('./GroupChat'),
 };
 
+
+module.exports.SystemConfig = require('./SystemConfig');

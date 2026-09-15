@@ -80,8 +80,13 @@ export default function DashboardPage() {
   }, [tournaments]);
 
   const eloHistoryData = useMemo(() => {
-    // Dynamically build ELO progression based on profile elo
     const userElo = userProfile?.elo ?? 1000;
+    if (!userProfile?.stats?.tournaments && !userProfile?.stats?.wins && !userProfile?.stats?.losses) {
+      return [
+        { name: "Initial", elo: userElo },
+        { name: "Current", elo: userElo },
+      ];
+    }
     return [
       { name: "Week 1", elo: 1000 },
       { name: "Week 2", elo: Math.max(900, Math.min(2000, userElo - 80)) },

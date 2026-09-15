@@ -397,7 +397,20 @@ router.post('/wallet/deposit/confirm', protect, async (req, res) => {
     if (paymentRequest.status !== 'pending') return res.status(400).json({ success: false, message: 'Payment already submitted for review' });
 
     paymentRequest.upiId = upiId;
-    paymentRequest.screenshot = screenshot || '';
+
+    // Process screenshot payload (if Base64 provided) via ImageKit
+    if (screenshot && screenshot.startsWith('data:image')) {
+      try {
+        const ikUrl = await uploadBase64ToImageKit(screenshot, `deposit_${requestId}_${Date.now()}.png`);
+        paymentRequest.screenshot = ikUrl;
+      } catch (uploadErr) {
+        console.error('ImageKit deposit screenshot upload failed:', uploadErr.message);
+        return res.status(500).json({ success: false, message: 'Screenshot upload to ImageKit failed.' });
+      }
+    } else {
+      paymentRequest.screenshot = screenshot || '';
+    }
+
     paymentRequest.status = 'in_review';
     await paymentRequest.save();
 

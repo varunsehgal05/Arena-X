@@ -162,7 +162,7 @@ export default function WalletPage() {
     }
     setSubmitting(true); setActionError("");
     try {
-      await api.wallet.confirmDeposit(depositData.payment._id, { upiId, screenshot: screenshot || "NO_IMAGE" });
+      await api.wallet.confirmDeposit(depositData.requestId, { upiId, screenshot: screenshot || "NO_IMAGE" });
       setStep(3);
       refresh();
     } catch (e: any) { setActionError(e.message || "Failed to submit deposit"); }
