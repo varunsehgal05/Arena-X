@@ -601,6 +601,14 @@ html {
   transition: all 0.2s;
 }
 
+.input-arena::placeholder,
+textarea::placeholder,
+input::placeholder {
+  color: var(--outline);
+  opacity: 0.4;
+  font-weight: 400;
+}
+
 .input-arena:focus {
   border-color: var(--accent-orange);
   background: var(--surface-dim);
