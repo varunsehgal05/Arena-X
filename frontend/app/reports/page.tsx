@@ -5,7 +5,7 @@ import { Flag, AlertTriangle, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 
-const REPORT_TYPES = ["Cheating / Hacking", "Fake Result Submission", "Toxic Behavior", "Scam / Fraud", "Impersonation", "Other"];
+const REPORT_TYPES = ["Cheating", "Fake Result", "Toxicity", "Scam", "Impersonation", "Other"];
 
 export default function ReportsPage() {
   const [type, setType] = useState("");

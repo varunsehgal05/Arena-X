@@ -1,0 +1,1 @@
+owner: { type: mongoose.Schema.Type | members: [ | { | user: { type: mongoose.Schema.Types | role: { type: String, enum: ['leade | joinedAt: { type: Date, default: Da | }, | ], | region: { type: String, default: 'I | rankPoints: { type: Number, default

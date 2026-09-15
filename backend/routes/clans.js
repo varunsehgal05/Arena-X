@@ -49,7 +49,7 @@ router.post('/', protect, requireVerification, async (req, res) => {
 
     const existing = await Clan.findOne({ $or: [{ name }, { tag }] });
     if (existing) return res.status(400).json({ success: false, message: 'Clan name or tag already taken' });
-    const clan = await Clan.create({ name, tag, description, region, leader: req.user.id, members: [req.user.id], status: 'pending' });
+    const clan = await Clan.create({ name, tag, description, region, owner: req.user.id, leader: req.user.id, members: [{ user: req.user.id, role: 'leader' }], status: 'pending' });
     // Update user role
     await User.findByIdAndUpdate(req.user.id, { clan: clan._id, role: 'clan_leader' });
     res.status(201).json({ success: true, data: clan });
@@ -140,8 +140,8 @@ router.post('/:id/leave', protect, async (req, res) => {
     });
     await clan.save();
 
-    await User.findByIdAndUpdate(userId, { 
-      clan: null, 
+    await User.findByIdAndUpdate(userId, {
+      clan: null,
       role: 'player',
       clanLeaveCooldownUntil: new Date(Date.now() + 24 * 60 * 60 * 1000)
     });
@@ -245,8 +245,8 @@ router.post('/:id/kick/:userId', protect, async (req, res) => {
     });
     await clan.save();
 
-    await User.findByIdAndUpdate(userId, { 
-      clan: null, 
+    await User.findByIdAndUpdate(userId, {
+      clan: null,
       role: 'player',
       clanLeaveCooldownUntil: null // No 1-day ban/lock when kicked
     });
@@ -549,7 +549,7 @@ router.get('/:id/audit-logs', protect, async (req, res) => {
     if (!clan) return res.status(404).json({ success: false, message: 'Clan not found' });
     const isMember = (clan.members || []).map(m => m.toString()).includes(req.user.id);
     if (!isMember) return res.status(403).json({ success: false, message: 'Only clan members can view audit logs' });
-    res.json({ success: true, data: (clan.auditLogs || []).sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)) });
+    res.json({ success: true, data: (clan.auditLogs || []).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)) });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
