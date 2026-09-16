@@ -507,6 +507,18 @@ export default function CreateTournamentPage() {
                         );
                       })}
                     </div>
+                    {selectedMaps.includes("Custom") && (
+                      <div style={{ marginTop: 8 }}>
+                        <input
+                          type="text"
+                          placeholder="Type custom map name..."
+                          value={customMapName}
+                          onChange={e => setCustomMapName(e.target.value)}
+                          className="input-arena"
+                          style={{ width: "100%", padding: "8px 12px", border: "1px solid var(--outline-variant)", borderRadius: 6, background: "rgba(255,255,255,0.02)", color: "var(--on-surface)", fontSize: "0.8rem", height: 38 }}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
