@@ -57,6 +57,7 @@ const userSchema = new mongoose.Schema(
     verified: { type: Boolean, default: false },
     lastUsernameChange: { type: Date, default: null },
     clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
+    tokenVersion: { type: Number, default: 0 },
     stats: {
       wins: { type: Number, default: 0 },
       matchesPlayed: { type: Number, default: 0 },

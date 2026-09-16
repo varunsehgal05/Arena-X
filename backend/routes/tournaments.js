@@ -22,11 +22,11 @@ const {
 router.get('/', optionalProtect, getTournaments);
 router.get('/creator/my-bookings', protect, getMyCommentaryBookings);
 router.get('/:id', optionalProtect, getTournament);
-router.post('/', protect, authorize('host', 'admin'), createTournament);
+router.post('/', protect, authorize('user', 'sub-admin', 'sub_admin', 'admin', 'owner'), createTournament);
 router.post('/:id/join', protect, requireVerification, joinTournament);
 router.post('/:id/leave', protect, leaveTournament);
 router.post('/:id/room-code', protect, sendRoomCode);
-router.patch('/:id', protect, authorize('host', 'admin', 'sub_admin'), updateTournament);
+router.patch('/:id', protect, authorize('user', 'sub-admin', 'sub_admin', 'admin', 'owner'), updateTournament);
 
 router.post('/:id/kick/:teamId', protect, kickTeam);
 router.post('/:id/ban/:userId', protect, banPlayer);

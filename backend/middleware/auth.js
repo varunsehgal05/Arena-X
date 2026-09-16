@@ -27,6 +27,11 @@ exports.protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
 
+    // Token Session Invalidation Support
+    if (decoded.version !== undefined && user.tokenVersion !== decoded.version) {
+      return res.status(401).json({ success: false, message: 'Session expired (password was changed). Please log in again.' });
+    }
+
     if (user.banned) {
       return res.status(403).json({ success: false, message: 'Account banned' });
     }
@@ -65,7 +70,9 @@ exports.optionalProtect = async (req, res, next) => {
     if (userId) {
       const mongoUser = await User.findById(userId);
       if (mongoUser && !mongoUser.banned) {
-        req.user = mongoUser;
+        if (decoded.version === undefined || mongoUser.tokenVersion === decoded.version) {
+          req.user = mongoUser;
+        }
       }
     }
   } catch (err) { }

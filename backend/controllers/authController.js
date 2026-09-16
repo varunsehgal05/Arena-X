@@ -29,8 +29,8 @@ const parseCookies = (cookieHeader) => {
   return cookies;
 };
 
-const signToken = (id) =>
-  jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
+const signToken = (user) =>
+  jwt.sign({ id: user._id, version: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
 
 
 const normalizePhone = (phone) => {
@@ -278,7 +278,7 @@ exports.register = async (req, res, next) => {
       requiresKyc: requiresKycFlag,
       isHighRisk: isHighRiskFlag
     });
-    const token = signToken(user._id);
+    const token = signToken(user);
     const refreshToken = await generateRefreshToken(user._id);
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
@@ -499,7 +499,7 @@ exports.login = async (req, res, next) => {
       );
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user);
     const refreshToken = await generateRefreshToken(user._id);
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
@@ -582,7 +582,7 @@ exports.verify2FA = async (req, res) => {
       );
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user);
     const refreshToken = await generateRefreshToken(user._id);
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
@@ -796,9 +796,10 @@ exports.resetPassword = async (req, res) => {
     user.resetPasswordExpire = undefined;
     user.loginAttempts = 0;
     user.lockUntil = undefined;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
-    const token = signToken(user._id);
+    const token = signToken(user);
     res.json({
       success: true,
       message: 'Password reset successful!',
