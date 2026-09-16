@@ -458,16 +458,6 @@ export default function TournamentsPage() {
                       )}
                     </div>
 
-                    {/* Middle Section: Progress and Slots */}
-                    <div style={{ flex: "1 1 180px", minWidth: 150 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>
-                        <span>SLOTS FILLED</span>
-                        <span style={{ color: "var(--on-surface)" }}>{(t.teams?.length || t.registeredTeamsCount || 0)}/{t.maxTeams}</span>
-                      </div>
-                      <div className="progress-cyber" style={{ height: 6 }}>
-                        <div className="progress-cyber-fill" style={{ width: `${((t.teams?.length || t.registeredTeamsCount || 0) / t.maxTeams) * 100}%` }} />
-                      </div>
-                    </div>
 
                     {/* Right Section: Stats & Points */}
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
