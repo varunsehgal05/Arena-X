@@ -65,6 +65,8 @@ const userSchema = new mongoose.Schema(
       wins: { type: Number, default: 0 },
       matchesPlayed: { type: Number, default: 0 },
       mmr: { type: Number, default: 1000 },
+      cancelledTournaments: { type: Number, default: 0 },
+      hostedTournaments: { type: Number, default: 0 },
     },
   },
   { timestamps: true }

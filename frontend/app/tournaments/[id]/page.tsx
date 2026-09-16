@@ -1000,6 +1000,7 @@ export default function TournamentDetailPage() {
                     <div className="tourney-details-grid">
                       {[
                         { icon: MapPin, label: "Map(s)", value: tournament.map },
+                        { icon: MapPin, label: "Mode", value: tournament.mode?.toUpperCase() || "TDM" },
                         { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
                         { icon: Users, label: "Registered", value: `${(tournament.teams?.length || tournament.registeredTeamsCount || 0)} / ${tournament.maxTeams} teams` },
                       ].map(d => (
@@ -1014,7 +1015,35 @@ export default function TournamentDetailPage() {
                     </div>
                   </div>
 
-                  {/* Dedicated Host Profile Card */}
+                  
+                    {/* Delete Tournament Action */}
+                    {isHostOrAdmin && t.status === "open" && (
+                      <div className="glass" style={{ padding: 24, marginBottom: 20, border: "1px solid rgba(239, 68, 68, 0.2)", display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#ef4444", letterSpacing: "0.08em" }}>DANGER ZONE</div>
+                        <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5, margin: 0 }}>
+                          Canceling a tournament is a permanent action and tracks on your public profile. Hosts cannot cancel within 24 hours of the start time.
+                        </p>
+                        <button
+                          onClick={async () => {
+                            const reason = window.prompt("Reason for canceling this tournament? (This shows on your profile record)");
+                            if (!reason) return;
+                            try {
+                              await api.tournaments.cancel(t._id || t.id, reason);
+                              alert("Tournament successfully deleted.");
+                              window.location.href = "/tournaments";
+                            } catch (err: any) {
+                              alert("Failed to cancel: " + err.message);
+                            }
+                          }}
+                          className="btn-ghost"
+                          style={{ borderColor: "rgba(239, 68, 68, 0.4)", color: "#ef4444", padding: "10px", width: "100%" }}
+                        >
+                          Cancel / Delete Tournament
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Dedicated Host Profile Card */}
                   <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
                     <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT HOST</div>
                     <div

@@ -31,6 +31,51 @@ router.patch('/:id', protect, authorize('user', 'sub-admin', 'sub_admin', 'admin
 router.post('/:id/kick/:teamId', protect, kickTeam);
 router.post('/:id/ban/:userId', protect, banPlayer);
 router.patch('/:id/teams/swap', protect, swapTeams);
+
+// @desc    Cancel/Remove Tournament
+// @route   DELETE /api/tournaments/:id/cancel
+// @access  Private/Host/Admin
+router.delete('/:id/cancel', protect, authorize('user', 'sub-admin', 'sub_admin', 'admin', 'owner'), async (req, res, next) => {
+  try {
+    const { reason } = req.body;
+    if (!reason) return res.status(400).json({ success: false, message: 'Reason for cancellation is required.' });
+
+    const Tournament = require('../models/Tournament');
+    const tournament = await Tournament.findById(req.params.id);
+    if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
+
+    const isHost = tournament.host.toString() === req.user.id;
+    const isAdmin = ['admin', 'sub_admin', 'sub-admin', 'owner'].includes(req.user.role.toLowerCase());
+    
+    if (!isHost && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Not authorized to cancel this tournament.' });
+    }
+
+    if (!isAdmin) {
+      // 24-hr check for host
+      const timeDiff = new Date(tournament.startTime).getTime() - new Date().getTime();
+      const hoursLeft = timeDiff / (1000 * 60 * 60);
+      if (hoursLeft < 24 && tournament.status === 'open') {
+        return res.status(400).json({ success: false, message: 'Host cannot delete a tournament less than 24 hours before start.' });
+      }
+    }
+
+    // Refund logic (simplified standard ledger)
+    // Here we just mark as cancelled.
+    tournament.status = 'cancelled';
+    tournament.cancelReason = reason;
+    await tournament.save();
+
+    // Increment user cancelled stats if Host
+    const User = require('../models/User');
+    await User.findByIdAndUpdate(tournament.host, { $inc: { 'stats.cancelledTournaments': 1 } });
+
+    res.status(200).json({ success: true, message: 'Tournament cancelled.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/:id/book-commentary', protect, bookCommentary);
 router.get('/:id/commentary-bookings', protect, getCommentaryBookings);
 router.post('/commentary-bookings/:bookingId/accept', protect, acceptCommentaryBooking);
