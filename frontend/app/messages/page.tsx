@@ -1550,7 +1550,7 @@ export default function MessagesPage() {
                     const isCreator = currentUser?.isCreator || isStaff;
 
                     return [
-                      { id: "general", name: "All Games", icon: "🌐", active: true },
+                      
                       ...(isStaff ? [{ id: "staff", name: "Staff Center", icon: "🛡️", active: true }] : []),
                       ...(isCreator ? [{ id: "creators", name: "Creators Lounge", icon: "🎥", active: true }] : []),
                       { id: "codm", name: "CODM", icon: "🎯", active: true },
@@ -1848,68 +1848,6 @@ export default function MessagesPage() {
                         <button onClick={() => { navigator.clipboard.writeText(activeGroup.inviteCode); alert("Invite code copied!"); }} style={{ background: "transparent", border: "none", cursor: "pointer", marginLeft: 6, color: "var(--outline)" }} title="Copy invite code"><Copy size={10} /></button>
                       </div>
                     </div>
-                    {/* Group Call Actions */}
-                    {activeGroup.activeCall ? (
-                      <button
-                        onClick={joinGroupCall}
-                        className="btn-primary"
-                        style={{
-                          background: "var(--green-glow, #22c55e)",
-                          color: "#fff",
-                          padding: "6px 12px",
-                          borderRadius: 8,
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer"
-                        }}
-                      >
-                        <PhoneCall size={12} />
-                        Join Call ({activeGroup.activeCall.participants?.length || 0})
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => startGroupCall("voice")}
-                        className="btn-ghost"
-                        style={{
-                          borderColor: "rgba(0, 238, 252, 0.3)",
-                          color: "var(--cyan-glow)",
-                          padding: "6px 12px",
-                          borderRadius: 8,
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer"
-                        }}
-                      >
-                        <PhoneCall size={12} />
-                        Start Call
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setInviteGroupModalOpen(true)}
-                      className="btn-ghost"
-                      style={{
-                        borderColor: "rgba(188, 19, 254, 0.3)",
-                        color: "var(--purple-glow)",
-                        padding: "6px 12px",
-                        borderRadius: 8,
-                        fontSize: "0.75rem",
-                        fontWeight: 700,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        cursor: "pointer"
-                      }}
-                      title="Invite Friends / Add Player"
-                    >
-                      <UserPlus size={12} />
-                      Invite
-                    </button>
                     {/* Leave Group Action */}
                     <button onClick={() => handleLeaveGroup(activeGroup._id)} className="btn-ghost btn-sm" style={{ padding: 6, borderColor: "rgba(248,113,113,0.3)", color: "#f87171" }} title="Leave Group"><LogOut size={14} /></button>
                   </div>
@@ -1922,7 +1860,7 @@ export default function MessagesPage() {
                       const isMine = senderId === myId;
                       const senderName = m.sender?.name || "Player";
                       const role = m.sender?.role || "player";
-                      const isSystem = !m.sender; // message with no sender is a system announcement
+                      const isSystem = !m.sender || (m.content && m.content.includes("created the group")); // message with no sender is a system announcement
 
                       if (isSystem) {
                         return (
@@ -2023,10 +1961,10 @@ export default function MessagesPage() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#e2e2e2" }}>
-                        {activeGlobalSlot === "general" ? "All Games Chat" : "CODM Chat"}
+                        {"CODM Chat"}
                       </div>
                       <div style={{ fontSize: "0.7rem", color: "var(--outline)" }}>
-                        Global chat for {activeGlobalSlot === "general" ? "all games" : "Call of Duty: Mobile"}
+                        Global chat for Call of Duty: Mobile
                       </div>
                     </div>
                   </div>
