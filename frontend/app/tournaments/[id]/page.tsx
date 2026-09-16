@@ -45,7 +45,7 @@ function LobbyCountdown({ startsAt }: { startsAt: string }) {
 export default function TournamentDetailPage() {
   const params = useParams();
   const [now, setNow] = useState(Date.now());
-  const [currentUser, setCurrentUser] = useState<any>(() => {
+  const [user, setCurrentUser] = useState<any>(() => {
     if (typeof global !== "undefined" && (global as any).mockUserState) {
       return (global as any).mockUserState;
     }
@@ -113,8 +113,8 @@ export default function TournamentDetailPage() {
 
       // Also subscribe to user's private channel for room code delivery
       let privateChannel: any = null;
-      if (currentUser && (currentUser.id || currentUser._id)) {
-        const uid = currentUser.id || currentUser._id;
+      if (user && (user.id || user._id)) {
+        const uid = user.id || user._id;
         privateChannel = pusher.subscribe(`private-user-${uid}`);
         privateChannel.bind("roomCodeReceived", (data: any) => {
           if (data.tournamentId === tId) {
@@ -130,14 +130,14 @@ export default function TournamentDetailPage() {
       return () => {
         channel.unbind_all();
         pusher.unsubscribe(`tournament-${tId}`);
-        if (privateChannel && currentUser) {
+        if (privateChannel && user) {
           privateChannel.unbind_all();
-          pusher.unsubscribe(`private-user-${currentUser.id || currentUser._id}`);
+          pusher.unsubscribe(`private-user-${user.id || user._id}`);
         }
         pusher.disconnect();
       };
     });
-  }, [params.id, currentUser]);
+  }, [params.id, user]);
 
   // All hooks must be declared before any early return (Rules of Hooks)
   const [isRegistered, setIsRegistered] = useState(() => {
@@ -246,13 +246,13 @@ export default function TournamentDetailPage() {
 
       if (team1 && team2) {
         const seed = (team1.name.length + team2.name.length) % 2;
-        if (rawTournamentournament.status === "completed" || rawTournamentournament.status === "live") {
+        if (rawTournament.status === "completed" || rawTournament.status === "live") {
           score1 = seed === 0 ? 2 : 1;
           score2 = seed === 0 ? 1 : 2;
           winnerId = score1 > score2 ? team1.id : team2.id;
         }
       } else if (team1 && !team2) {
-        if (rawTournamentournament.status === "completed" || rawTournamentournament.status === "live") {
+        if (rawTournament.status === "completed" || rawTournament.status === "live") {
           score1 = 2;
           score2 = 0;
           winnerId = team1.id;
@@ -308,7 +308,7 @@ export default function TournamentDetailPage() {
 
         if (team1 && team2) {
           const seed = (team1.name.length + team2.name.length + r) % 2;
-          if (rawTournamentournament.status === "completed") {
+          if (rawTournament.status === "completed") {
             const isWinner = (tId: string) => {
               if (!tId) return false;
               const teamObj = teams.find((tObj: any) => {
@@ -327,7 +327,7 @@ export default function TournamentDetailPage() {
               score2 = seed === 0 ? 1 : 2;
               winnerId = score1 > score2 ? team1.id : team2.id;
             }
-          } else if (rawTournamentournament.status === "live") {
+          } else if (rawTournament.status === "live") {
             score1 = seed === 0 ? 2 : 1;
             score2 = seed === 0 ? 1 : 2;
             winnerId = score1 > score2 ? team1.id : team2.id;
@@ -364,7 +364,7 @@ export default function TournamentDetailPage() {
 
   const isUserRegistered = (teams: any[]) => {
     if (rawTournament?.joined) return true;
-    const uid = currentUser?._id || currentUser?.id;
+    const uid = user?._id || user?.id;
     return !!uid && (teams || []).some((team: any) =>
       (team.players || []).some((p: any) => String(p._id || p) === String(uid))
     );
@@ -374,7 +374,7 @@ export default function TournamentDetailPage() {
     if (rawTournament) {
       setIsRegistered(isUserRegistered(rawTournament.teams || []));
     }
-  }, [rawTournament, currentUser]);
+  }, [rawTournament, user]);
 
   const fetchCommentaryBookings = async (tId: string) => {
     try {
@@ -399,7 +399,7 @@ export default function TournamentDetailPage() {
   useEffect(() => {
     if (!chatOpen || (!rawTournament?._id && !rawTournament?.id)) return;
     const tid = String(rawTournament._id || rawTournament.id);
-    const currentUid = currentUser?._id || currentUser?.id;
+    const currentUid = user?._id || user?.id;
 
     // Fetch public tournament chat
     api.messages.getTournamentMessages(tid).then((msgs) => {
@@ -430,7 +430,7 @@ export default function TournamentDetailPage() {
         setPrivateMessages(formatted);
       }).catch(() => { });
     }
-  }, [chatOpen, hostUserId, rawTournament, currentUser]);
+  }, [chatOpen, hostUserId, rawTournament, user]);
 
   // --- Early return for loading state (after all hooks) ---
   if (!rawTournament) {
@@ -458,7 +458,7 @@ export default function TournamentDetailPage() {
   const fillPct = ((Array.isArray(tournament.teams) ? tournament.teams.length : 0) / tournament.maxTeams) * 100;
 
   // User profile lookup & Host checks
-  const user = currentUser;
+  const user = user;
   const userId = user?._id || user?.id;
   const hostId = tournament.host?._id || tournament.host?.id;
   const isHost = user && hostId && String(hostId) === String(userId);
@@ -588,7 +588,7 @@ export default function TournamentDetailPage() {
       return;
     }
 
-    if (!currentUser?.isEmailVerified) {
+    if (!user?.isEmailVerified) {
       alert("Verification Required: You must verify your email in your Profile before joining a tournament.");
       return;
     }
@@ -623,8 +623,8 @@ export default function TournamentDetailPage() {
   };
 
   const isHostOrAdmin = Boolean(
-    currentUser &&
-    (currentUser?.role === 'admin' || currentUser?.role === 'owner' || currentUser?.role === 'sub_admin' || String(tournament?.host?._id || tournament?.host) === currentUser?._id)
+    user &&
+    (user?.role === 'admin' || user?.role === 'owner' || user?.role === 'sub_admin' || String(tournament?.host?._id || tournament?.host) === user?._id)
   );
 
   const handleGodKickTeam = async (teamId: string) => {
@@ -690,8 +690,8 @@ export default function TournamentDetailPage() {
       if (chatChannel === "public") {
         const tid = String(tournament._id || tournament.id);
         setPublicMessages((prev: any[]) => [...prev, {
-          sender: currentUser?.name || "User",
-          role: currentUser?.role || "player",
+          sender: user?.name || "User",
+          role: user?.role || "player",
           text: content,
           time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
           isMine: true
@@ -705,8 +705,8 @@ export default function TournamentDetailPage() {
       } else {
         if (!hostUserId) return;
         setPrivateMessages((prev: any[]) => [...prev, {
-          sender: currentUser?.name || "User",
-          role: currentUser?.role || "player",
+          sender: user?.name || "User",
+          role: user?.role || "player",
           text: content,
           time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
           isMine: true
@@ -723,10 +723,10 @@ export default function TournamentDetailPage() {
     }
   };
 
-  const isLive = tournamentournament.status === "live";
-  const isUpcoming = tournamentournament.status === "upcoming";
-  const isOpen = tournamentournament.status === "open";
-  const isPending = tournamentournament.status === "pending";
+  const isLive = tournament.status === "live";
+  const isUpcoming = tournament.status === "upcoming";
+  const isOpen = tournament.status === "open";
+  const isPending = tournament.status === "pending";
 
   return (
     <AppLayout>
@@ -806,7 +806,7 @@ export default function TournamentDetailPage() {
                       color: isPending ? "#fbbf24" : undefined,
                       background: isPending ? "rgba(245, 158, 11, 0.08)" : undefined
                     }}>
-                      {isPending ? "PENDING REVIEW" : (tournamentournament.status?.toUpperCase() || "OPEN")}
+                      {isPending ? "PENDING REVIEW" : (tournament.status?.toUpperCase() || "OPEN")}
                     </span>
                     <span className="badge-purple">{tournament.mode}</span>
                     <span className="badge-purple">{tournament.region}</span>
@@ -994,13 +994,42 @@ export default function TournamentDetailPage() {
                     )}
                   </div>
 
+                  {/* Host Cancellation */}
+                  {user && (user._id === tournament.hostId || user.id === tournament.hostId) && tournament.status === "open" && (
+                    <div className="glass" style={{ padding: 24, marginBottom: 20, border: "1px solid rgba(239, 68, 68, 0.2)", display: "flex", flexDirection: "column", gap: 12 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--red)" }}>
+                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.85rem", letterSpacing: "0.08em" }}>DANGER ZONE</div>
+                      </div>
+                      <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5, margin: 0 }}>
+                        Canceling a tournament is a permanent action and tracks on your public profile. Hosts cannot cancel within 24 hours of the start time.
+                      </p>
+                      <button
+                        onClick={async () => {
+                          const reason = window.prompt("Reason for canceling this tournament? (This shows on your profile record)");
+                          if (!reason) return;
+                          try {
+                            await api.tournaments.cancel(tournament._id || tournament.id, reason);
+                            window.alert("Tournament successfully deleted.");
+                            window.location.href = "/tournaments";
+                          } catch (err) {
+                            window.alert("Failed to cancel: " + err?.message);
+                          }
+                        }}
+                        className="btn-ghost"
+                        style={{ borderColor: "rgba(239, 68, 68, 0.4)", color: "#ef4444", padding: "10px", width: "100%" }}
+                      >
+                        CANCEL TOURNAMENT
+                      </button>
+                    </div>
+                  )}
+
                   {/* Details summary */}
                   <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
                     <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 14 }}>TOURNAMENT DETAILS</div>
                     <div className="tourney-details-grid">
                       {[
                         { icon: MapPin, label: "Map(s)", value: tournament.map },
-                        { icon: MapPin, label: "Mode", value: tournament.mode?.toUpperCase() || "TDM" },
+                        { icon: Gamepad2, label: "Mode", value: tournament.mode?.toUpperCase() || "TDM" },
                         { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
                         { icon: Users, label: "Registered", value: `${(tournament.teams?.length || tournament.registeredTeamsCount || 0)} / ${tournament.maxTeams} teams` },
                       ].map(d => (
@@ -1015,35 +1044,7 @@ export default function TournamentDetailPage() {
                     </div>
                   </div>
 
-                  
-                    {/* Delete Tournament Action */}
-                    {isHostOrAdmin && tournament.status === "open" && (
-                      <div className="glass" style={{ padding: 24, marginBottom: 20, border: "1px solid rgba(239, 68, 68, 0.2)", display: "flex", flexDirection: "column", gap: 12 }}>
-                        <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#ef4444", letterSpacing: "0.08em" }}>DANGER ZONE</div>
-                        <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5, margin: 0 }}>
-                          Canceling a tournament is a permanent action and tracks on your public profile. Hosts cannot cancel within 24 hours of the start time.
-                        </p>
-                        <button
-                          onClick={async () => {
-                            const reason = window.prompt("Reason for canceling this tournament? (This shows on your profile record)");
-                            if (!reason) return;
-                            try {
-                              await api.tournaments.cancel(tournament._id || tournament.id, reason);
-                              alert("Tournament successfully deleted.");
-                              window.location.href = "/tournaments";
-                            } catch (err: any) {
-                              alert("Failed to cancel: " + err.message);
-                            }
-                          }}
-                          className="btn-ghost"
-                          style={{ borderColor: "rgba(239, 68, 68, 0.4)", color: "#ef4444", padding: "10px", width: "100%" }}
-                        >
-                          Cancel / Delete Tournament
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Dedicated Host Profile Card */}
+                  {/* Dedicated Host Profile Card */}
                   <div className="glass" style={{ padding: 24, marginBottom: 20 }}>
                     <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "var(--outline)", letterSpacing: "0.08em", marginBottom: 16 }}>TOURNAMENT HOST</div>
                     <div
@@ -1404,7 +1405,7 @@ export default function TournamentDetailPage() {
                 </div>
               </div>
 
-              {currentUser && (!currentUser.isEmailVerified) && (
+              {user && (!user.isEmailVerified) && (
                 <div style={{
                   background: "rgba(239, 68, 68, 0.08)",
                   border: "1px solid rgba(239, 68, 68, 0.25)",
@@ -1761,7 +1762,7 @@ export default function TournamentDetailPage() {
 
               {/* Bottom Message Input Box */}
               <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.2)" }}>
-                {currentUser && (!currentUser.isEmailVerified) ? (
+                {user && (!user.isEmailVerified) ? (
                   <div style={{
                     background: "rgba(239, 68, 68, 0.08)",
                     border: "1px solid rgba(239, 68, 68, 0.15)",
