@@ -246,13 +246,13 @@ export default function TournamentDetailPage() {
 
       if (team1 && team2) {
         const seed = (team1.name.length + team2.name.length) % 2;
-        if (rawTournament.status === "completed" || rawTournament.status === "live") {
+        if (rawTournamentournament.status === "completed" || rawTournamentournament.status === "live") {
           score1 = seed === 0 ? 2 : 1;
           score2 = seed === 0 ? 1 : 2;
           winnerId = score1 > score2 ? team1.id : team2.id;
         }
       } else if (team1 && !team2) {
-        if (rawTournament.status === "completed" || rawTournament.status === "live") {
+        if (rawTournamentournament.status === "completed" || rawTournamentournament.status === "live") {
           score1 = 2;
           score2 = 0;
           winnerId = team1.id;
@@ -308,7 +308,7 @@ export default function TournamentDetailPage() {
 
         if (team1 && team2) {
           const seed = (team1.name.length + team2.name.length + r) % 2;
-          if (rawTournament.status === "completed") {
+          if (rawTournamentournament.status === "completed") {
             const isWinner = (tId: string) => {
               if (!tId) return false;
               const teamObj = teams.find((tObj: any) => {
@@ -327,7 +327,7 @@ export default function TournamentDetailPage() {
               score2 = seed === 0 ? 1 : 2;
               winnerId = score1 > score2 ? team1.id : team2.id;
             }
-          } else if (rawTournament.status === "live") {
+          } else if (rawTournamentournament.status === "live") {
             score1 = seed === 0 ? 2 : 1;
             score2 = seed === 0 ? 1 : 2;
             winnerId = score1 > score2 ? team1.id : team2.id;
@@ -723,10 +723,10 @@ export default function TournamentDetailPage() {
     }
   };
 
-  const isLive = tournament.status === "live";
-  const isUpcoming = tournament.status === "upcoming";
-  const isOpen = tournament.status === "open";
-  const isPending = tournament.status === "pending";
+  const isLive = tournamentournament.status === "live";
+  const isUpcoming = tournamentournament.status === "upcoming";
+  const isOpen = tournamentournament.status === "open";
+  const isPending = tournamentournament.status === "pending";
 
   return (
     <AppLayout>
@@ -806,7 +806,7 @@ export default function TournamentDetailPage() {
                       color: isPending ? "#fbbf24" : undefined,
                       background: isPending ? "rgba(245, 158, 11, 0.08)" : undefined
                     }}>
-                      {isPending ? "PENDING REVIEW" : (tournament.status?.toUpperCase() || "OPEN")}
+                      {isPending ? "PENDING REVIEW" : (tournamentournament.status?.toUpperCase() || "OPEN")}
                     </span>
                     <span className="badge-purple">{tournament.mode}</span>
                     <span className="badge-purple">{tournament.region}</span>
@@ -1017,7 +1017,7 @@ export default function TournamentDetailPage() {
 
                   
                     {/* Delete Tournament Action */}
-                    {isHostOrAdmin && t.status === "open" && (
+                    {isHostOrAdmin && tournament.status === "open" && (
                       <div className="glass" style={{ padding: 24, marginBottom: 20, border: "1px solid rgba(239, 68, 68, 0.2)", display: "flex", flexDirection: "column", gap: 12 }}>
                         <div style={{ fontFamily: "var(--font-data)", fontSize: "0.7rem", color: "#ef4444", letterSpacing: "0.08em" }}>DANGER ZONE</div>
                         <p style={{ fontSize: "0.8rem", color: "var(--on-surface-variant)", lineHeight: 1.5, margin: 0 }}>
@@ -1028,7 +1028,7 @@ export default function TournamentDetailPage() {
                             const reason = window.prompt("Reason for canceling this tournament? (This shows on your profile record)");
                             if (!reason) return;
                             try {
-                              await api.tournaments.cancel(t._id || t.id, reason);
+                              await api.tournaments.cancel(tournament._id || tournament.id, reason);
                               alert("Tournament successfully deleted.");
                               window.location.href = "/tournaments";
                             } catch (err: any) {
