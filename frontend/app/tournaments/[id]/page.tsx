@@ -458,7 +458,7 @@ export default function TournamentDetailPage() {
   const fillPct = ((Array.isArray(tournament.teams) ? tournament.teams.length : 0) / tournament.maxTeams) * 100;
 
   // User profile lookup & Host checks
-  const user = user;
+  
   const userId = user?._id || user?.id;
   const hostId = tournament.host?._id || tournament.host?.id;
   const isHost = user && hostId && String(hostId) === String(userId);
