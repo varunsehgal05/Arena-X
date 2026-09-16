@@ -321,26 +321,24 @@ export default function AdminPage() {
   };
 
   const handleRevokeSessions = async (userId: string, name: string) => {
-    if (confirm(`Are you sure you want to revoke all active sessions for ${name}?`)) {
+    setConfirmConfig({ isOpen: true, title: 'Revoke Sessions', message: `Are you sure you want to revoke all active sessions for ${name}?`, onConfirm: async () => { setConfirmConfig(null); 
       try {
         await api.admin.revokeSessions(userId);
         alert(`Sessions revoked successfully for ${name}`);
         refreshStats();
-        refreshAllUsers();
-      } catch (err: any) {
+        refreshAllUsers(); }}); catch (err: any) {
         alert(err.message || "Failed to revoke sessions");
       }
     }
   };
 
   const handleDeletePlayer = async (userId: string, name: string) => {
-    if (confirm(`CRITICAL WARNING: Are you sure you want to completely delete user ${name} and cascade delete all their data? This action is IRREVERSIBLE.`)) {
+    setConfirmConfig({ isOpen: true, title: 'Delete Account', message: `CRITICAL WARNING: Are you sure you want to completely delete user ${name} and cascade delete all their data? This action is IRREVERSIBLE.`, onConfirm: async () => { setConfirmConfig(null); 
       try {
         await api.admin.deletePlayer(userId);
         alert(`User ${name} has been deleted from the database.`);
         if (userQuery.trim()) {
-          setSearchResults(prev => prev.filter(u => u._id !== userId && u.id !== userId));
-        }
+          setSearchResults(prev => prev.filter(u => u._id !== userId && u.id !== userId)); }});
         refreshStats();
         refreshAllUsers();
       } catch (err: any) {
@@ -350,7 +348,7 @@ export default function AdminPage() {
   };
 
   const handleClearUserStrikes = async (userId: string, name: string) => {
-    if (confirm(`Are you sure you want to clear all warning strikes and safety violations for ${name}?`)) {
+    setConfirmConfig({ isOpen: true, title: "Clear Strikes", message: `Are you sure you want to clear all warning strikes and safety violations for ${name}?`, onConfirm: async () => { setConfirmConfig(null);
       try {
         await api.admin.clearUserStrikes(userId);
         alert(`Warning strikes cleared for ${name}`);
@@ -906,8 +904,8 @@ export default function AdminPage() {
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           <button onClick={() => handleBanToggle(user._id || user.id, !!user.banned, user.name)} className="btn-ghost btn-sm" style={{ background: user.banned ? "rgba(74,222,128,0.1)" : "rgba(239,68,68,0.1)", color: user.banned ? "#4ade80" : "#ef4444", borderColor: user.banned ? "rgba(74,222,128,0.2)" : "rgba(239,68,68,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>{user.banned ? "Unban" : "Ban User"}</button>
                           <button onClick={() => handleClearUserStrikes(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(251,191,36,0.15)", color: "#fbbf24", borderColor: "rgba(251,191,36,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Clear Strikes</button>
-                          <button onClick={() => handleRevokeSessions(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(188,19,254,0.1)", color: "var(--purple-glow)", borderColor: "rgba(188,19,254,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Revoke Sessions</button>
-                          <button onClick={() => handleDeletePlayer(user._id || user.id, user.name)} className="btn-ghost btn-sm" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Delete Account</button>
+                          <button onClick={() => handleRevokeSessions(user._id || user.id, user.name || user.username)} className="btn-ghost btn-sm" style={{ background: "rgba(188,19,254,0.1)", color: "var(--purple-glow)", borderColor: "rgba(188,19,254,0.2)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Revoke Sessions</button>
+                          <button onClick={() => handleDeletePlayer(user._id || user.id, user.name || user.username)} className="btn-ghost btn-sm" style={{ background: "rgba(239,68,68,0.15)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)", borderWidth: 1, borderStyle: "solid", padding: "6px 12px", borderRadius: 6, fontSize: "0.75rem", fontWeight: 600 }}>Delete Account</button>
                         <button
                           onClick={() => handleEditStats(u._id, u.name)}
                           style={{
@@ -1043,7 +1041,7 @@ export default function AdminPage() {
                                 {user.banned ? "Unban" : "Ban"}
                               </button>
                               <button
-                                onClick={() => handleRevokeSessions(user._id || user.id, user.name)}
+                                onClick={() => handleRevokeSessions(user._id || user.id, user.name || user.username)}
                                 style={{
                                   background: "transparent",
                                   border: "none",
@@ -1055,7 +1053,7 @@ export default function AdminPage() {
                                 Revoke
                               </button>
                               <button
-                                onClick={() => handleDeletePlayer(user._id || user.id, user.name)}
+                                onClick={() => handleDeletePlayer(user._id || user.id, user.name || user.username)}
                                 style={{
                                   background: "transparent",
                                   border: "none",
