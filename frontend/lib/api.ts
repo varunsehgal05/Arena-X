@@ -425,9 +425,9 @@ export const api = {
   },
 
   admin: {
-    updateStats: (id: string,
-    forceRemoveTeam: (tId: string, teamId: string) => apiClient.delete(`/api/admin/tournaments/${tId}/teams/${teamId}`),
-    forceRemovePlayer: (tId: string, teamId: string, pId: string) => apiClient.delete(`/api/admin/tournaments/${tId}/teams/${teamId}/players/${pId}`), payload: any) => apiClient.put(`/api/admin/users/${id}/stats`, payload),
+    updateStats: (id: string, payload: any) => apiFetch<any>(`/admin/users/${id}/stats`, { method: "PUT", body: JSON.stringify(payload) }),
+    forceRemoveTeam: (tId: string, teamId: string) => apiFetch<any>(`/admin/tournaments/${tId}/teams/${teamId}`, { method: "DELETE" }),
+    forceRemovePlayer: (tId: string, teamId: string, pId: string) => apiFetch<any>(`/admin/tournaments/${tId}/teams/${teamId}/players/${pId}`, { method: "DELETE" }),
     getStats: () => apiFetch<any>("/admin/stats", { method: "GET" }),
     getReports: () => apiFetch<any[]>("/admin/reports", { method: "GET" }),
     resolveReport: (id: string, action: string, resolution?: string) =>

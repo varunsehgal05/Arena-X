@@ -205,5 +205,3 @@ module.exports = {
 
 
 module.exports.SystemConfig = require('./SystemConfig');
-r e q u i r e ( ' . / A d m i n A u d i t L o g ' ) ;  
- 

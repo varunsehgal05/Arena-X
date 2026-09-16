@@ -1,0 +1,40 @@
+
+> arena-x-frontend@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.19
+   - Environments: .env.local, .env
+
+   Creating an optimized production build ...
+   Using tsconfig file: ./tsconfig.json
+Failed to compile.
+
+./lib/api.ts
+Error:   [31mx[0m Expected ',', got '('
+     ,-[[36;1;4mC:\Users\Varun\Downloads\Arena-X\frontend\lib\api.ts[0m:429:1]
+ [2m426[0m | 
+ [2m427[0m |   admin: {
+ [2m428[0m |     updateStats: (id: string,
+ [2m429[0m |     forceRemoveTeam: (tId: string, teamId: string) => apiClient.delete(`/api/admin/tournaments/${tId}/teams/${teamId}`),
+     : [35;1m                                                                      ^[0m
+ [2m430[0m |     forceRemovePlayer: (tId: string, teamId: string, pId: string) => apiClient.delete(`/api/admin/tournaments/${tId}/teams/${teamId}/players/${pId}`), payload: any) => apiClient.put(`/api/admin/users/${id}/stats`, payload),
+ [2m431[0m |     getStats: () => apiFetch<any>("/admin/stats", { method: "GET" }),
+ [2m431[0m |     getReports: () => apiFetch<any[]>("/admin/reports", { method: "GET" }),
+     `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./lib/api.ts
+./app/page.tsx
+
+
+> Build failed because of webpack errors
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path C:\Users\Varun\Downloads\Arena-X\frontend
+npm error workspace arena-x-frontend@0.1.0
+npm error location C:\Users\Varun\Downloads\Arena-X\frontend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next build
