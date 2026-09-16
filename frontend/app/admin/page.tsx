@@ -321,24 +321,26 @@ export default function AdminPage() {
   };
 
   const handleRevokeSessions = async (userId: string, name: string) => {
-    setConfirmConfig({ isOpen: true, title: 'Revoke Sessions', message: `Are you sure you want to revoke all active sessions for ${name}?`, onConfirm: async () => { setConfirmConfig(null); 
+    if (confirmConfig?.title !== 'Revoke Sessions' || confirmConfig?.isOpen !== true) { setConfirmConfig({ isOpen: true, title: 'Revoke Sessions', message: `Are you sure you want to revoke all active sessions for ${name}?`, onConfirm: () => handleRevokeSessions(userId, name) }); return; }
       try {
         await api.admin.revokeSessions(userId);
         alert(`Sessions revoked successfully for ${name}`);
         refreshStats();
-        refreshAllUsers(); }}); catch (err: any) {
+        refreshAllUsers();
+      } catch (err: any) {
         alert(err.message || "Failed to revoke sessions");
       }
     }
   };
 
   const handleDeletePlayer = async (userId: string, name: string) => {
-    setConfirmConfig({ isOpen: true, title: 'Delete Account', message: `CRITICAL WARNING: Are you sure you want to completely delete user ${name} and cascade delete all their data? This action is IRREVERSIBLE.`, onConfirm: async () => { setConfirmConfig(null); 
+    if (confirmConfig?.title !== 'Delete Account' || confirmConfig?.isOpen !== true) { setConfirmConfig({ isOpen: true, title: 'Delete Account', message: `CRITICAL WARNING: Are you sure you want to completely delete user ${name} and cascade delete all their data? This action is IRREVERSIBLE.`, onConfirm: () => handleDeletePlayer(userId, name) }); return; }
       try {
         await api.admin.deletePlayer(userId);
         alert(`User ${name} has been deleted from the database.`);
         if (userQuery.trim()) {
-          setSearchResults(prev => prev.filter(u => u._id !== userId && u.id !== userId)); }});
+          setSearchResults(prev => prev.filter(u => u._id !== userId && u.id !== userId));
+        }
         refreshStats();
         refreshAllUsers();
       } catch (err: any) {
@@ -348,7 +350,7 @@ export default function AdminPage() {
   };
 
   const handleClearUserStrikes = async (userId: string, name: string) => {
-    setConfirmConfig({ isOpen: true, title: "Clear Strikes", message: `Are you sure you want to clear all warning strikes and safety violations for ${name}?`, onConfirm: async () => { setConfirmConfig(null);
+    if (confirmConfig?.title !== 'Clear Strikes' || confirmConfig?.isOpen !== true) { setConfirmConfig({ isOpen: true, title: 'Clear Strikes', message: `Are you sure you want to clear all warning strikes and safety violations for ${name}?`, onConfirm: () => handleClearStrikes(userId, name) }); return; }
       try {
         await api.admin.clearUserStrikes(userId);
         alert(`Warning strikes cleared for ${name}`);
