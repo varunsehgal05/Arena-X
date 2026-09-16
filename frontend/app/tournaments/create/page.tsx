@@ -528,9 +528,23 @@ export default function CreateTournamentPage() {
                 <input type="number" value="0" disabled title="Entry fees are temporarily paused." className="input-arena" style={{ opacity: 0.5, cursor: "not-allowed" }} />
               </div>
               <div>
-                <label className="label-caps" style={labelStyle}>Max Teams Limit * 
-    <span style={{textTransform: "none", color: "var(--cyan)", fontSize:"0.7rem", marginLeft: 4}}>(Max: 64 | TDM: 128)</span></label>
-                <input type="number" value={form.maxTeams} onChange={e => up("maxTeams", e.target.value)} placeholder="e.g. 32" className="input-arena" />
+                <label className="label-caps" style={labelStyle}>Max Teams Limit *
+                  <span style={{ textTransform: "none", color: "var(--cyan)", fontSize: "0.7rem", marginLeft: 4 }}>(Max: 64 | TDM: 128)</span></label>
+                <input
+                  type="number"
+                  value={form.maxTeams}
+                  onChange={e => {
+                    const rawText = e.target.value;
+                    if (rawText === "") return up("maxTeams", "");
+                    let val = parseInt(rawText, 10);
+                    if (isNaN(val) || val < 0) val = 0;
+                    const limit = selectedModes.includes("TDM") ? 128 : 64;
+                    if (val > limit) val = limit;
+                    up("maxTeams", val.toString());
+                  }}
+                  placeholder="e.g. 32"
+                  className="input-arena"
+                />
               </div>
             </div>
 
