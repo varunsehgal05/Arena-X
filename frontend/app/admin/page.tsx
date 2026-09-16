@@ -960,7 +960,7 @@ export default function AdminPage() {
                         </tr>
                       )}
                       {violations.map((v: any) => (
-                        <tr key={v._id || v.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: v.warningsCount >= 3 ? "rgba(239,68,68,0.02)" : "transparent" }}>
+                        <tr key={v._id || v.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: (v.warningNumber || v.warningsCount || 0) >= 3 ? "rgba(239,68,68,0.02)" : "transparent" }}>
                           <td style={{ padding: "14px 16px" }}>
                             <div style={{ fontWeight: 600 }}>{v.user?.name || v.user?.username || "Unknown"}</div>
                             <div style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{v.user?.username || "deleted"}</div>
@@ -973,8 +973,8 @@ export default function AdminPage() {
                           <td style={{ padding: "14px 16px", color: "#f87171", maxWidth: 300, wordBreak: "break-all" }}>
                             "{v.flaggedMessage}"
                           </td>
-                          <td style={{ padding: "14px 16px", textAlign: "center", fontWeight: 700, color: v.warningsCount >= 3 ? "#ef4444" : "#fbbf24" }}>
-                            {v.warningsCount} / 3
+                          <td style={{ padding: "14px 16px", textAlign: "center", fontWeight: 700, color: (v.warningNumber || v.warningsCount || 0) >= 3 ? "#ef4444" : "#fbbf24" }}>
+                            {v.warningNumber || v.warningsCount || 0} / 3
                           </td>
                           <td style={{ padding: "14px 16px", color: "var(--outline)" }}>
                             {v.createdAt ? new Date(v.createdAt).toLocaleString("en-IN") : "Just now"}

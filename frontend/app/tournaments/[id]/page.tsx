@@ -170,6 +170,7 @@ export default function TournamentDetailPage() {
   const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<any>(null);
   const [showWatchHere, setShowWatchHere] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [showPauseModal, setShowPauseModal] = useState(false);
   const [chatChannel, setChatChannel] = useState<"public" | "private">("public");
   const [chatInput, setChatInput] = useState("");
   const [publicMessages, setPublicMessages] = useState<any[]>([]);
@@ -718,7 +719,7 @@ export default function TournamentDetailPage() {
         setChatRevision(r => r + 1);
       }
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to send message");
+      alert(e instanceof Error ? e.message : "Message blocked. Your account has been temporarily muted for 24 hours.");
     }
   };
 
