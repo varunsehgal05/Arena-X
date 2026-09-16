@@ -409,23 +409,23 @@ export default function TournamentDetailPage() {
         role: m.sender?.role || "player",
         text: m.content,
         time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-        isMine: m.senderId === currentUid,
-        isHost: m.senderId === hostUserId
+        isMine: (m.sender?._id || m.senderId) === currentUid,
+        isHost: (m.sender?._id || m.senderId) === hostUserId
       }));
       setPublicMessages(formatted);
     }).catch(() => { });
 
     // Fetch private chat with host
     if (hostUserId) {
-      api.messages.getDm(String(hostUserId)).then((msgs) => {
+      api.messages.getTournamentDm(t?._id || t?.id || "", String(hostUserId)).then((msgs) => {
         const formatted = (msgs || []).map((m: any) => ({
           ...m,
           sender: m.sender?.name || "User",
           role: m.sender?.role || "player",
           text: m.content,
           time: new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-          isMine: m.senderId === currentUid,
-          isHost: m.senderId === hostUserId
+          isMine: (m.sender?._id || m.senderId) === currentUid,
+          isHost: (m.sender?._id || m.senderId) === hostUserId
         }));
         setPrivateMessages(formatted);
       }).catch(() => { });
@@ -713,7 +713,7 @@ export default function TournamentDetailPage() {
         }]);
         await api.messages.send({
           recipientId: String(hostUserId),
-          channel: "dm",
+          channel: "tournament_dm",
           content: `[${tournament.title}] ${content}`,
         });
         setChatRevision(r => r + 1);
@@ -1001,7 +1001,7 @@ export default function TournamentDetailPage() {
                       {[
                         { icon: MapPin, label: "Map(s)", value: tournament.map },
                         { icon: Clock, label: "Starts", value: new Date(tournament.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
-                        { icon: Users, label: "Registered", value: `${tournament.registeredTeams} / ${tournament.maxTeams} teams` },
+                        { icon: Users, label: "Registered", value: `${(tournament.teams?.length || tournament.registeredTeamsCount || 0)} / ${tournament.maxTeams} teams` },
                       ].map(d => (
                         <div key={d.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                           <d.icon size={14} color="var(--outline)" style={{ marginTop: 2 }} />
@@ -1364,14 +1364,14 @@ export default function TournamentDetailPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--outline)" }}>REGISTRATION</span>
                   <span style={{ fontFamily: "var(--font-data)", fontSize: "0.65rem", color: "var(--on-surface-variant)" }}>
-                    {tournament.registeredTeams}/{tournament.maxTeams}
+                    {(tournament.teams?.length || tournament.registeredTeamsCount || 0)}/{tournament.maxTeams}
                   </span>
                 </div>
                 <div className="progress-cyber">
                   <div className="progress-cyber-fill" style={{ width: `${fillPct}%` }} />
                 </div>
                 <div style={{ fontFamily: "var(--font-data)", fontSize: "0.6rem", color: "var(--outline)", marginTop: 4 }}>
-                  {tournament.maxTeams - tournament.registeredTeams} slots remaining
+                  {tournament.maxTeams - (tournament.teams?.length || tournament.registeredTeamsCount || 0)} slots remaining
                 </div>
               </div>
 

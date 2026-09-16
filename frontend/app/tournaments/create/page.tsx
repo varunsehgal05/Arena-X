@@ -9,9 +9,9 @@ import { api } from "@/lib/api";
 
 const GAME_CONFIG: Record<string, { modes: string[]; maps: Record<string, string[]> }> = {
   "CODM": {
-    modes: ["Hardpoint", "SND", "Control", "TDM", "Domination"],
+    modes: ["HP", "SND", "Control", "TDM", "Domination"],
     maps: {
-      "Hardpoint": ["Nuketown", "Raid", "Standoff", "Crossfire", "Firing Range", "Summit"],
+      "HP": ["Nuketown", "Raid", "Standoff", "Crossfire", "Firing Range", "Summit"],
       "SND": ["Nuketown", "Raid", "Standoff", "Firing Range", "Meltdown"],
       "Control": ["Raid", "Standoff", "Firing Range"],
       "TDM": ["Nuketown", "Raid", "Standoff", "Crossfire", "Killhouse", "Rust"],

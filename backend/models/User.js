@@ -58,6 +58,9 @@ const userSchema = new mongoose.Schema(
     lastUsernameChange: { type: Date, default: null },
     clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
     tokenVersion: { type: Number, default: 0 },
+    acceptedChats: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    ignoredChats: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     stats: {
       wins: { type: Number, default: 0 },
       matchesPlayed: { type: Number, default: 0 },

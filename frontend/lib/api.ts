@@ -534,6 +534,7 @@ export const api = {
 
   messages: {
     getChannels: () => apiFetch<any[]>("/messages/channels", { method: "GET" }),
+    getTournamentDm: (tid: string, pid: string) => apiFetch<any[]>(`/messages/tournament_dm/${tid}/${pid}`, { method: 'GET' }),
     getDm: (partnerId: string) => apiFetch<any[]>(`/messages/dm/${partnerId}`, { method: "GET" }),
     send: (data: { recipientId?: string; clanId?: string; channel?: string; content: string }) =>
       apiFetch<any>("/messages", { method: "POST", body: JSON.stringify(data) }),

@@ -23,6 +23,11 @@ async function moderateMessage(userId, content) {
     return { isViolating: true, message: 'User not found' };
   }
 
+  // Exempt privileged roles from moderation penalties
+  if (user.role && ['ADMIN', 'SUB_ADMIN', 'OWNER', 'CREATOR'].includes(user.role.toUpperCase())) {
+    return { isViolating: false };
+  }
+
   // Get current warnings count
   const violationCount = await ChatViolation.countDocuments({ user: userId });
   const nextWarningNumber = violationCount + 1;
@@ -129,8 +134,8 @@ async function moderateMessage(userId, content) {
     message: actionTaken === 'mute'
       ? 'Message blocked. Your account has been temporarily muted for 24 hours due to chat safety violations.'
       : actionTaken === 'review'
-      ? 'Message blocked. Your account has been muted for 7 days and placed under review due to repeated violations.'
-      : `Message blocked. Violation detected (${safety.type}). Warning strike ${nextWarningNumber} of 3.`
+        ? 'Message blocked. Your account has been muted for 7 days and placed under review due to repeated violations.'
+        : `Message blocked. Violation detected (${safety.type}). Warning strike ${nextWarningNumber} of 3.`
   };
 }
 

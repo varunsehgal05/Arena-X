@@ -60,7 +60,10 @@ router.post('/', protect, async (req, res, next) => {
       if (!req.body.communityId) {
         return res.status(400).json({ success: false, message: 'communityId is required for community channel' });
       }
-    } else {
+    } else if (activeChannel === 'tournament_dm') {
+      if (!recipientId) return res.status(400).json({ success: false, message: 'recipientId is required' });
+    }
+    else {
       if (!recipientId) {
         return res.status(400).json({ success: false, message: 'recipientId is required for direct messages' });
       }
@@ -292,6 +295,25 @@ router.get('/community/:communityId', protect, async (req, res, next) => {
 // @desc    Get list of users you have messages with
 // @route   GET /api/messages/channels
 // @access  Private
+
+// GET /api/messages/tournament_dm/:tournamentId/:partnerId
+router.get('/tournament_dm/:tournamentId/:partnerId', protect, async (req, res, next) => {
+  try {
+    const { tournamentId, partnerId } = req.params;
+    const items = await Message.find({
+      tournament: tournamentId,
+      channel: 'tournament_dm',
+      $or: [
+        { sender: req.user._id, recipient: partnerId },
+        { sender: partnerId, recipient: req.user._id }
+      ]
+    }).populate('sender', 'name username avatar').sort('createdAt');
+    res.status(200).json({ success: true, count: items.length, data: items || [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/channels', protect, async (req, res, next) => {
   try {
     const dms = await Message.find({

@@ -962,7 +962,7 @@ export default function AdminPage() {
                       {violations.map((v: any) => (
                         <tr key={v._id || v.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: (v.warningNumber || v.warningsCount || 0) >= 3 ? "rgba(239,68,68,0.02)" : "transparent" }}>
                           <td style={{ padding: "14px 16px" }}>
-                            <div style={{ fontWeight: 600 }}>{v.user?.name || v.user?.username || "Unknown"}</div>
+                            <a href={`/profile/${v.user?.username}`} target="_blank" style={{ textDecoration: "none" }}><div style={{ fontWeight: 600, color: "var(--cyan-glow)" }}>{v.user?.name || v.user?.username || "Unknown"}</div></a>
                             <div style={{ color: "var(--outline)", fontSize: "0.75rem" }}>@{v.user?.username || "deleted"}</div>
                           </td>
                           <td style={{ padding: "14px 16px" }}>
@@ -971,7 +971,7 @@ export default function AdminPage() {
                             </span>
                           </td>
                           <td style={{ padding: "14px 16px", color: "#f87171", maxWidth: 300, wordBreak: "break-all" }}>
-                            "{v.flaggedMessage}"
+                            "{v.messageContent || v.flaggedMessage || 'N/A'}"
                           </td>
                           <td style={{ padding: "14px 16px", textAlign: "center", fontWeight: 700, color: (v.warningNumber || v.warningsCount || 0) >= 3 ? "#ef4444" : "#fbbf24" }}>
                             {v.warningNumber || v.warningsCount || 0} / 3
