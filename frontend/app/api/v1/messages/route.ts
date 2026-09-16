@@ -16,7 +16,11 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. Check for Profanity / 18+ Keywords
-    if (containsAdultContent(content)) {
+    // Exception: Allow adult language in DMs/Groups and for Admin/Owner/Creator
+    const isPrivateScope = !!recipientId || !!groupId;
+    const isExemptRole = auth.user.role && ["ADMIN", "SUB_ADMIN", "OWNER", "CREATOR"].includes(auth.user.role.toUpperCase());
+
+    if (!isPrivateScope && !isExemptRole && containsAdultContent(content)) {
       // Automatic Strike System
       await prisma.user.update({
         where: { id: auth.user.userId },

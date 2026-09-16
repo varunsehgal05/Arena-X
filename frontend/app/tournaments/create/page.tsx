@@ -450,7 +450,7 @@ export default function CreateTournamentPage() {
                               fontSize: "0.7rem",
                             }}
                           >
-                            {m}
+                            {m === "Custom" ? (customMapName || "Custom") : m}
                             <button
                               type="button"
                               onClick={() => toggleMap(m)}

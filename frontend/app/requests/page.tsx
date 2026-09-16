@@ -140,42 +140,38 @@ export default function MyRequestsPage() {
                                     }}
                                 >
                                     <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
-                                        <img
-                                            src={req.game === "PUBG" ? "/pubg.webp" : req.game === "Arena Breakout" ? "/arena.webp" : "/pubg.webp"}
-                                            style={{ width: 80, height: 80, borderRadius: 8, objectFit: "cover" }}
-                                            alt={req.game}
-                                        />
-                                        <div>
-                                            <h4 style={{ margin: 0, fontSize: "1.1rem" }}>{req.title}</h4>
-                                            <p style={{ color: "var(--outline)", fontSize: "0.85rem", margin: "4px 0 8px" }}>
-                                                Prize Pool: <span style={{ color: "var(--accent-white)" }}>₹{req.prizePool}</span> • Entry: ₹{req.entryFee}
-                                            </p>
+                                        <div style={{ padding: "8px 0" }}>
+                                            <div>
+                                                <h4 style={{ margin: 0, fontSize: "1.1rem" }}>{req.title}</h4>
+                                                <p style={{ color: "var(--outline)", fontSize: "0.85rem", margin: "4px 0 8px" }}>
+                                                    Prize Pool: <span style={{ color: "var(--accent-white)" }}>₹{req.prizePool}</span> • Entry: ₹{req.entryFee}
+                                                </p>
 
-                                            {req.status === 'pending' && (
-                                                <div style={{ display: "inline-flex", gap: 6, alignItems: "center", background: "rgba(251, 191, 36, 0.1)", color: "#FBBF24", padding: "4px 8px", borderRadius: 4, fontSize: "0.75rem", fontWeight: 700 }}>
-                                                    <Clock size={14} /> ESCROW REVIEW PENDING
-                                                </div>
-                                            )}
-                                            {(req.status === 'open' || req.status === 'live') && (
-                                                <div style={{ display: "inline-flex", gap: 6, alignItems: "center", background: "rgba(16, 185, 129, 0.1)", color: "#10B981", padding: "4px 8px", borderRadius: 4, fontSize: "0.75rem", fontWeight: 700 }}>
-                                                    <CheckCircle size={14} /> APPROVED & ONLINE
-                                                </div>
-                                            )}
+                                                {req.status === 'pending' && (
+                                                    <div style={{ display: "inline-flex", gap: 6, alignItems: "center", background: "rgba(251, 191, 36, 0.1)", color: "#FBBF24", padding: "4px 8px", borderRadius: 4, fontSize: "0.75rem", fontWeight: 700 }}>
+                                                        <Clock size={14} /> ESCROW REVIEW PENDING
+                                                    </div>
+                                                )}
+                                                {(req.status === 'open' || req.status === 'live') && (
+                                                    <div style={{ display: "inline-flex", gap: 6, alignItems: "center", background: "rgba(16, 185, 129, 0.1)", color: "#10B981", padding: "4px 8px", borderRadius: 4, fontSize: "0.75rem", fontWeight: 700 }}>
+                                                        <CheckCircle size={14} /> APPROVED & ONLINE
+                                                    </div>
+                                                )}
 
-                                        </div>
-                                    </div>
-
-                                    <div style={{ textAlign: "right" }}>
-                                        <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Request ID</div>
-                                        <div style={{ fontFamily: "monospace", color: "var(--on-surface-variant)", fontSize: "0.8rem", marginBottom: 8 }}>
-                                            {req._id.substring(req._id.length - 8).toUpperCase()}
-                                        </div>
-                                        {req.paymentUtr && (
-                                            <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>
-                                                UTR: <span style={{ color: "var(--accent-white)" }}>{req.paymentUtr}</span>
                                             </div>
-                                        )}
-                                    </div>
+                                        </div>
+
+                                        <div style={{ textAlign: "right" }}>
+                                            <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>Request ID</div>
+                                            <div style={{ fontFamily: "monospace", color: "var(--on-surface-variant)", fontSize: "0.8rem", marginBottom: 8 }}>
+                                                {req._id.substring(req._id.length - 8).toUpperCase()}
+                                            </div>
+                                            {req.paymentUtr && (
+                                                <div style={{ fontSize: "0.75rem", color: "var(--outline)" }}>
+                                                    UTR: <span style={{ color: "var(--accent-white)" }}>{req.paymentUtr}</span>
+                                                </div>
+                                            )}
+                                        </div>
                                 </motion.div>
                             ))}
                         </div>
